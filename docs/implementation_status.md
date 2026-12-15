@@ -1,8 +1,9 @@
 # SceneLogic implementation status
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
-restoration and dependency lookup through the actual Client WASM and Tools
-native entry points (S16 and S17).
+restoration and dependency lookup through the Client WASM and Tools native
+entry points (S16 and S17). It also verifies single-hit pointer ownership and
+activation through the Client and Tools WASM entry points (S13).
 
 | Scope | Current status |
 |---|---|

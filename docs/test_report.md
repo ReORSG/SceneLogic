@@ -72,11 +72,22 @@ unavailable in this environment.
 
 The reproducible consumer comparison uses the Client WASM bindings and the
 Tools native bridge from sibling checkouts. Run `npm run pretest` in Client
-and `cargo build --offline --locked --bin scene-tools-bridge` in Tools, then
-run `node --test tests/consumer-parity.mjs` in SceneLogic. Both tests passed
-on Windows. They compare atlas restoration and bounds rejection, and
-animation dependency resolution for exact, case-folded, sibling, ambiguous
-and missing references.
+and build both Tools bridges in Tools, then run the comparison in SceneLogic.
+
+```sh
+# Tools
+cargo build --offline --locked --bin scene-tools-bridge
+cargo build --offline --locked --release --target wasm32-unknown-unknown --bin scene-preview-clock
+
+# SceneLogic
+node --test tests/consumer-parity.mjs
+```
+
+All three tests passed on Windows. They compare atlas restoration and bounds
+rejection, animation dependency resolution, and single-hit pointer input (S13).
+The pointer test covers ownership, activation once, busy state, expired layout,
+release outside the hit and explicit cancellation. Overlapping hits and
+browser event handling are outside this comparison.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

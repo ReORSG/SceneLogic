@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
+import {readFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
@@ -74,5 +75,59 @@ test("Client and Tools agree on animation dependency lookup", () => {
     ));
   } finally {
     resolver.free();
+  }
+});
+
+test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
+  const wasm = await readFile(new URL(
+    "../../Tools/target/wasm32-unknown-unknown/release/scene-preview-clock.wasm",
+    import.meta.url,
+  ));
+  const {instance: {exports: preview}} = await WebAssembly.instantiate(wasm);
+  const input = new client.SceneInputCore();
+  const revision = 7;
+  const call = (method, args) => {
+    const result = JSON.parse(input.call(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  const press = (id, {busy = false, button = 0, toggle = false} = {}) => {
+    const reference = toggle ? "ui.toggle button.switch" : "ui.button.play";
+    const accepted = call("available", [busy, button]) && call("press", [id, [reference], false]);
+    const captured = preview.preview_input_press(id, button, Number(busy), revision, toggle ? 2 : 1);
+    assert.equal(accepted, Boolean(captured), "press acceptance");
+    return accepted;
+  };
+  const release = (id, {busy = false, current = true, inside = true} = {}) => {
+    const valid = call("release", [id, busy, current, inside])?.valid ?? false;
+    const nextRevision = current ? revision : revision + 1;
+    const activated = preview.preview_input_release(id, nextRevision, Number(busy), Number(inside));
+    assert.equal(valid, Boolean(activated), "release activation");
+    return valid;
+  };
+
+  try {
+    assert.equal(press(1, {busy: true}), false);
+    assert.equal(press(1, {button: 2}), false);
+    assert.equal(press(1), true);
+    assert.equal(press(2), false);
+    assert.equal(release(2), false);
+    assert.equal(release(1), true);
+    assert.equal(release(1), false);
+
+    for (const condition of [{busy: true}, {current: false}, {inside: false}]) {
+      assert.equal(press(1, {toggle: true}), true);
+      assert.equal(release(1, condition), false);
+      assert.equal(release(1), false);
+    }
+
+    assert.equal(press(1), true);
+    call("cancel", []);
+    preview.preview_input_cancel();
+    assert.equal(release(1), false);
+    assert.equal(press(1, {toggle: true}), true);
+    assert.equal(release(1), true);
+  } finally {
+    input.free();
   }
 });
