@@ -43,6 +43,8 @@ They block the background fallback without becoming eligible button targets.
 SceneLogic can retain owned control identifiers for a press and compare the
 current hit with that identifier on movement and release (S13). Using those
 entry points in the consumers requires the newer pin.
+The Tools WASM adapter compares the current and pressed references in Rust
+before calling the shared pointer state machine at its current pin.
 Client Scene parsing validates BGM and SE registrations through the same
 runtime audio bindings as the Tools load-plan diagnostic (S20).
 The shared load plan resolves authored SE names against those bindings and
