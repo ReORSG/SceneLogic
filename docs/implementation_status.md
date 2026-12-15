@@ -98,6 +98,8 @@ the original row ordering and diagnostic text (S24).
 Tools generated-source migration delegates old PNG identity and UV eligibility
 to SceneLogic. The Python host still decodes images, hashes RGBA bytes and
 scans candidate files (S23).
+The migration bridge also uses SceneLogic to choose a unique matching source
+or validate an explicit choice against the measured candidate data (S23).
 
 | Scope | Current status |
 |---|---|

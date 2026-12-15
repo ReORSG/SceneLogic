@@ -73,6 +73,26 @@ test("Tools derives legacy generated source identities without guessing", () => 
   assert.match(request({file: "./assets/.scene_generated/arbitrary.png"}).stderr, /MissingLegacyIdentifier/);
 });
 
+test("Tools selects only an exact generated source match", () => {
+  const key = [[32, 16], "a1".repeat(32)];
+  const candidate = (sprite, sha256 = key[1]) => ({
+    source: {type: "plist_sprite", plist: "./assets/ui/sheet.plist", sprite, texture: "external"},
+    size: key[0], sha256, legacy: null,
+  });
+  const [exact, other, mismatched] = [candidate("one"), candidate("two"), candidate("wrong", "b2".repeat(32))];
+  const check = (candidates, choice = null) => runTools("select-generated-source", {key, candidates, choice});
+  for (const [result, expected] of [
+    [check([exact, mismatched]), exact.source],
+    [check([exact, other], other.source), other.source],
+  ]) {
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), expected);
+  }
+  assert.match(check([exact, other]).stderr, /AmbiguousCandidate/);
+  assert.match(check([exact, mismatched], mismatched.source).stderr, /InvalidChoice/);
+  assert.match(check([mismatched]).stderr, /NoCandidate/);
+});
+
 test("Client and Tools agree on atlas restoration and packed bounds", () => {
   for (const rotated of [false, true]) {
     const frame = {x: 3, y: 7, sw: 4, sh: 8, width: 12, height: 14, ox: 2, oy: 1, rotated};
