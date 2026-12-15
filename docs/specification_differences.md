@@ -20,3 +20,15 @@ output. The geometry core takes explicit side and pixel ceilings while
 consumer fixtures and the common publication limit are being verified.
 The 8192-pixel base-side limit, nearest-even output dimensions, and
 one-pixel minimum center match the current Scene window contract.
+
+## S11 Initial scroll group visibility
+
+For a group referenced only by a normal button's show or toggle command,
+Client starts visible and the Tools preview starts hidden. The Scene schema
+defines the precedence of a confirmed button command and the opening of
+groups controlled by toggles. The initial state of this button-only case needs
+a decision before replacing the Tools preview policy.
+
+The Client contract explicitly uses reachability from the initial roots and
+groups. The Tools preview currently starts with every group enabled, which
+can retain a cycle without any external trigger.
