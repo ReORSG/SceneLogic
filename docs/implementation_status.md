@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client `5bde8275` shares concurrent physical reads of canonical paths from
+the same material revision (S15/S25). Integrity checks, cancellation and
+readiness reports still belong to each binding. The runtime test verifies
+that cancelling one binding leaves the other read usable, and that a new
+revision starts a separate read. All 65 Client Scene runtime Node tests
+passed.
+
 Tools `0372d45` derives WebView text raster cache keys from labels validated
 in Rust (S19/S25). The key uses the project font, text, size and decoded RGBA.
 Moving labels or changing hex letter case retains the cached raster, and
