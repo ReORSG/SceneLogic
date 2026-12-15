@@ -22,7 +22,7 @@
 | S20 | Scene audio registries feed BGM selection and resource planning. Typed registrations encode the BGM/SE loop rule. Generation checks, permission waits, and the shared effect reservation limit are implemented. Transition policy parity and consumer playback wiring remain pending. |
 | S21 | Isometric projection, inverse, range checks, editor-compatible rounding, and saved position diagnostics are implemented. Editor wiring and comparison with existing scenes remain pending. |
 | S22 | Typed rename and deletion preserve asset references and regenerate embedded layers. Copy, conversion, group edits, and document integration remain pending. |
-| S23 | Typed v1 header upgrade and exact legacy generated-PNG candidate selection are implemented. JSON traversal, byte hashing, rewrite and Tools integration remain pending. |
+| S23 | The v1 Scene JSON upgrade preserves implicit category and insertion order and adds missing v2 containers. Exact legacy generated-PNG candidate selection is implemented. Generated-source traversal, byte hashing, rewrite and Tools integration remain pending. |
 | S24 | Root Action bindings and external identifiers resolve through a typed control index, with scope, ambiguity and transition checks. Prepared Scenes now expose the control index. Quest file parsing and consumer wiring remain pending. |
 | S25 | Client-compatible fingerprint framing, derived resource key framing, and material revision comparison are implemented. Canonical Scene inputs, hashing adapters and consumer integration remain pending. |
 | S17 | ExportJson structure classification, scoped dependency lookup, default atlas naming, and motion and sprite indexes are implemented. Raw ExportJson loading, model normalization, and adapter comparison remain pending. |

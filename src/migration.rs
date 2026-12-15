@@ -1,6 +1,9 @@
 use crate::edit::AssetRef;
 use crate::uv::{TextureSize, UvRect};
 
+mod document;
+pub use document::{DocumentUpgradeError, upgrade_document};
+
 pub const CURRENT_SCENE_VERSION: u32 = 2;
 
 pub fn generated_path(path: &str) -> bool {

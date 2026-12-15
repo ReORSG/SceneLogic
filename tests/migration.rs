@@ -1,6 +1,7 @@
 use scene_logic::edit::{AssetRef, Kind};
 use scene_logic::migration::{
     Candidate, Identity, MigrationError, SceneHeader, Source, choose_source, source_identity,
+    upgrade_document,
 };
 use scene_logic::uv::{TextureSize, UvRect};
 
@@ -27,6 +28,29 @@ fn upgrades_only_v1_missing_arrays_and_keeps_explicit_order() {
         header.upgrade(|| panic!("v2 needs no migration")),
         Ok(false)
     );
+}
+
+#[test]
+fn v1_json_upgrade_recovers_layer_order_from_original_object_keys() {
+    let legacy = r#"{
+        "version":1, "scene":"title",
+        "assets":{"animation":{"walk":{}}, "ui":{"button":{"start":{}},
+                  "image":{"zebra":{},"alpha":{}}}}
+    }"#;
+    let (wire, changed) = upgrade_document(legacy).unwrap();
+    assert!(changed);
+    assert_eq!(
+        wire["asset_order"],
+        serde_json::json!([
+            "ui.image.zebra",
+            "ui.image.alpha",
+            "ui.button.start",
+            "animation.walk"
+        ])
+    );
+    assert_eq!(wire["assets"]["ui"]["toggle button"], serde_json::json!({}));
+    assert_eq!(wire["critical"], serde_json::json!([]));
+    assert_eq!(upgrade_document(&wire.to_string()).unwrap(), (wire, false));
 }
 
 #[test]
