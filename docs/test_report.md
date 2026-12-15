@@ -214,3 +214,13 @@ against the Client working tree at `39dce625`, including the existing local
 changes and the staged `043e8c8` SceneLogic gitlink. This run verifies the
 current consumer tree and pin. A run against the newer shared crate remains
 required after both consumers update their submodules.
+
+The Windows Node run against the current Tools working tree and shared
+comparison suite passed all 67 tests. The full Client Node suite passed 257
+of 261 tests. Four failures remain in fixed Build cache projection, missing
+fixed Build dictionary handling, incomplete GameAssets startup, and offline
+economy initialization. That run included local startup edits. The regression
+baseline for those failures has not been established.
+
+Native Tools WebView and decoded atlas pixels were not verified. The Python
+environment lacks pywebview, Playwright, Pillow and pytest.
