@@ -687,3 +687,8 @@ and viewer export reuse the frame's batch-computed restoration plan (S16/S23).
 Client and Tools each build with their own `SceneLogic` submodule at `043e8c8`. The gitlinks are staged in both consumer repositories. Consumer setup is documented in both repositories. The shared parity harness covers the implemented contracts listed in the [test report](test_report.md). See also the [architecture overview](architecture.md), [Scene contract](scene_contract.md), [API reference](api_reference.md) and [migration record](migration.md).
 
 Client native tests and the wasm32-unknown-unknown compile check pass. The Tools bridge builds and a sample v1 migration preserves registry order in `asset_order`. Local Git operations inside the installed submodules are blocked by Git's ownership check.
+
+A command-line Cargo override verified both current consumers against
+SceneLogic `ebc2798`. Client native Scene tests, both WASM builds, the Tools
+native bridge, and 125 Node animation, runtime and parity tests passed.
+Updating and validating the committed submodule references remains pending.

@@ -273,3 +273,15 @@ under both Client `986904a6` and Tools `6473260`, with the generated Node
 bindings marked CommonJS. The Client Scene runtime and shared comparison
 suites passed all 100 tests in the isolated environment. Both live SceneLogic
 submodules remain at `043e8c8`.
+
+Both current consumer working trees were checked against SceneLogic `ebc2798`
+using Cargo's command-line `paths` override. `cargo tree` confirmed that both
+resolved the standalone checkout. Client passed the WASM library check, the
+release WASM build, and all 16 native tests in `scene_runtime`, `scene_view`,
+and `static_sources`. Tools passed the bin check and built the native Scene
+bridge and release WASM preview clock. After regenerating Client's Node
+bindings, the Client animation and Scene runtime suites and shared consumer
+parity suite passed all 125 tests. The standalone SceneLogic Rust suite also
+passed. The override applies only to these commands. Both staged gitlinks
+remain at `043e8c8`; these results verify compatibility with the newer crate
+but do not verify a fresh submodule checkout.
