@@ -6,8 +6,9 @@
 | S06 | Shared validated UV and pixel rectangles, nearest-even edge restoration, authored decimal UV, and background cover are implemented. Normal image sizing differs between Client and Tools and needs consumer fixture comparison. |
 | S07 | Variable-width button geometry and draw-only press transform are implemented. Scene state parsing, consumer wiring, and pixel parity are pending. |
 | S08 | Typed nine- and three-slice patch generation, UV cropping, and bounds are implemented. Consumer integration and shared output limit selection are pending. |
-| S01–S04, S09–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S09 | Per-placement drawing quads, scissor, shared viewport projection, and hit testing are implemented. Scene layering, overlap policy, and consumer parity are pending. |
+| S01–S04, S10–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (8), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (9), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.

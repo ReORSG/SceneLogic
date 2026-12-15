@@ -1,0 +1,59 @@
+use scene_logic::button::pressed_transform;
+use scene_logic::drawing::{DrawPatch, Placement, Rect, Surface};
+use scene_logic::geometry::{Affine, Viewport};
+use scene_logic::uv::UvRect;
+
+#[test]
+fn clipping_and_pointer_projection_share_the_runtime_viewport() {
+    let view = Viewport::show_all([1280.0, 720.0], [0.0; 4]).unwrap();
+    let surface = Surface {
+        css: [1280.0, 720.0],
+        framebuffer: [2560, 1440],
+    };
+    let rect = Rect {
+        origin: [-20.0, -10.0],
+        size: [40.0, 20.0],
+    };
+    let mut placement = Placement {
+        draw: pressed_transform(Affine::IDENTITY, 0.5).unwrap(),
+        input: Affine::IDENTITY,
+        local_bounds: rect,
+        scroll_clip: Some(Rect {
+            origin: [-10.0, -10.0],
+            size: [30.0, 20.0],
+        }),
+        visible: true,
+        enabled: true,
+    };
+    let plan = placement
+        .draw_plan(
+            view,
+            surface,
+            &[DrawPatch {
+                texture: 3,
+                local: rect,
+                uv: UvRect::FULL,
+                flip_x: true,
+                repeat: None,
+            }],
+        )
+        .unwrap();
+    assert_eq!(plan.scissor, [1260.0, 700.0, 60.0, 40.0]);
+    assert_eq!(plan.quads[0].texture, 3);
+    assert_eq!(
+        plan.quads[0].vertices[0],
+        [
+            2.0 * 630.0 / 1280.0 - 1.0,
+            1.0 - 2.0 * 355.0 / 720.0,
+            1.0,
+            0.0
+        ]
+    );
+    assert!(placement.hit(view, [660.0, 370.0]));
+    assert!(!placement.hit(view, [629.0, 360.0]));
+    placement.enabled = false;
+    assert!(!placement.hit(view, [640.0, 360.0]));
+    assert!(placement.draw_plan(view, surface, &[]).is_some());
+    placement.draw = Affine::placement([0.0; 2], [0.0, 1.0], 0.0, [false; 2]);
+    assert!(placement.draw_plan(view, surface, &[]).is_none());
+}
