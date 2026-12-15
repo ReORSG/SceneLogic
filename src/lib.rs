@@ -3,6 +3,7 @@
 pub mod animation;
 pub mod atlas;
 pub mod audio;
+pub mod bindings;
 pub mod button;
 pub mod drawing;
 pub mod edit;
