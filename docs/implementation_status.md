@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Isolated builds of committed Client and Tools sources with a common
+SceneLogic `d5f7a6b` passed 145 combined contract and consumer tests.
+The test report records the exact source revisions. The staged submodule
+references still require an update in both consumer repositories.
+
 Tools save validation, the viewport edit dialog and saved Scene preview
 loading now use the shared width and height limits. Both adapters accept
 the inclusive 1..7680 by 1..4320 viewport dimensions (S12).

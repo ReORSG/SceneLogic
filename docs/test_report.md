@@ -20,6 +20,19 @@ cargo build --offline --locked --target wasm32-unknown-unknown
 
 ## Consumer verification
 
+### Same-revision build from committed sources
+
+Client `7b78eb15` and Tools `4ad3820` were built in isolated source
+directories, each using its own copy of SceneLogic `d5f7a6b` at the
+submodule path. Client also used its recorded GameLogic `3187ae2`.
+The Client contract WASM build and its 10 native library tests passed.
+The Tools native bridge and preview WASM release builds passed.
+The combined contract, Client Scene runtime and Tools Node suites passed
+all 145 tests. The worktrees' staged SceneLogic gitlinks remain at
+`043e8c8`. This check validates source compatibility with `d5f7a6b`.
+Submodule initialization from the remote, live WebView behavior and
+real-device rendering still require separate verification.
+
 Client's full native suite passed after switching Scene geometry, index and
 route handling to the pinned shared crate (`f607ff1`). The same revision passed
 the Client WASM compile check and native Clippy.
