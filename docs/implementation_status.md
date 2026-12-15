@@ -50,6 +50,9 @@ three- and nine-slice patch geometry in the tested modes (S07/S08).
 Tools Python validation and projection use the shared isometric model
 through the native bridge. Tests compare the native and WASM outputs, and
 verify that Client placement preserves saved pixel coordinates (S21).
+The Tools inspector accepts only edits successfully projected by Rust/WASM.
+Its native and WASM entry points use the same adapter for choosing forward
+or inverse projection (S21).
 
 | Scope | Current status |
 |---|---|
