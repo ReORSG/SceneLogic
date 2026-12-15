@@ -1,7 +1,9 @@
-use super::{PreparedDocument, scroll_commands};
+use super::{PreparedDocument, SceneDocument, scroll_commands};
 use crate::bindings::{BindingError, Control, Controls, Handler, InteractiveKind};
 use crate::edit::{AssetRef, Kind};
 use crate::input::{Release, Target};
+use crate::layout::MAX_EMBEDDED_DEPTH;
+use crate::migration::CURRENT_SCENE_VERSION;
 use crate::scroll::{CommandError, GroupCommand, apply_group_commands};
 use crate::transition::{RouteError, SceneName, Transition};
 use std::collections::BTreeMap;
@@ -21,6 +23,93 @@ pub enum IntentError<'a> {
     Scroll(CommandError<'a>),
     InvalidActionOutcome,
     Route(RouteError<'a>),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ControlIndexError {
+    Identity,
+    InvalidControl,
+    InvalidEvent,
+    TooDeep,
+}
+
+impl SceneDocument {
+    /// Indexes control names before asset layout or resource loading. Embedded
+    /// definitions affect ambiguity; references to existing assets do not.
+    pub fn control_index(&self) -> Result<Controls<'_>, ControlIndexError> {
+        if self.version != CURRENT_SCENE_VERSION || SceneName::new(&self.scene).is_none() {
+            return Err(ControlIndexError::Identity);
+        }
+        let mut controls = Vec::new();
+        for (name, data) in &self.assets.ui.button {
+            controls.push(wire_control(name, data, InteractiveKind::Button, true)?);
+        }
+        let mut pending: Vec<_> = self
+            .assets
+            .ui
+            .toggle
+            .iter()
+            .map(|(name, data)| (name.as_str(), data, 0))
+            .collect();
+        while let Some((name, data, depth)) = pending.pop() {
+            controls.push(wire_control(
+                name,
+                data,
+                InteractiveKind::Toggle,
+                depth == 0,
+            )?);
+            let events = match data.get("events") {
+                None => &[][..],
+                Some(value) => value.as_array().ok_or(ControlIndexError::InvalidEvent)?,
+            };
+            for event in events {
+                if !event.is_object() {
+                    return Err(ControlIndexError::InvalidEvent);
+                }
+                if event["type"] != "show" {
+                    continue;
+                }
+                if depth == MAX_EMBEDDED_DEPTH {
+                    return Err(ControlIndexError::TooDeep);
+                }
+                let show = event["asset"]
+                    .as_object()
+                    .ok_or(ControlIndexError::InvalidEvent)?;
+                let kind = show.get("group").and_then(serde_json::Value::as_str);
+                if !matches!(kind, Some("button" | "toggle button")) {
+                    continue;
+                }
+                let name = show
+                    .get("name")
+                    .and_then(serde_json::Value::as_str)
+                    .ok_or(ControlIndexError::InvalidControl)?;
+                let data = show.get("data").ok_or(ControlIndexError::InvalidControl)?;
+                if kind == Some("button") {
+                    controls.push(wire_control(name, data, InteractiveKind::Button, false)?);
+                } else {
+                    pending.push((name, data, depth + 1));
+                }
+            }
+        }
+        Ok(Controls::new(controls))
+    }
+}
+
+fn wire_control<'a>(
+    name: &'a str,
+    data: &serde_json::Value,
+    kind: InteractiveKind,
+    root: bool,
+) -> Result<Control<'a>, ControlIndexError> {
+    if name.trim().is_empty() || !data.is_object() {
+        return Err(ControlIndexError::InvalidControl);
+    }
+    Ok(Control {
+        name,
+        kind,
+        root,
+        has_transition: data.get("transition").is_some(),
+    })
 }
 
 pub struct BoundActions<'a, 'data> {
@@ -49,15 +138,9 @@ pub struct ButtonIntent<'a> {
 
 impl PreparedDocument<'_> {
     pub fn controls(&self) -> Controls<'_> {
-        Controls::new(self.layout.nodes.iter().filter_map(|(reference, node)| {
-            let (kind, name) = reference.parts();
-            Some(Control {
-                name,
-                kind: interactive_kind(kind)?,
-                root: node.owner.is_none(),
-                has_transition: self.transitions.contains_key(reference),
-            })
-        }))
+        Controls::for_layout(&self.layout, |reference, _| {
+            self.transitions.contains_key(reference)
+        })
     }
 }
 
@@ -157,13 +240,5 @@ impl<'a> ButtonIntent<'a> {
             }
             _ => Err(IntentError::InvalidActionOutcome),
         }
-    }
-}
-
-fn interactive_kind(kind: Kind) -> Option<InteractiveKind> {
-    match kind {
-        Kind::Button => Some(InteractiveKind::Button),
-        Kind::Toggle => Some(InteractiveKind::Toggle),
-        _ => None,
     }
 }

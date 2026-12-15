@@ -17,7 +17,9 @@ mod transition;
 mod visibility;
 mod visual;
 mod window;
-pub use activation::{ActionOutcome, BoundActions, ButtonIntent, ControlIntent, IntentError};
+pub use activation::{
+    ActionOutcome, BoundActions, ButtonIntent, ControlIndexError, ControlIntent, IntentError,
+};
 pub use audio::{AudioBindings, AudioRegistration, AudioSelection, AudioWireError};
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};

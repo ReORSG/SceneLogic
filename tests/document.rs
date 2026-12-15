@@ -224,6 +224,47 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
 }
 
 #[test]
+fn external_button_index_distinguishes_embedded_definitions_from_references() {
+    use scene_logic::bindings::BindingError;
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    for name in ["already_here", "ambiguous"] {
+        document
+            .assets
+            .ui
+            .button
+            .insert(name.into(), serde_json::json!({}));
+    }
+    document.assets.ui.toggle.insert(
+        "menu".into(),
+        serde_json::json!({
+            "events": [
+                {"type":"show_existing","target":"ui.button.already_here"},
+                {"type":"show","asset":{"group":"button","name":"ambiguous","data":{}}},
+                {"type":"show","asset":{"group":"button","name":"embedded","data":{}}}
+            ]
+        }),
+    );
+    let index = document.control_index().unwrap();
+    let names = index.button_names();
+    assert_eq!(names.unique, ["already_here", "embedded"]);
+    assert_eq!(names.ambiguous, ["ambiguous"]);
+    assert_eq!(
+        index
+            .external_mapping([("embedded", 42_u32)], |id| *id == 42)
+            .unwrap()["embedded"],
+        42
+    );
+    assert_eq!(
+        index.external_mapping([("embedded", 41_u32)], |id| *id == 42),
+        Err(BindingError::UnknownExternalTarget("embedded"))
+    );
+    assert_eq!(
+        index.external_mapping([("ambiguous", 42_u32)], |_| true),
+        Err(BindingError::AmbiguousControl("ambiguous"))
+    );
+}
+
+#[test]
 fn repeat_button_wire_state_composes_independent_right_edge() {
     let state = serde_json::json!({
         "file": "./assets/ui/left.png",

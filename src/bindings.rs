@@ -1,3 +1,5 @@
+use crate::edit::Kind;
+use crate::layout::SceneLayout;
 use crate::transition::SceneName;
 use std::collections::BTreeMap;
 
@@ -37,6 +39,12 @@ pub enum BindingError<'a> {
     UnknownExternalTarget(&'a str),
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct ButtonNames<'a> {
+    pub unique: Vec<&'a str>,
+    pub ambiguous: Vec<&'a str>,
+}
+
 pub struct Controls<'a> {
     root: BTreeMap<&'a str, Option<Control<'a>>>,
     buttons: BTreeMap<&'a str, Option<Control<'a>>>,
@@ -59,6 +67,41 @@ impl<'a> Controls<'a> {
             }
         }
         index
+    }
+
+    pub fn for_layout<T>(
+        layout: &'a SceneLayout<'_, T>,
+        has_transition: impl Fn(&crate::edit::AssetRef, &T) -> bool,
+    ) -> Self {
+        Self::new(layout.nodes.iter().filter_map(|(reference, node)| {
+            let (kind, name) = reference.parts();
+            let kind = match kind {
+                Kind::Button => InteractiveKind::Button,
+                Kind::Toggle => InteractiveKind::Toggle,
+                _ => return None,
+            };
+            Some(Control {
+                name,
+                kind,
+                root: node.owner.is_none(),
+                has_transition: has_transition(reference, node.data),
+            })
+        }))
+    }
+
+    pub fn button_names(&self) -> ButtonNames<'a> {
+        let mut result = ButtonNames {
+            unique: Vec::new(),
+            ambiguous: Vec::new(),
+        };
+        for (&key, definition) in &self.buttons {
+            if definition.is_some() {
+                result.unique.push(key);
+            } else {
+                result.ambiguous.push(key);
+            }
+        }
+        result
     }
 
     pub fn actions(

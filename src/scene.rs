@@ -1,5 +1,5 @@
 use crate::asset::{AssetPath, ImageSource};
-use crate::bindings::{Control, Controls, InteractiveKind};
+use crate::bindings::Controls;
 use crate::edit::{AssetRef, Kind};
 use crate::geometry::Affine;
 use crate::layout::{Definition, LayoutError, SceneLayout};
@@ -133,21 +133,15 @@ pub struct Prepared<'a> {
 
 impl Prepared<'_> {
     pub fn controls(&self) -> Controls<'_> {
-        Controls::new(self.layout.nodes.iter().filter_map(|(reference, node)| {
-            let (kind, has_transition) = match node.data.source {
-                Source::Button { transition, .. } => {
-                    (InteractiveKind::Button, transition.is_some())
+        Controls::for_layout(&self.layout, |_, asset| {
+            matches!(
+                asset.source,
+                Source::Button {
+                    transition: Some(_),
+                    ..
                 }
-                Source::Toggle { .. } => (InteractiveKind::Toggle, false),
-                _ => return None,
-            };
-            Some(Control {
-                name: reference.parts().1,
-                kind,
-                root: node.owner.is_none(),
-                has_transition,
-            })
-        }))
+            )
+        })
     }
 
     pub fn load_plan<'p>(
