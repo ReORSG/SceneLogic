@@ -524,3 +524,61 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
     view.free();
   }
 });
+
+test("Client and Tools agree on repeat-button caps, source crops and center spans", () => {
+  const textures = [[12, 8], [4, 8], [7, 8]];
+  const parts = textures.map(([width, height]) => ({width, height}));
+  for (const layout of [{mode: "left"}, {mode: "right"},
+    {mode: "both", left: 5, right: 7}, {mode: "separate"}]) {
+    const width = 35;
+    const native = runTools("button-geometry", {
+      ...layout, width, edge: textures[0], repeat: textures[1], right_texture: textures[2],
+    });
+    assert.equal(native.status, 0, native.stderr);
+    const result = JSON.parse(client.scene_geometry("buttonGeometry", JSON.stringify([parts, width, layout])));
+    assert.equal(result.ok, true, result.error);
+    const {layers} = result.value;
+    assert.deepEqual(JSON.parse(native.stdout), layers.map(([role, patch]) => {
+      const [w, h] = textures[role];
+      const left = Math.round(Math.min(patch.u0, patch.u1) * w);
+      const right = Math.round(Math.max(patch.u0, patch.u1) * w);
+      assert.equal(patch.repeatX, role === 1 ? patch.width / (right - left) : 1);
+      return [role, patch.x, patch.width, [left, 0, right, h], patch.u0 > patch.u1];
+    }));
+  }
+});
+
+test("Client and Tools agree on scaled slice patches and repeat axes", () => {
+  const source = [100, 80];
+  const size = [200, 160];
+  const scale = [1.25, 0.75];
+  for (const [mode, edges] of [["nine", [10, 10, 20, 20]],
+    ["horizontal", [10, 10, 0, 0]], ["vertical", [0, 0, 20, 20]]]) {
+    const [left, right, top, bottom] = edges;
+    for (const fill of ["repeat", "stretch"]) {
+      const native = runTools("window-geometry", {
+        source, size, scale, edges, mode, fill, max_side: 8192, max_pixels: 16_777_216,
+      });
+      assert.equal(native.status, 0, native.stderr);
+      const record = {
+        size: {width: size[0], height: size[1]}, slice: {left, right, top, bottom},
+        sx: scale[0], sy: scale[1], slice_mode: mode, fill, alpha: "source",
+      };
+      const result = JSON.parse(client.scene_geometry("windowGeometry",
+        JSON.stringify([{width: source[0], height: source[1]}, record])));
+      assert.equal(result.ok, true, result.error);
+      const {width, height, patches} = result.value;
+      const [extent, plan] = JSON.parse(native.stdout);
+      assert.deepEqual(extent, [width, height]);
+      assert.equal(plan.length, patches.length);
+      for (const [index, [[x, y], [w, h], bounds, repeatX, repeatY]] of plan.entries()) {
+        const patch = patches[index];
+        assert.deepEqual([patch.x, patch.y, patch.width, patch.height], [x, y, w, h]);
+        assert.deepEqual([patch.u0, patch.v0, patch.u1, patch.v1]
+          .map((edge, i) => Math.round(edge * source[i % 2])), bounds);
+        assert.equal(patch.repeatX, repeatX ? w / (bounds[2] - bounds[0]) : 1);
+        assert.equal(patch.repeatY, repeatY ? h / (bounds[3] - bounds[1]) : 1);
+      }
+    }
+  }
+});

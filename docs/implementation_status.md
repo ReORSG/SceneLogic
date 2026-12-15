@@ -45,6 +45,8 @@ with critical, prefetch and on-demand uses (S15).
 The WASM comparison verifies exclusive toggles and the resulting visibility
 of embedded children and show-existing targets. Tools also handles incomplete
 exclusive-group drafts in its Rust adapter (S10/S11).
+Client WASM and native Tools agree on repeat-button cap geometry and
+three- and nine-slice patch geometry in the tested modes (S07/S08).
 
 | Scope | Current status |
 |---|---|
