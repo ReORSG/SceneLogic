@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools submits preview hit candidates in draw order as one WASM request
+(S09/S13). The adapter returns the frontmost candidate admitted by the
+shared placement and scroll clipping rules. The comparison covers
+overlap and excludes a clipped foreground candidate.
+
 Client now submits the frame's ordered sprites and animation parts in
 one WASM call (S09/S18). SceneLogic plans geometry and clipping for each
 entry. The WebGL adapter retains image handles and uploads the vertex
