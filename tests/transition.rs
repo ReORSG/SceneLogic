@@ -1,5 +1,5 @@
 use scene_logic::transition::{
-    Controller, Identity, LoadError, Route, RouteError, SceneName, Transition,
+    Controller, Identity, LoadError, Route, RouteError, SceneName, Transition, valid_condition_name,
 };
 
 #[test]
@@ -36,6 +36,26 @@ fn conditional_routes_report_invalid_bindings_and_choose_the_first_true() {
         Transition::conditional(&[routes[0]; 2]),
         Err(RouteError::DuplicateCondition("online"))
     );
+    let max_length = "A".repeat(128);
+    for (condition, expected) in [
+        ("", false),
+        ("can_Quest", true),
+        ("can_quest2", false),
+        ("can_quest\n", false),
+        ("クエスト", false),
+        (&max_length, true),
+        (&format!("{max_length}_"), false),
+    ] {
+        assert_eq!(valid_condition_name(condition), expected);
+        assert_eq!(
+            Transition::conditional(&[Route {
+                scene: home,
+                condition
+            }])
+            .is_ok(),
+            expected
+        );
+    }
 }
 
 #[test]

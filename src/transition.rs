@@ -4,6 +4,11 @@ const MAX_SCENE_NAME_BYTES: usize = 120;
 pub(crate) const MAX_ROUTES: usize = 64;
 const MAX_CONDITION_BYTES: usize = 128;
 
+pub fn valid_condition_name(name: &str) -> bool {
+    (1..=MAX_CONDITION_BYTES).contains(&name.len())
+        && name.bytes().all(|c| c.is_ascii_alphabetic() || c == b'_')
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SceneName<'a>(&'a str);
 
@@ -114,9 +119,7 @@ pub(crate) fn validate_routes<'a>(routes: &[Route<'a>]) -> Result<(), RouteError
     let mut seen = BTreeSet::new();
     for route in routes {
         let name = route.condition;
-        if !(1..=MAX_CONDITION_BYTES).contains(&name.len())
-            || !name.bytes().all(|c| c.is_ascii_alphabetic() || c == b'_')
-        {
+        if !valid_condition_name(name) {
             return Err(RouteError::InvalidCondition(name));
         }
         if !seen.insert(name) {
