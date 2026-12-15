@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client and Tools pass coalesced pointer samples to Rust in one request (S13).
+Client checks the pressed sprite's idle placement. Tools resolves its
+frontmost visible candidate at each point with shared placement and clipping.
+Both cancel a normal button press on an excursion even if the pointer returns.
+The Tools startup HTML embeds the updated preview WASM, and its bundled module
+passed the excursion check in Node. Native WebView interaction remains open.
+
 The S18 frame sampler now reports the first-cycle boundary with the selected
 frame. Consumers can stop one-shot playback or detect a completed loop from
 the same unclamped clock sample after upgrading the pin.
