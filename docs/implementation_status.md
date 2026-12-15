@@ -807,3 +807,8 @@ filename in different folders retain separate bindings.
 Tools Scene diagnostics also inspect particle display declarations that are
 absent from `config_file_path`. The preview follows Client's convention of
 using the display name as the plist reference when `plist` is absent.
+
+The shared ExportJson dependency catalog also provides a distinct list of
+particle display references. It preserves the first occurrence and reports
+missing configured paths without folding them into the atlas list. Adapters
+can use this list after updating the shared submodule reference.

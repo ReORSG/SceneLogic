@@ -1,6 +1,7 @@
 use super::{Catalog, ExportDocument, ExportError, Kind, default_armature_atlas};
 use crate::asset::AssetPath;
 use serde_json::Value;
+use std::collections::BTreeSet;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ExportDependencyError {
@@ -22,6 +23,8 @@ pub struct ExportDependency<'a> {
 pub struct ExportDependencies<'a> {
     pub atlases: Vec<ExportDependency<'a>>,
     pub images: Vec<ExportDependency<'a>>,
+    /// Particle configurations explicitly referenced by Armature displays.
+    pub particles: Vec<ExportDependency<'a>>,
 }
 
 impl ExportDocument {
@@ -51,11 +54,41 @@ impl ExportDocument {
             .as_ref()
             .and_then(|atlas| atlas.strip_suffix(".plist"))
             .map(|stem| format!("{stem}.png"));
+        let atlases = resolve(raw, atlas_field, atlas_default, catalog)?;
+        let images = resolve(raw, image_field, image_default, catalog)?;
+        let particles = if armature {
+            let mut seen = BTreeSet::new();
+            particle_references(raw)
+                .filter(|reference| seen.insert(*reference))
+                .map(|reference| resolve_reference(reference.to_owned(), false, catalog))
+                .collect::<Result<_, _>>()?
+        } else {
+            Vec::new()
+        };
         Ok(ExportDependencies {
-            atlases: resolve(raw, atlas_field, atlas_default, catalog)?,
-            images: resolve(raw, image_field, image_default, catalog)?,
+            atlases,
+            images,
+            particles,
         })
     }
+}
+
+fn particle_references(raw: &Value) -> impl Iterator<Item = &str> {
+    raw["armature_data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|armature| armature["bone_data"].as_array().into_iter().flatten())
+        .flat_map(|bone| bone["display_data"].as_array().into_iter().flatten())
+        .filter(|display| display["displayType"].as_f64() == Some(2.0))
+        .filter_map(|display| {
+            if display["plist"].is_null() {
+                display["name"].as_str()
+            } else {
+                display["plist"].as_str()
+            }
+        })
+        .filter(|reference| !reference.is_empty())
 }
 
 fn resolve<'a>(
@@ -82,19 +115,24 @@ fn resolve<'a>(
     };
     references
         .into_iter()
-        .map(|reference| {
-            let path =
-                catalog
-                    .resolve(&reference)
-                    .map_err(|error| ExportDependencyError::Resolve {
-                        reference: reference.clone(),
-                        error,
-                    })?;
-            Ok(ExportDependency {
-                reference,
-                path,
-                inferred,
-            })
-        })
+        .map(|reference| resolve_reference(reference, inferred, catalog))
         .collect()
+}
+
+fn resolve_reference<'a>(
+    reference: String,
+    inferred: bool,
+    catalog: &Catalog<'a>,
+) -> Result<ExportDependency<'a>, ExportDependencyError> {
+    let path = catalog
+        .resolve(&reference)
+        .map_err(|error| ExportDependencyError::Resolve {
+            reference: reference.clone(),
+            error,
+        })?;
+    Ok(ExportDependency {
+        reference,
+        path,
+        inferred,
+    })
 }

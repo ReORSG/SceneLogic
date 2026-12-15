@@ -231,7 +231,12 @@ fn export_wire_dependencies_keep_missing_explicit_paths_and_scope_defaults() {
 
     let document = ExportDocument::parse(
         br#"{
-        "armature_data":[],"config_file_path":"missing.plist","config_png_path":[]
+        "armature_data":[{"bone_data":[{"display_data":[
+            {"displayType":2,"plist":"hero0.plist","name":"ignored.plist"},
+            {"displayType":2,"name":"other.plist"},
+            {"displayType":2,"plist":"hero0.plist"},
+            {"displayType":0,"name":"sprite.png"}
+        ]}]}],"config_file_path":"missing.plist","config_png_path":[]
     }"#,
         4096,
     )
@@ -241,6 +246,12 @@ fn export_wire_dependencies_keep_missing_explicit_paths_and_scope_defaults() {
     assert_eq!(explicit.atlases[0].path, None);
     assert!(!explicit.atlases[0].inferred);
     assert!(explicit.images.is_empty());
+    assert_eq!(explicit.particles.len(), 2);
+    assert_eq!(explicit.particles[0].reference, "hero0.plist");
+    assert_eq!(explicit.particles[0].path, Some(nearby));
+    assert!(!explicit.particles[0].inferred);
+    assert_eq!(explicit.particles[1].reference, "other.plist");
+    assert_eq!(explicit.particles[1].path, None);
 }
 
 #[test]
