@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+The shared initial load stage combines initially visible requirements and
+entry prefetches in one file-level plan (S15). Visible references promote
+their dependencies to required while hidden prefetches remain optional.
+Tools still combines two plans at the pinned revision.
+
 Tools Scene raster requests and sprite sheets pass Widget keyframes to
 the native bridge once per frame batch (S18). SceneLogic samples each
 selected segment. The Tools adapter preserves repeated frame IDs,

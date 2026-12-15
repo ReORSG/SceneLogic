@@ -41,6 +41,8 @@ pub struct Binding<'a, 'b> {
 pub enum Stage {
     Entry,
     Visible,
+    /// Initial visible resources and entry prefetches in a single plan.
+    Initial,
     Toggle,
 }
 
@@ -112,7 +114,7 @@ impl<'a> Plan<'a> {
                 Stage::Entry if root_critical.contains(reference) || bgm == Some(reference) => {
                     Priority::Required
                 }
-                Stage::Visible
+                Stage::Visible | Stage::Initial
                     if root_critical.contains(reference)
                         || visible.contains(reference)
                         || bgm == Some(reference) =>
@@ -126,7 +128,9 @@ impl<'a> Plan<'a> {
                 {
                     Priority::Required
                 }
-                Stage::Entry if binding.priority == Priority::Prefetch => Priority::Prefetch,
+                Stage::Entry | Stage::Initial if binding.priority == Priority::Prefetch => {
+                    Priority::Prefetch
+                }
                 _ => Priority::OnDemand,
             };
             for dependency in binding.dependencies {

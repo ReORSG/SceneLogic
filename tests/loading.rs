@@ -138,3 +138,58 @@ fn toggling_requires_only_newly_visible_critical_assets() {
     assert_eq!(plan.resources()["old.png"].priority(), Priority::OnDemand);
     assert_eq!(plan.resources()["new.png"].priority(), Priority::Required);
 }
+
+#[test]
+fn initial_plan_promotes_visible_prefetches_and_keeps_hidden_prefetches() {
+    let ticket = Controller::default()
+        .begin(
+            SceneName::new("home").unwrap(),
+            Identity {
+                build: "client",
+                dictionary_generation: 1,
+            },
+        )
+        .unwrap();
+    let visible_file = [Dependency {
+        path: "visible.png",
+        role: Role::Image,
+    }];
+    let hidden_file = [Dependency {
+        path: "hidden.png",
+        role: Role::Image,
+    }];
+    let bindings = BTreeMap::from([
+        (
+            "visible",
+            Binding {
+                priority: Priority::Prefetch,
+                dependencies: &visible_file,
+            },
+        ),
+        (
+            "hidden",
+            Binding {
+                priority: Priority::Prefetch,
+                dependencies: &hidden_file,
+            },
+        ),
+    ]);
+    let plan = Plan::prepare(
+        &ticket,
+        Stage::Initial,
+        &BTreeSet::new(),
+        &BTreeSet::from(["visible"]),
+        &BTreeSet::new(),
+        None,
+        &bindings,
+    )
+    .unwrap();
+    assert_eq!(
+        plan.resources()["visible.png"].priority(),
+        Priority::Required
+    );
+    assert_eq!(
+        plan.resources()["hidden.png"].priority(),
+        Priority::Prefetch
+    );
+}
