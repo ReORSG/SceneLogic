@@ -9,11 +9,30 @@ moving both gitlinks to that revision and running their compatibility tests.
 
 ## Current integration state
 
-Local cloning into Client/SceneLogic and Tools/SceneLogic failed Git's
-ownership check. Both repositories currently have no SceneLogic gitlink.
-No consumer path dependency or remote push is in place. The existing
-implementations continue to own their respective runtime and editor entry
-points.
+Client and Tools use local `SceneLogic` path dependencies. The two working
+trees have staged gitlinks at `f607ff1`; the registration is not in the
+consumer commits yet. Git operations inside the installed submodules were
+denied by the local ownership check.
+
+## Candidate revision check
+
+The `be33eb0` migration was checked offline in temporary copies of Client
+`6b8815a7`, Tools `aa77d9d` and Client's recorded GameLogic revision
+`3187ae2`. The existing repositories and their staged gitlinks were not
+modified for the check.
+
+- In Client, remove the lifetime argument from `Ticket` in
+  `src/ui/view/prepare.rs`. Borrow the ticket at `Plan::prepare` and
+  `Plan::complete`, and borrow the request in `src/ui/runtime.rs` at
+  `Controller::commit`.
+- In Tools, borrow the ticket when calling `SceneDocument::load_plan` in
+  `rust/load_plan.rs`.
+
+With those changes, Client passed `cargo check --offline --locked --target
+wasm32-unknown-unknown`. Tools passed the native `scene-tools-bridge` check and
+the `scene-preview-clock` check for wasm32. These are compile checks of the
+candidate revision. Runtime equivalence and migration to the new APIs still
+need verification with both consumer gitlinks updated together.
 
 The first consumer comparison should use the same authored Scene, resource
 metadata, input sequence, and timestamps. Compare normalized references,
