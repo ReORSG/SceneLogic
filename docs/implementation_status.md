@@ -15,6 +15,8 @@ the canvas with the edited Scene, and a late response cannot replace a
 newer preview.
 Tools background buttons use this same preview route. A destination
 read failure leaves the last preview visible.
+Before returning a destination, the native bridge validates its Scene envelope
+and draw layout through SceneLogic. Legacy destinations are upgraded in memory.
 
 Tools submits preview hit candidates in draw order as one WASM request
 (S09/S13). The adapter returns the frontmost candidate admitted by the
