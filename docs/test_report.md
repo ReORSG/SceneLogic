@@ -2,7 +2,7 @@
 
 ## Shared crate
 
-The native suite currently runs 50 tests covering projection and clipping,
+The native suite covers projection and clipping,
 UV round trips, slices, button states, visibility and input, load planning,
 transition tickets, atlas restoration, motion and Widget poses, text bounds,
 audio generations, edit and migration operations, fingerprints, and Scene
@@ -20,6 +20,15 @@ cargo build --offline --locked --target wasm32-unknown-unknown
 
 ## Consumer verification
 
-These are shared-crate checks. There is no Client/Tools parity result for
-the new crate yet. The submodule integration blocker prevents verifying the
-actual consumer entry points, formats, and native/WASM adapter results.
+Client's full native suite passed after switching Scene geometry, index and
+route handling to the pinned shared crate (`f607ff1`). The same revision passed
+the Client WASM compile check and native Clippy.
+
+The Tools Python migration entry point invoked the shared Rust bridge in a
+local smoke test, preserving the implicit draw order and existing v1 fields.
+The smoke test also covered invalid input and a repeated call on the v2
+result. The installed Python 3.9 does not include pytest, so the Tools pytest
+suite and browser tests remain unverified in this environment.
+
+End-to-end Client/Tools parity for drawing, input, playback and the remaining
+shared contracts still needs verification.
