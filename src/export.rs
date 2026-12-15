@@ -3,11 +3,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod armature;
 mod document;
+mod widget;
 pub use armature::{
     ArmatureDisplay, ArmatureDraw, ArmatureError, ArmatureMovement, ArmatureRenderPose, RestBone,
     Skeleton,
 };
 pub use document::{ExportDocument, ExportDocumentError};
+pub use widget::{WidgetAction, WidgetBinding, WidgetModel, WidgetSourceError};
 
 const RESOURCE_FOLDERS: &[&str] = &[
     "export",

@@ -11,7 +11,7 @@ pub struct State {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Keyframe {
-    pub frame: u32,
+    pub frame: u64,
     pub position: [Option<f64>; 2],
     pub scale: [Option<f64>; 2],
     pub rotation_degrees: Option<f64>,
@@ -38,7 +38,7 @@ impl<'a> Track<'a> {
         Ok(Self(keys))
     }
 
-    pub fn sample(&self, base: State, frame: u32) -> State {
+    pub fn sample(&self, base: State, frame: u64) -> State {
         let index = self
             .0
             .partition_point(|key| key.frame <= frame)
@@ -49,7 +49,7 @@ impl<'a> Track<'a> {
         let end = self.0.get(index + 1).unwrap_or(start);
         // Linear progress = elapsed frames since the source key / span between keys.
         let ratio = if start.linear && end.frame != start.frame {
-            f64::from(frame.saturating_sub(start.frame)) / f64::from(end.frame - start.frame)
+            frame.saturating_sub(start.frame) as f64 / (end.frame - start.frame) as f64
         } else {
             0.0
         };
@@ -103,7 +103,7 @@ pub fn pose(
     layout: [f64; 2],
     elapsed: f64,
     unit: f64,
-    duration: u32,
+    duration: u64,
     looping: bool,
 ) -> Result<Pose, WidgetError> {
     if !elapsed.is_finite() || !unit.is_finite() || unit <= 0.0 || duration == 0 {
@@ -114,12 +114,12 @@ pub fn pose(
     if !logical.is_finite() {
         return Err(WidgetError::InvalidTiming);
     }
-    let duration = f64::from(duration);
+    let duration = duration as f64;
     let frame = if looping {
         logical % duration
     } else {
         logical.min(duration - 1.0)
-    } as u32;
+    } as u64;
     // The root origin is the bottom-left corner relative to the center of the layout.
     let base = Affine::placement(layout.map(|side| -side / 2.0), [1.0; 2], 0.0, [false; 2]);
     let mut draw = Vec::new();

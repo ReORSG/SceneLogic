@@ -107,6 +107,33 @@ fn armature_draw_uses_selected_skin_and_discrete_blend_in_z_order() {
 }
 
 #[test]
+fn widget_export_resolves_track_tags_and_samples_inherited_pose() {
+    let fixture = br#"{
+        "designWidth":100,"designHeight":80,
+        "widgetTree":{"classname":"Panel","options":{"width":100,"height":80,"opacity":128},
+            "children":[{"classname":"LoadingBar","options":{"actiontag":7,"width":20,"height":8,
+                          "percent":50,"textureData":{"path":"fill.png"}}}]},
+        "animation":{"actionlist":[{"name":"open","unittime":0.5,"actionnodelist":[
+            {"ActionTag":7,"actionframelist":[{"frameid":0,"positionx":4},{"frameid":2,"positionx":8}]}
+        ]}]}
+    }"#;
+    let document = ExportDocument::parse(fixture, 4096).unwrap();
+    let model = document.widget_model().unwrap();
+    let action = model.action(&document, "open").unwrap();
+    assert_eq!(action.duration, 3);
+    let pose = model
+        .pose(&action, 0.5, |name| {
+            assert_eq!(name, "fill.png");
+            Ok(Some([20.0, 8.0]))
+        })
+        .unwrap();
+    assert_eq!(pose.draw.len(), 1);
+    assert_eq!(pose.draw[0].matrix.project([0.0, 0.0]), [-94.0, -80.0]);
+    assert_eq!(pose.draw[0].fraction, 0.5);
+    assert_eq!(pose.draw[0].alpha, 128.0 / 255.0);
+}
+
+#[test]
 fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
     let export = path("./assets/models/a/export/Hero.ExportJson");
     let a = path("./assets/models/a/textures/Hero0.PLIST");
