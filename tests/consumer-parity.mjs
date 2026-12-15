@@ -633,15 +633,19 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     [[-80, 50, 1, 1, 0], [false, false], [-10, -10, 10, 10], [[-40, 65], [120, 90], [true, true], [25, 20]]],
     [[-55, 70, 1, 1, 0], [false, false], [-10, -10, 10, 10], [[1000, 65], [120, 90], [true, true], [0, 0]]],
   ];
-  const encoded = new TextEncoder().encode(JSON.stringify(candidates));
-  const buffer = preview.preview_layout_buffer(encoded.length);
-  assert.notEqual(buffer, 0);
-  new Uint8Array(preview.memory.buffer, buffer, encoded.length).set(encoded);
+  const pick = points => {
+    const encoded = new TextEncoder().encode(JSON.stringify([candidates, points]));
+    const buffer = preview.preview_layout_buffer(encoded.length);
+    assert.notEqual(buffer, 0);
+    new Uint8Array(preview.memory.buffer, buffer, encoded.length).set(encoded);
+    return preview.preview_sprite_pick_path();
+  };
   const hits = render("hits", [{...shifted, clip: null}, shifted, {...shifted, clip: {...clip, x: 940}}],
     viewport, origin, 585, 290);
   assert.deepEqual(hits, [0, 1]);
-  assert.equal(preview.preview_sprite_pick(585, 290), hits.at(-1));
-  assert.equal(preview.preview_sprite_pick(535, 290), -1);
+  assert.equal(pick([[585, 290], [586, 290]]), hits.at(-1));
+  assert.equal(pick([[535, 290]]), -1);
+  assert.equal(pick([[585, 290], [535, 290], [586, 290]]), -1);
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis)), [25, -20]);
   assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 2), 1);
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis) + 0), [0, -20]);
