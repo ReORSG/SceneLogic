@@ -260,6 +260,11 @@ The shared blend validator checks the source and destination factors
 independently. Gravity uses this validator and preserves Tools' truncation
 of authored plist values. Wiring the same validator into the consumer
 sprite adapters requires a newer SceneLogic pin (S18).
+Tools' integer-frame motion preview and viewer diagnostics now share the
+same native Armature pose adapter as Scene raster requests. GPU and CPU
+preview paths receive the same evaluated transforms, tint and draw
+properties. The diagnostics reuse the composed sprites for alignment.
+Legacy preroll sampling and particle rendering still have host logic (S18).
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native
