@@ -38,6 +38,9 @@ draft retains first-group assignment so it can still be edited (S12).
 Tools preview drawing and hit testing also share SceneLogic's scroll
 position transform. Disabling an axis suppresses any offset left on that
 axis by earlier wheel input, including while editing the viewport.
+Tools rechecks the shared sprite-sheet cache fingerprint after reading a
+cached sheet or rasterizing a new one. A result from changed input bytes is
+discarded, even if timestamps and file sizes match the starting snapshot (S25).
 Client Scene preparation and geometry calls read sprite and window transforms
 through the shared placement parser. Window sizing still consumes axis scale
 before the shared placement matrix applies rotation and reflection (S05/S08).
