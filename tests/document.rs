@@ -149,6 +149,13 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
             }),
         );
     }
+    document.asset_order.push("ui.image.cover".into());
+    document.assets.ui.image.insert(
+        "cover".into(),
+        serde_json::json!({
+            "file":"./assets/ui/cover.png","px":35,"py":0,"sx":1,"sy":1,"rotate":0
+        }),
+    );
     document.scroll_groups.insert(
         "clip".into(),
         serde_json::json!({
@@ -194,7 +201,7 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
         &FrameState {
             visible: &prepared.initial_visible,
             scroll_positions: &Default::default(),
-            pressed: prepared.layout.layers.last(),
+            pressed: prepared.layout.layers.get(1),
         },
     );
     let view = Viewport::show_all([1280.0, 720.0], [0.0; 4]).unwrap();
@@ -226,6 +233,19 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
         frame.hits(view, [655.0, 360.0])[0].target,
         Target::Button(drawn[0].0)
     );
+    assert_eq!(
+        frame.frontmost_visual_path(view, &[[640.0, 360.0], [650.0, 360.0]]),
+        Some(drawn[1].0)
+    );
+    assert_eq!(
+        frame.frontmost_visual_path(view, &[[655.0, 360.0]]),
+        Some(drawn[2].0)
+    );
+    assert_eq!(
+        frame.frontmost_visual_path(view, &[[640.0, 360.0], [655.0, 360.0], [640.0, 360.0]]),
+        None
+    );
+    assert_eq!(frame.frontmost_visual_path(view, &[]), None);
 }
 
 #[test]

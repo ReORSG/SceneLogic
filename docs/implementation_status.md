@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+The shared SceneFrame exposes the Tools frontmost-visual pointer path
+alongside Client's interactive hit list (S09/S13). The frame test covers an
+inclusive clip edge, a path that crosses another visual and returns, and an
+image overlapping a button. Tools still needs to adopt the shared path
+with a newer pin. The 21 document tests, WASM check and Clippy passed.
+
 Client `5feb0bb1` delegates duplicate Scene names to the shared index
 verifier (S02). Browser preflight and runtime registration use the same
 adapter, and a rejected replacement preserves the active index. The 12

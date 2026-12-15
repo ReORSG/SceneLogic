@@ -1,6 +1,6 @@
 use super::PreparedDocument;
 use crate::button::ButtonVisual;
-use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface};
+use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface, frontmost_hit_path};
 use crate::edit::{AssetRef, Kind};
 use crate::geometry::Viewport;
 use crate::input::{Hit, Target};
@@ -123,5 +123,19 @@ impl<'a> SceneFrame<'a> {
                 })
             })
             .collect()
+    }
+
+    /// Applies the Tools preview's visual ordering to a sequence of pointer
+    /// samples. The background is handled separately by the input adapter.
+    pub fn frontmost_visual_path(
+        &self,
+        view: Viewport,
+        points: &[[f64; 2]],
+    ) -> Option<&'a AssetRef> {
+        let visuals = self.entries.iter().filter_map(|entry| {
+            (entry.reference.parts().0 != Kind::Background)
+                .then_some((entry.reference, &entry.placement))
+        });
+        frontmost_hit_path(visuals, view, points)
     }
 }

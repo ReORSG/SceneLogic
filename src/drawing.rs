@@ -214,6 +214,27 @@ impl Placement {
     }
 }
 
+/// Returns the frontmost visual if every pointer sample hits that same entry.
+/// Entries are supplied in draw order. Callers may include non-interactive
+/// visuals when those visuals should block input to underlying controls.
+pub fn frontmost_hit_path<'a, T: PartialEq>(
+    entries: impl DoubleEndedIterator<Item = (T, &'a Placement)> + Clone,
+    view: Viewport,
+    points: &[[f64; 2]],
+) -> Option<T> {
+    let (first, rest) = points.split_first()?;
+    let pick = |point| {
+        entries
+            .clone()
+            .rfind(|(_, placement)| placement.hit(view, point))
+            .map(|(target, _)| target)
+    };
+    let target = pick(*first)?;
+    rest.iter()
+        .all(|point| pick(*point).as_ref() == Some(&target))
+        .then_some(target)
+}
+
 impl DrawPatch {
     fn project(self, draw: Affine, view: Viewport, surface: Surface) -> Quad {
         let [x, y] = self.local.origin;
