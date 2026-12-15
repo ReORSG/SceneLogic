@@ -870,7 +870,10 @@ test("Client pose sampling and Tools clip selection agree at loop and hold bound
   const document = {
     armature_data: [{name: "body", bone_data: [{name: "root", display_data: [{name: "root.png"}]}]}],
     animation_data: [{name: "body", mov_data: [{
-      name: "move", dr: 8, mov_bone_data: [{name: "root", frame_data: [{fi: 0, x: 0}, {fi: 8, x: 8}]}],
+      name: "move", dr: 8, mov_bone_data: [{name: "root", frame_data: [
+        {fi: 0, x: 0, twE: 4, z: 2, color: {r: 0}},
+        {fi: 8, x: 8, z: 3, color: {r: 128}},
+      ]}],
     }]}],
   };
   const parsed = JSON.parse(client.parse_export_json(new TextEncoder().encode(JSON.stringify(document))));
@@ -885,9 +888,19 @@ test("Client pose sampling and Tools clip selection agree at loop and hold bound
       assert.equal(preview.clip_frame(ticks, 60, 8, Number(looping)), expected);
       const pose = JSON.parse(client.animation("pose", JSON.stringify([armature, movement, ticks / 60])));
       assert.equal(pose.ok, true, pose.error);
-      assert.equal(pose.value.draw[0].matrix[4], expected);
+      assert.equal(pose.value.draw[0].matrix[4], expected ** 2 / 8);
+      assert.equal(pose.value.draw[0].tint[0], (2 * expected ** 2) / 255);
+      assert.equal(pose.value.draw[0].z, 2);
     }
   }
+  const late = 2 ** 32;
+  const long = {...body.movements[0], duration: late + 2, loop: false,
+    timelines: Object.fromEntries(body.movements[0].timelines)};
+  const pose = JSON.parse(client.animation("pose", JSON.stringify([armature, long, (late + 0.25) / 60])));
+  assert.equal(pose.ok, true, pose.error);
+  assert.equal(pose.value.draw[0].matrix[4], 8);
+  assert.equal(pose.value.draw[0].z, 3);
+  assert.equal(pose.value.finished, false);
 });
 
 test("Client and Tools agree on SE gain and reservation capacity", async () => {
