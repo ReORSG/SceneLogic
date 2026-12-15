@@ -95,6 +95,9 @@ directly. Saved Scene traversal still uses the Python adapter (S24).
 The Quest route reference check passes those names directly as well. The
 shared lookup checks each name and QuestID, while the Python adapter retains
 the original row ordering and diagnostic text (S24).
+Tools generated-source migration delegates old PNG identity and UV eligibility
+to SceneLogic. The Python host still decodes images, hashes RGBA bytes and
+scans candidate files (S23).
 
 | Scope | Current status |
 |---|---|

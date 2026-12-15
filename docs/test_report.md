@@ -86,7 +86,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All twenty-six tests passed on Windows. They compare atlas restoration and bounds
+All twenty-seven tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -166,6 +166,9 @@ The native Quest button classifier test covers exact case, Unicode, embedded
 newlines, duplicated names and blank-key rejection (S24).
 The same contract test exercises exact route keys and reports both ambiguous
 button and missing QuestID diagnostics when a row has both issues.
+The generated-source test checks that a missing decoded PNG requires a
+legacy content-addressed filename and full UV, while decoded pixels allow
+UVs that round to the full bitmap. Partial crops are rejected (S23).
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

@@ -56,6 +56,23 @@ test("Tools Quest button classification preserves exact authored names", () => {
   assert.deepEqual(JSON.parse(routes.stdout), [[2, "button"], [3, "button"], [3, "quest"]]);
 });
 
+test("Tools derives legacy generated source identities without guessing", () => {
+  const id = "AABBCCDDEEFF00112233445566778899";
+  const file = `./assets/.scene_generated/${id}.PNG`;
+  const request = input => runTools("generated-source-identity", {file, ...input});
+  const legacy = request({});
+  assert.equal(legacy.status, 0, legacy.stderr);
+  assert.deepEqual(JSON.parse(legacy.stdout), [null, id.toLowerCase()]);
+  const decoded = {size: [32, 16], sha256: "a1".repeat(32)};
+  const nearFull = {u0: 0.00001, v0: 0, u1: 1, v1: 1};
+  const withPixels = request({decoded, uv: nearFull});
+  assert.equal(withPixels.status, 0, withPixels.stderr);
+  assert.deepEqual(JSON.parse(withPixels.stdout), [[32, 16], decoded.sha256]);
+  assert.match(request({uv: nearFull}).stderr, /PartialUv/);
+  assert.match(request({decoded, uv: {...nearFull, u1: 0.5}}).stderr, /PartialUv/);
+  assert.match(request({file: "./assets/.scene_generated/arbitrary.png"}).stderr, /MissingLegacyIdentifier/);
+});
+
 test("Client and Tools agree on atlas restoration and packed bounds", () => {
   for (const rotated of [false, true]) {
     const frame = {x: 3, y: 7, sw: 4, sh: 8, width: 12, height: 14, ox: 2, oy: 1, rotated};
