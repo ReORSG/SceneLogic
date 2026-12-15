@@ -16,6 +16,9 @@ selected sprite skin to the bone. The adapter supplies authored and manually
 reflected skin scales and keeps particle displays on the unskinned bone matrix.
 Client Armature and Widget draw batches use the shared sprite geometry
 for pivot placement and cropped horizontal UVs (S18).
+Tools computes Scene Armature preview bounds with the same sprite geometry
+and transformed corner bounds. The camera keeps its existing sampling
+schedule, minimum size and padding.
 Client Widget loading also uses the shared ExportJson model for node bindings,
 asset references and child draw order (S17/S18). It uses the common Widget
 action parser for timing, loop flags and track validation. The adapter

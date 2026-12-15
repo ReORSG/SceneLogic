@@ -932,6 +932,12 @@ test("Client animation geometry applies the shared pivot and visible UV extent",
       {x: 0, y: 0, width: 20, height: 10, u0: 0, v0: 0, u1, v1: 1},
     ]},
   })));
+  const native = runTools("animation-sprite-bounds", [
+    [[2, 0, 0, -1, 10, 20], [20, 10], [0.25, 0.75]],
+    [[1, 0, 0, 1, 34, 29], [4, 6], [0.5, 0.5]],
+  ]);
+  assert.equal(native.status, 0, native.stderr);
+  assert.deepEqual(JSON.parse(native.stdout), [0, 17.5, 40, 32]);
 });
 
 test("Client Widget imports use shared node bindings without changing authored node indices", () => {
