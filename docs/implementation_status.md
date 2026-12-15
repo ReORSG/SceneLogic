@@ -43,6 +43,8 @@ Widget dependencies through SceneLogic. Tools checks whether each resolves
 inside the project assets and includes missing references in the warning.
 Tools motion asset inspection also uses the native ExportDocument reader
 and its declared dependency list, with the existing 24 MiB authoring bound.
+The Tools viewer receives the parsed document and its family in one native
+call for both direct Armature loads and Armature/Widget dispatch.
 SceneLogic exposes the Armature playback duration calculation separately
 from timeline parsing. It preserves the authored duration on the model
 and applies end-exclusive fallback to the display duration (S17/S18).
