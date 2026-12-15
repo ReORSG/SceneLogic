@@ -32,6 +32,9 @@ Client Scene input and Tools preview now decode scroll group commands
 through the shared Scene parser before applying them atomically (S12).
 Client prepares scroll groups through the shared binding and membership
 validators and keeps the validated viewport for drawing and scroll updates.
+Tools preview derives scroll membership from the same shared index and
+uses that result for drawing, hit tests and button commands. An invalid
+draft retains first-group assignment so it can still be edited (S12).
 Client Scene preparation and geometry calls read sprite and window transforms
 through the shared placement parser. Window sizing still consumes axis scale
 before the shared placement matrix applies rotation and reflection (S05/S08).

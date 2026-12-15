@@ -1291,6 +1291,9 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
       animation: {}, background: {}, bgm: {}, se: {},
     },
     asset_order: [a, b, panel], critical: [], prefetch: [],
+    scroll_groups: {
+      list: {px: 0, py: 0, width: 100, height: 80, scroll_x: true, scroll_y: true, members: [child]},
+    },
   };
   const call = (method, args) => {
     const result = JSON.parse(view.call(method, JSON.stringify(args)));
@@ -1311,7 +1314,8 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
       assert.deepEqual(on.map(Boolean), [a, b].map(ref => call("sprite", [ref, null]).key === "on"));
       const entries = references.map((reference, index) => [reference, index === 3 ? 1 : null,
         index < 2, false, Boolean(on[index]), index === 0 ? [{type:"show_existing", target:panel}] : []]);
-      const bytes = new TextEncoder().encode(JSON.stringify([entries, []]));
+      const groups = [["list", null, [child]]];
+      const bytes = new TextEncoder().encode(JSON.stringify([entries, groups]));
       const ptr = preview.preview_layout_buffer(bytes.length);
       assert.notEqual(ptr, 0);
       new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
@@ -1320,7 +1324,19 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
       const visible = references.filter(ref => clientVisible.get(ref));
       assert.deepEqual(visible, [a, b, expected]);
       assert.deepEqual(references.filter((_, index) => preview.reach_visible(index)), visible);
+      const clientModels = new Map(call("snapshot", []).models);
+      assert.deepEqual(references.map((reference, index) => groups[preview.reach_group(index)]?.[0]),
+        references.map(reference => clientModels.get(reference).group));
     }
+    const draft = new TextEncoder().encode(JSON.stringify([
+      references.map(reference => [reference, null, false, false, false, []]),
+      [["first", null, [child]], ["second", null, [child]]],
+    ]));
+    const draftPtr = preview.preview_layout_buffer(draft.length);
+    assert.notEqual(draftPtr, 0);
+    new Uint8Array(preview.memory.buffer, draftPtr, draft.length).set(draft);
+    assert.equal(preview.reach_run(), 1);
+    assert.equal(preview.reach_group(3), 0);
     preview.toggle_start();
     preview.toggle_member(0);
     assert.equal(preview.toggle_propose(0, 1), 1);
