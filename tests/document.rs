@@ -501,6 +501,7 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
 #[test]
 fn external_button_index_distinguishes_embedded_definitions_from_references() {
     use scene_logic::bindings::BindingError;
+    use scene_logic::document::ControlIndexError;
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     for name in ["already_here", "ambiguous"] {
         document
@@ -537,6 +538,22 @@ fn external_button_index_distinguishes_embedded_definitions_from_references() {
         index.external_mapping([("ambiguous", 42_u32)], |_| true),
         Err(BindingError::AmbiguousControl("ambiguous"))
     );
+    document
+        .assets
+        .ui
+        .button
+        .insert("bad\nname".into(), serde_json::json!({}));
+    assert!(matches!(
+        document.control_index(),
+        Err(ControlIndexError::InvalidControl)
+    ));
+    document.assets.ui.button.remove("bad\nname");
+    document.assets.ui.toggle.get_mut("menu").unwrap()["events"][2]["asset"]["name"] =
+        serde_json::json!("bad\tname");
+    assert!(matches!(
+        document.control_index(),
+        Err(ControlIndexError::InvalidControl)
+    ));
 }
 
 #[test]

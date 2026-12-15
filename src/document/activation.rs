@@ -147,7 +147,7 @@ fn wire_control<'a>(
     kind: InteractiveKind,
     root: bool,
 ) -> Result<Control<'a>, ControlIndexError> {
-    if name.trim().is_empty() || !data.is_object() {
+    if !AssetRef::valid_name(name) || !data.is_object() {
         return Err(ControlIndexError::InvalidControl);
     }
     Ok(Control {

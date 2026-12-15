@@ -741,3 +741,7 @@ Scene, and the failure includes the invalidated file and binding reference.
 Client checks the active Quest route dictionary against the loaded
 `quest_select` document on entry. The runtime and Tools use the same control
 index and exact-name lookup to reject missing and ambiguous button bindings.
+
+The shared control index now uses the AssetRef name rule. Root and embedded
+controls with names that cannot be addressed by layout or input are rejected
+before Action and Quest route resolution.

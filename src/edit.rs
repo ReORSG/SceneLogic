@@ -41,8 +41,12 @@ impl Kind {
 pub struct AssetRef(String);
 
 impl AssetRef {
+    pub(crate) fn valid_name(name: &str) -> bool {
+        !name.trim().is_empty() && !name.chars().any(char::is_control)
+    }
+
     pub fn new(kind: Kind, name: &str) -> Option<Self> {
-        if name.trim().is_empty() || name.chars().any(char::is_control) {
+        if !Self::valid_name(name) {
             return None;
         }
         Some(Self(format!("{}{name}", kind.prefix())))
