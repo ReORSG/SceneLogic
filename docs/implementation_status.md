@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Tools derives its persistent sprite-sheet key from the same captured
+content digests as the in-memory job (S25). The worker compares the
+current source signature with the captured signature before publishing.
+
 Tools generated-source migration reuses the frame geometry from its
 SceneLogic pre-scan when opening a relevant atlas (S16/S23).
 Pixel decoding, restoration and migration diagnostics stay in the host.
