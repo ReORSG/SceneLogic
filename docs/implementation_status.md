@@ -716,3 +716,7 @@ be treated as a particle by only one Tools entry point.
 Tools save validation obtains scroll membership references and button events
 from the shared Scene layout when it can build that layout. For invalid drafts,
 the editor retains its existing traversal to display individual event errors.
+
+The Tools preview clock uses shared logical-frame sampling for elapsed 60 Hz
+ticks and keeps the editor's fractional seek position as an offset. The
+consumer test covers both sides of a tick after a fractional seek.

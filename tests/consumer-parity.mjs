@@ -1210,6 +1210,9 @@ test("Client and Tools exclude background time from animation playback", async (
     check(3500, 0.25, 15);
     foreground(true, 3625);
     check(3750, 0.5, 30);
+    preview.preview_seek(4000, 12.5);
+    assert.equal(preview.preview_frame(4016), 12.5);
+    assert.equal(preview.preview_frame(4017), 13.5);
   } finally {
     view.free();
   }
