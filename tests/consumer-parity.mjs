@@ -248,6 +248,21 @@ test("Client and Tools agree on animation dependency lookup", () => {
   }
 });
 
+test("Tools preview validates authored material paths with SceneLogic", () => {
+  const path = "./assets/Images/Actor.PNG";
+  const valid = runTools("scene-asset-path", {path});
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(JSON.parse(valid.stdout), "assets/Images/Actor.PNG");
+  assert.equal(client.scene_asset_reference(path)[0], "Images/Actor.PNG");
+  for (const [path, diagnostic] of [["assets/ui/../actor.png", /InvalidSegment/],
+    ["assets/ui/.scene_generated/a.png", /Generated/], ["assets/dict/active.json", /Reserved/],
+    ["out/ui/actor.png", /Prefix/]]) {
+    const invalid = runTools("scene-asset-path", {path});
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, diagnostic);
+  }
+});
+
 test("Client and Tools parse and classify the same ExportJson families", () => {
   const nativeRead = (operation, raw) => spawnSync(tools, [operation], {input: raw, encoding: "utf8"});
   for (const [document, expected] of [
