@@ -434,6 +434,12 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     assert.equal(Boolean(preview.scroll_contains(px, py)), expected);
     assert.equal(render("hit", node, viewport, origin, px, py), expected);
   }
+  preview.sprite_geometry(-80, 50, 1, 1, 0, 0, 1);
+  const shifted = {clip, matrix: [1, 0, 0, 1, -55, 70], geometry: {width: 20, height: 20}};
+  for (const [px, py] of [[560, 310], [585, 290], [575, 280], [596, 290], [585, 301]]) {
+    assert.equal(Boolean(preview.preview_sprite_hit(px, py, -10, -10, 10, 10, 1, 25, 20)),
+      render("hit", shifted, viewport, origin, px, py));
+  }
   const outside = {...node, clip: {...clip, x: 1000}};
   assert.equal(render("clip", outside, viewport), null);
   assert.equal(render("hit", outside, viewport, origin, 640, 360), false);
