@@ -42,6 +42,9 @@ the transition request. Condition evaluation remains with the game (S14).
 The consumer test verifies entry and visible model priorities against the
 deduplicated Tools physical resource diagnostics for a shared-path fixture
 with critical, prefetch and on-demand uses (S15).
+The WASM comparison verifies exclusive toggles and the resulting visibility
+of embedded children and show-existing targets. Tools also handles incomplete
+exclusive-group drafts in its Rust adapter (S10/S11).
 
 | Scope | Current status |
 |---|---|

@@ -464,3 +464,63 @@ test("Tools resource checks preserve Client critical and prefetch priorities", (
     view.free();
   }
 });
+
+test("Client and Tools agree on exclusive toggle state and dependent visibility", async () => {
+  const preview = await loadPreview();
+  const view = new client.SceneViewCore();
+  const place = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0};
+  const [a, b, panel, child] = ["ui.toggle button.a", "ui.toggle button.b", "ui.image.panel", "ui.image.child"];
+  const references = [a, b, panel, child];
+  const scene = {
+    version: 2, scene: "home",
+    assets: {
+      ui: {image: {panel: place}, button: {}, window: {}, "toggle button": {
+        a: {...place, default: "on", group: "choice", events: [{type: "show_existing", target: panel}]},
+        b: {...place, default: "off", group: "choice", events: [
+          {type: "show", asset: {group: "image", name: "child", layer: 3,
+            data: place, critical: false, prefetch: false}},
+        ]},
+      }},
+      animation: {}, background: {}, bgm: {}, se: {},
+    },
+    asset_order: [a, b, panel], critical: [], prefetch: [],
+  };
+  const call = (method, args) => {
+    const result = JSON.parse(view.call(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  try {
+    call("initialize", [scene]);
+    preview.toggle_start();
+    preview.toggle_member(1);
+    preview.toggle_member(0);
+    for (const [selected, expected] of [[null, panel], [1, child], [1, child], [0, panel]]) {
+      if (selected !== null) {
+        call("toggle", [references[selected]]);
+        assert.equal(preview.toggle_propose(selected, 1), 1);
+      }
+      const on = [0, 1].map(index => preview.toggle_value(index));
+      assert.deepEqual(on.map(Boolean), [a, b].map(ref => call("sprite", [ref, null]).key === "on"));
+      preview.reach_start();
+      preview.reach_node(-1, -1, 1, on[0]);
+      preview.reach_node(-1, -1, 1, on[1]);
+      preview.reach_node(-1, -1, 0, 0);
+      preview.reach_node(1, -1, 0, 0);
+      preview.reach_link(0, 2, 0);
+      assert.equal(preview.reach_run(), 1);
+      const clientVisible = new Map(call("visibility", []).visible);
+      const visible = references.filter(ref => clientVisible.get(ref));
+      assert.deepEqual(visible, [a, b, expected]);
+      assert.deepEqual(references.filter((_, index) => preview.reach_visible(index)), visible);
+    }
+    preview.toggle_start();
+    preview.toggle_member(0);
+    assert.equal(preview.toggle_propose(0, 1), 1);
+    assert.equal(preview.toggle_value(0), 1);
+    assert.equal(preview.toggle_propose(-1, 1), 1);
+    assert.equal(preview.toggle_value(0), 0);
+  } finally {
+    view.free();
+  }
+});

@@ -83,7 +83,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All twelve tests passed on Windows. They compare atlas restoration and bounds
+All thirteen tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -120,6 +120,10 @@ The load-plan comparison (S15) checks Client entry and visible model
 priorities against the Tools native resource diagnostics for a common fixture.
 Tools reports a shared file once at the higher priority, retains both model
 references, and excludes an on-demand child of an OFF toggle.
+The toggle test (S10/S11) checks initial selection, repeated selection and
+switching between two exclusive members. It compares the reflected state and
+visibility of both a referenced root and an embedded child. It also covers the
+Tools draft fallback for incomplete exclusive groups.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
