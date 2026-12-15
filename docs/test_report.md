@@ -40,5 +40,9 @@ The Tools window bridge was exercised for nine-slice and both three-slice
 directions. The checks covered source crops, destination rectangles, repeat
 and stretch flags, nearest-even output rounding, and source and output limits.
 
+The packaged Tools UV bridge passed 100 seeded round trips against Python's
+previous ten-decimal conversion. Additional checks covered exact nearest-even
+half-ties and a normalized interval that collapses to zero pixel width.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
