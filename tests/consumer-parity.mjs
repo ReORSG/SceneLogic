@@ -24,6 +24,27 @@ function runTools(operation, input) {
   return result;
 }
 
+test("Tools renames validated Scene assets through the shared document", () => {
+  const request = {
+    source: "ui.image.before", name: "after",
+    document: {version:2, scene:"rename_scene", assets:{bgm:{}, se:{}, background:{}, animation:{},
+      ui:{image:{before:{px:1.5}}, button:{}, window:{}, "toggle button":{owner:{events:[
+        {type:"show_existing", target:"ui.image.before"},
+      ]}}}}, asset_order:["ui.image.before", "ui.toggle button.owner"],
+      critical:["ui.image.before"], prefetch:[], scroll_groups:{}},
+  };
+  const result = runTools("rename-scene-asset", request);
+  assert.equal(result.status, 0, result.stderr);
+  const renamed = JSON.parse(result.stdout);
+  assert.deepEqual(renamed.assets.ui.image, {after:{px:1.5}});
+  assert.equal(renamed.asset_order[0], "ui.image.after");
+  assert.deepEqual(renamed.critical, ["ui.image.after"]);
+  assert.deepEqual(renamed.scroll_groups, {});
+  assert.equal(renamed.assets.ui["toggle button"].owner.events[0].target, "ui.image.after");
+  request.document.asset_order.push("ui.image.before");
+  assert.equal(JSON.parse(runTools("rename-scene-asset", request).stdout), null);
+});
+
 test("Tools rasterizes Widget keyframes with shared interpolation", () => {
   const key = (frame, x, linear = true, visible = null) => ({
     frame, linear, visible,
