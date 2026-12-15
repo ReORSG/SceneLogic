@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client `698bf888` supplies one clock timestamp for every animation in a
+draw (S18). The Node regression uses two ready placements and the real
+Client WASM clock, verifies that each starts at zero and checks that their
+samples use the same timestamp. All 64 Client Scene runtime Node tests passed.
+
 Tools `07f98a4` starts each preview placement's animation clock on its first
 ready frame (S18). A later placement sharing a cached sprite sheet starts at
 frame zero while the first placement continues. The combined Tools and
