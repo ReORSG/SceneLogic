@@ -4,7 +4,9 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 mod layout;
+mod visual;
 pub use layout::DocumentLayoutError;
+pub use visual::{VisualError, VisualSources, image_source, placement, visual_sources};
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]

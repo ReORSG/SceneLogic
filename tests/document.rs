@@ -1,4 +1,10 @@
-use scene_logic::{document::SceneDocument, json, transition::SceneName};
+use scene_logic::{
+    asset::{ImageSource, PathUse, TextureStorage},
+    document::{SceneDocument, VisualError, VisualSources, placement, visual_sources},
+    edit::Kind,
+    json,
+    transition::SceneName,
+};
 
 const SCENE: &str = r#"{
     "version": 2,
@@ -56,4 +62,36 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
     assert!(layout.nodes[child].loading.critical);
     document.critical.push("ui.image.panel".into());
     assert!(document.layout().is_err());
+}
+
+#[test]
+fn button_wire_states_keep_explicit_atlas_storage_and_validate_uv() {
+    let mut button = serde_json::json!({
+        "px": 12, "py": 13, "sx": 2, "sy": 1, "rotate": 0, "flip_x": true,
+        "state": {
+            "idle": {"file": "./assets/ui/idle.png",
+                "uv": {"u0": 0, "v0": 0, "u1": 0.5, "v1": 1}},
+            "on push": {"source": {"type": "plist_sprite", "plist": "./assets/ui/atlas.plist",
+                "sprite": "active.png", "texture": "external"}}
+        }
+    });
+    let Some(VisualSources::Button { idle, pressed }) =
+        visual_sources(Kind::Button, &button, PathUse::Runtime).unwrap()
+    else {
+        panic!("expected two button states");
+    };
+    assert_eq!(idle.dependency().relative(), "ui/idle.png");
+    assert!(matches!(
+        pressed,
+        ImageSource::PlistSprite {
+            texture: Some(TextureStorage::External),
+            ..
+        }
+    ));
+    assert_eq!(placement(&button).unwrap().flip, [true, false]);
+    button["state"]["idle"]["uv"]["u1"] = 0.into();
+    assert_eq!(
+        visual_sources(Kind::Button, &button, PathUse::Runtime),
+        Err(VisualError::Field("uv"))
+    );
 }
