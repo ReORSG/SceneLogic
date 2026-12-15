@@ -1215,15 +1215,24 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   assert.equal(JSON.parse(client.resolve_transition('{"mode":"normal","scene":"a","scene":"b"}', '{}')).ok, false);
   const runtime = new client.SceneRuntimeCore();
   try {
+    const validateEditor = names => {
+      const bytes = new TextEncoder().encode(JSON.stringify(names));
+      const ptr = preview.preview_layout_buffer(bytes.length);
+      assert.notEqual(ptr, 0);
+      new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
+      return preview.preview_conditions_validate();
+    };
     for (const [name, valid] of [["Ready_", true], ["A".repeat(128), true],
-      ["A".repeat(129), false], ["Ready2", false], ["", false]]) {
+      ["A".repeat(129), false], ["Ready2", false], ["", false], ["Bad\nName", false]]) {
       const binding = JSON.parse(runtime.call("condition", JSON.stringify([name, true])));
       assert.equal(binding.ok, valid);
+      assert.equal(validateEditor([name]), valid ? 0 : 1);
       button.transition = {mode: "conditional", routes: [{scene: "another_scene", condition: name}]};
       const result = runTools("scene-load-checks", scene);
       assert.equal(result.status, 0, result.stderr);
       assert.equal(JSON.parse(result.stdout).transition_issue === null, valid);
     }
+    assert.equal(validateEditor(["Ready", "Later", "Ready"]), -3);
     assert.equal(JSON.parse(runtime.call("condition", '["Ready_",false]')).ok, false);
   } finally {
     runtime.free();
