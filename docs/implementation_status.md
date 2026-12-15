@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client `876a7910` requires a verified preparation ticket before it can commit
+through the shared Scene controller (S14/S15). A failed check against the
+current distribution revokes verification. A staged transition that reports
+success without publishing is rejected and disposes its prepared resources.
+The 16 native tests, Client release WASM build, Clippy and 112 Node runtime
+and consumer-parity tests passed.
+
 Tools `2d8198d` retains BGM across preview transitions without retransferring
 identical audio bytes (S20). The native bridge verifies the candidate digest
 and the WebView checks that its player is still active before using the
