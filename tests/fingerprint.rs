@@ -1,6 +1,6 @@
 use scene_logic::fingerprint::{
     AssetRevision, DerivedInput, DerivedKind, FingerprintError, Incompatibility, ModelIdentity,
-    RevisionImpact, write_structure,
+    RevisionImpact, StructurePart, write_structure, write_structure_parts,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -35,6 +35,32 @@ fn structure_framing_preserves_the_client_wire_bytes_and_validates_first() {
         preimage(&[("x", b"a"), ("y", b"b")]),
         preimage(&[("y", b"b"), ("x", b"a")])
     );
+}
+
+#[test]
+fn opaque_payload_is_emitted_after_the_same_structure_headers() {
+    let mut expected = Vec::new();
+    write_structure("a", &[("first", b"abc"), ("second", b"d")], |bytes| {
+        expected.extend_from_slice(bytes);
+    })
+    .unwrap();
+    let mut framed = Vec::new();
+    let mut payload_handles = Vec::new();
+    let payloads = [b"abc".as_slice(), b"d".as_slice()];
+    write_structure_parts(
+        "a",
+        [("first", 3, 0), ("second", 1, 1)].into_iter(),
+        |part| match part {
+            StructurePart::Header(bytes) => framed.extend_from_slice(bytes),
+            StructurePart::Payload(handle) => {
+                payload_handles.push(handle);
+                framed.extend_from_slice(payloads[handle]);
+            }
+        },
+    )
+    .unwrap();
+    assert_eq!(framed, expected);
+    assert_eq!(payload_handles, [0, 1]);
 }
 
 #[test]

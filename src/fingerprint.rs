@@ -17,23 +17,52 @@ pub fn write_structure(
     inputs: &[(&str, &[u8])],
     mut write: impl FnMut(&[u8]),
 ) -> Result<(), FingerprintError> {
+    write_structure_parts(
+        adapter,
+        inputs
+            .iter()
+            .map(|&(label, bytes)| (label, bytes.len(), bytes)),
+        |part| match part {
+            StructurePart::Header(bytes) | StructurePart::Payload(bytes) => write(bytes),
+        },
+    )
+}
+
+pub enum StructurePart<'a, B> {
+    Header(&'a [u8]),
+    Payload(B),
+}
+
+/// Frame payloads held by the caller, such as browser typed arrays.
+pub fn write_structure_parts<'a, B>(
+    adapter: &str,
+    inputs: impl ExactSizeIterator<Item = (&'a str, usize, B)> + Clone,
+    mut write: impl FnMut(StructurePart<'_, B>),
+) -> Result<(), FingerprintError> {
     let count = u32::try_from(inputs.len()).map_err(|_| FingerprintError::TooLarge)?;
     if adapter.is_empty() || count == 0 {
         return Err(FingerprintError::MissingInput);
     }
     let mut labels = BTreeSet::new();
     if inputs
-        .iter()
-        .any(|(label, _)| label.is_empty() || !labels.insert(label))
+        .clone()
+        .any(|(label, _, _)| label.is_empty() || !labels.insert(label))
     {
         return Err(FingerprintError::InvalidLabel);
     }
-    write(STRUCTURE_FORMAT);
-    field(&mut write, adapter.as_bytes());
-    write(&count.to_be_bytes());
-    for (label, payload) in inputs {
-        field(&mut write, label.as_bytes());
-        field(&mut write, payload);
+    write(StructurePart::Header(STRUCTURE_FORMAT));
+    field(
+        &mut |bytes| write(StructurePart::Header(bytes)),
+        adapter.as_bytes(),
+    );
+    write(StructurePart::Header(&count.to_be_bytes()));
+    for (label, size, payload) in inputs {
+        field(
+            &mut |bytes| write(StructurePart::Header(bytes)),
+            label.as_bytes(),
+        );
+        write(StructurePart::Header(&(size as u64).to_be_bytes()));
+        write(StructurePart::Payload(payload));
     }
     Ok(())
 }
