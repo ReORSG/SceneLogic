@@ -15,6 +15,9 @@ Client also delegates conversion from the CSS clip to the WebGL scissor to
 skip drawing when the framebuffer has an empty axis (S09).
 Client delegates sprite hit testing to `Placement::hit`, including inverse
 projection and rejection of empty local bounds (S09).
+Client also uses `Placement::draw_plan` for WebGL patch projection. Its
+adapter supplies centered, Y-up geometry and passes UV metadata to the
+shader for horizontally flipped and repeated patches (S07–S09).
 
 | Scope | Current status |
 |---|---|
