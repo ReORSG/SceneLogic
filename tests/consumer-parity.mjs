@@ -920,10 +920,10 @@ test("Client Widget imports use shared node bindings without changing authored n
     designWidth: 300, designHeight: 100,
     widgetTree: {classname: "Panel", children: [
       {classname: "ImageView", options: {name: "first", texture: "first.png", ZOrder: 2}},
-      {classname: "LoadingBar", options: {name: "second", texture: "second.png", ZOrder: 1, percent: 25}},
+      {classname: "LoadingBar", options: {name: "second", actiontag: 12, texture: "second.png", ZOrder: 1, percent: 25}},
     ]},
-    animation: {actionlist: [{name: "fill", actionnodelist: [
-      {name: "second", actionframelist: [{frameid: 2, positionx: 5}]},
+    animation: {actionlist: [{name: "fill", loop: "True", unittime: 0.125, actionnodelist: [
+      {ActionTag: 12, actionframelist: [{frameid: 2, positionx: 5}, {frameid: 0, visible: "False"}]},
     ]}]},
   };
   const result = JSON.parse(client.animation("parseWidgets", JSON.stringify([root])));
@@ -933,7 +933,13 @@ test("Client Widget imports use shared node bindings without changing authored n
   assert.deepEqual(nodes[0].children, [2, 1]);
   assert.deepEqual(nodes.slice(1).map(({image}) => image), ["first.png", "second.png"]);
   assert.equal(nodes[2].percent, 25);
-  assert.equal(actions[0][1].tracks[0][0], 2);
+  assert.deepEqual(actions, [["fill", {duration: 3, unit: 0.125, loop: true, tracks: [[2, [
+    {frameid: 0, tweenType: 0, visible: false}, {frameid: 2, tweenType: 0, positionx: 5},
+  ]]]}]]);
+  root.animation.actionlist[0].actionnodelist[0].actionframelist.push({frameid: 2});
+  const invalid = JSON.parse(client.animation("parseWidgets", JSON.stringify([root])));
+  assert.equal(invalid.ok, false);
+  assert.match(invalid.error, /Invalid widget keyframe/);
 });
 
 test("Client and Tools agree on SE gain and reservation capacity", async () => {

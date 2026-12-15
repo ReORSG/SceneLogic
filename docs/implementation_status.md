@@ -17,8 +17,9 @@ reflected skin scales and keeps particle displays on the unskinned bone matrix.
 Client Armature and Widget draw batches use the shared sprite geometry
 for pivot placement and cropped horizontal UVs (S18).
 Client Widget loading also uses the shared ExportJson model for node bindings,
-asset references and child draw order (S17/S18). The browser model retains
-authored node indices and the Client adapter still normalizes action tracks.
+asset references and child draw order (S17/S18). It uses the common Widget
+action parser for timing, loop flags and track validation. The adapter
+serializes the validated tracks in authored order for the existing browser model.
 The common Gravity emitter can now sample directly from the visible interval
 of an Armature track (S15). It preserves the start across visible display
 changes, restarts after a hidden key, and produces no particles while hidden.
