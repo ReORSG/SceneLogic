@@ -10,6 +10,7 @@ pub enum ParticleError {
     InvalidBlend,
     InvalidTime,
     InvalidTexture,
+    InvalidTransform,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -141,13 +142,20 @@ impl GravityEmitter {
         if !world_frame.is_finite() || !visible_start.is_finite() {
             return Err(ParticleError::InvalidTime);
         }
+        if !owner.0.into_iter().all(f64::is_finite) {
+            return Err(ParticleError::InvalidTransform);
+        }
         let Variation(life, variance) = self.life;
         if self.count == 0 || life <= 0.0 {
             return Ok(Vec::new());
         }
         // Birth rate = active particle count / base life. Measure age from the visible frame at 60 Hz.
         let rate = f64::from(self.count) / life;
-        let elapsed = ((world_frame - visible_start) / ARMATURE_FPS).max(0.0);
+        let elapsed = (world_frame - visible_start) / ARMATURE_FPS;
+        if !rate.is_finite() || !elapsed.is_finite() {
+            return Err(ParticleError::InvalidTime);
+        }
+        let elapsed = elapsed.max(0.0);
         let last_birth = if self.duration < 0.0 {
             elapsed
         } else {
@@ -159,7 +167,7 @@ impl GravityEmitter {
         let first = ((((elapsed - life - variance) * rate).floor() - 1.0).max(0.0)) as u64;
         let last = ((last_birth * rate).ceil() as u64)
             .min(first.saturating_add(u64::from(MAX_ACTIVE) * 4));
-        Ok((first..last)
+        (first..last)
             .filter_map(|index| {
                 // A particle is born halfway through its interval and lives for its sampled lifespan.
                 let age = elapsed - (index as f64 + 0.5) / rate;
@@ -167,7 +175,7 @@ impl GravityEmitter {
                 (age >= 0.0 && age < lifetime)
                     .then(|| self.particle(index, age, age / lifetime, texture, owner))
             })
-            .collect())
+            .collect()
     }
 
     fn particle(
@@ -177,7 +185,7 @@ impl GravityEmitter {
         progress: f64,
         [width, height]: [u32; 2],
         owner: Affine,
-    ) -> Particle {
+    ) -> Result<Particle, ParticleError> {
         let angle = self.angle.sample(index, 1).to_radians();
         let speed = self.speed.sample(index, 2);
         // Position = sampled origin + velocity * age + gravity * age² / 2.
@@ -213,11 +221,15 @@ impl GravityEmitter {
                 .round_ties_even()
                 .clamp(0.0, 255.0) as u8
         });
-        Particle {
-            matrix: owner.compose(local),
+        let matrix = owner.compose(local);
+        if !matrix.0.into_iter().all(f64::is_finite) {
+            return Err(ParticleError::InvalidTransform);
+        }
+        Ok(Particle {
+            matrix,
             color,
             blend: self.blend,
-        }
+        })
     }
 }
 

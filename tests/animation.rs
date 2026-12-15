@@ -207,6 +207,15 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
     assert_eq!(particles[0].matrix.0, [0.45, 0.0, 0.0, 0.45, 12.0, 19.0]);
     assert_eq!(particles[0].color, [191, 255, 255, 255]);
     assert_eq!(particles[0].blend, [770, 1]);
+    assert_eq!(
+        emitter.sample(f64::MAX, -f64::MAX, [20, 10], owner),
+        Err(ParticleError::InvalidTime)
+    );
+    let oversized_owner = Affine([f64::MAX, 0.0, 0.0, 1.0, 10.0, 20.0]);
+    assert_eq!(
+        emitter.sample(90.0, 30.0, [20, 10], oversized_owner),
+        Err(ParticleError::InvalidTransform)
+    );
     let key = |frame, display| Keyframe {
         frame,
         display: Some(display),
