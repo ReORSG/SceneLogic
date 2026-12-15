@@ -703,3 +703,7 @@ The shared Gravity sampler now excludes emission midpoints after the authored
 duration, including when the duration falls inside an emission interval. The
 Tools preview applies the same boundary while its shared sampler integration
 is pending.
+
+Client particle preflight resolves `textureFileName` relative to the canonical
+plist path returned by installed asset storage. Its diagnostics identify the
+authored plist reference when no installed path can be resolved.
