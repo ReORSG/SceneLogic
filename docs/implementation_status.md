@@ -23,6 +23,8 @@ button routes from the same shared draw layout (S03/S14).
 Client startup uses that layout to validate root order and loading flags.
 Title filtering gets the original draw order from the shared layout before
 reindexing the surviving embedded assets (S03/S22).
+Client startup enumerates files, atlas sources, animation sources and unresolved
+sound registrations in one pass through shared layout nodes (S03/S04/S15).
 
 Tools submits preview hit candidates in draw order as one WASM request
 (S09/S13). The adapter returns the frontmost candidate admitted by the
