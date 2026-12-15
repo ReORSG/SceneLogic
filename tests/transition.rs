@@ -1,5 +1,6 @@
 use scene_logic::transition::{
-    valid_condition_name, Controller, Identity, LoadError, Route, RouteError, SceneName, Transition,
+    Controller, Identity, LoadError, Route, RouteError, RouteStep, SceneName, Transition,
+    valid_condition_name,
 };
 
 #[test]
@@ -21,6 +22,25 @@ fn conditional_routes_report_invalid_bindings_and_choose_the_first_true() {
     let transition = Transition::conditional(&routes).unwrap();
     assert_eq!(transition.resolve(|_| Some(true)), Ok(Some(home)));
     assert_eq!(transition.resolve(|_| Some(false)), Ok(None));
+    for (answers, destination) in [
+        (&[true][..], Some("home")),
+        (&[false, true][..], Some("quest_select")),
+        (&[false, false][..], None),
+    ] {
+        let mut evaluation = transition.evaluation();
+        assert!(!evaluation.submit(true));
+        for (route, &answer) in routes.iter().zip(answers) {
+            assert_eq!(evaluation.step(), RouteStep::Condition(route.condition));
+            assert_eq!(evaluation.step(), RouteStep::Condition(route.condition));
+            assert!(evaluation.submit(answer));
+            assert!(!evaluation.submit(!answer));
+        }
+        assert_eq!(evaluation.step(), RouteStep::Complete(destination));
+        assert!(!evaluation.submit(true));
+    }
+    let mut normal = Transition::normal(home).evaluation();
+    assert_eq!(normal.step(), RouteStep::Complete(Some("home")));
+    assert!(!normal.submit(false));
     assert_eq!(
         transition.resolve(|_| None),
         Err(RouteError::UnboundCondition("online"))

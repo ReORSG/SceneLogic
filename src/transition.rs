@@ -52,6 +52,44 @@ enum TransitionKind<'a> {
     Conditional(&'a [Route<'a>]),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteStep<'a> {
+    Condition(&'a str),
+    Complete(Option<&'a str>),
+}
+
+/// Owns a validated route while the host evaluates conditions asynchronously.
+pub struct RouteEvaluation {
+    routes: Vec<(String, String)>,
+    cursor: usize,
+    awaiting: bool,
+    destination: Option<String>,
+}
+
+impl RouteEvaluation {
+    pub fn step(&mut self) -> RouteStep<'_> {
+        if self.destination.is_some() {
+            return RouteStep::Complete(self.destination.as_deref());
+        }
+        let Some((condition, _)) = self.routes.get(self.cursor) else {
+            return RouteStep::Complete(None);
+        };
+        self.awaiting = true;
+        RouteStep::Condition(condition)
+    }
+
+    pub fn submit(&mut self, value: bool) -> bool {
+        if !std::mem::take(&mut self.awaiting) {
+            return false;
+        }
+        if value {
+            self.destination = Some(std::mem::take(&mut self.routes[self.cursor].1));
+        }
+        self.cursor += 1;
+        true
+    }
+}
+
 impl<'a> Transition<'a> {
     pub fn normal(scene: SceneName<'a>) -> Self {
         Self(TransitionKind::Normal(scene))
@@ -64,6 +102,25 @@ impl<'a> Transition<'a> {
 
     pub(crate) fn validated_routes(routes: &'a [Route<'a>]) -> Self {
         Self(TransitionKind::Conditional(routes))
+    }
+
+    pub fn evaluation(self) -> RouteEvaluation {
+        let (routes, destination) = match self.0 {
+            TransitionKind::Normal(scene) => (Vec::new(), Some(scene.as_str().to_owned())),
+            TransitionKind::Conditional(routes) => (
+                routes
+                    .iter()
+                    .map(|route| (route.condition.to_owned(), route.scene.as_str().to_owned()))
+                    .collect(),
+                None,
+            ),
+        };
+        RouteEvaluation {
+            routes,
+            cursor: 0,
+            awaiting: false,
+            destination,
+        }
     }
 
     pub fn diagnostics(
