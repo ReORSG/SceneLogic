@@ -34,10 +34,10 @@ pub fn visual_sources(
     Ok(match kind {
         Kind::Image => Some(VisualSources::Image(image_source(value, usage, false)?)),
         Kind::Button => {
-            let require_uv = value.get("repeat_width").is_none();
+            let appearance = super::button_appearance(value, usage)?;
             Some(VisualSources::Button {
-                idle: image_source(&states["idle"], usage, require_uv)?,
-                pressed: image_source(&states["on push"], usage, require_uv)?,
+                idle: appearance.idle.primary(),
+                pressed: appearance.pressed.primary(),
             })
         }
         Kind::Toggle => Some(VisualSources::Toggle {

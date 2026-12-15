@@ -1,9 +1,14 @@
 use scene_logic::{
     asset::{ImageSource, PathUse, TextureStorage},
-    document::{SceneDocument, VisualError, VisualSources, placement, visual_sources},
+    button::{Part, TextureRole},
+    document::{
+        ButtonState, SceneDocument, VisualError, VisualSources, button_appearance, placement,
+        visual_sources,
+    },
     edit::Kind,
     json,
     transition::SceneName,
+    uv::{TextureSize, UvRect},
 };
 
 const SCENE: &str = r#"{
@@ -27,6 +32,45 @@ fn scene_envelope_round_trips_and_checks_identity() {
     assert!(SceneDocument::parse(SCENE, SceneName::new("home").unwrap()).is_err());
     assert!(
         SceneDocument::parse(&SCENE.replace("\"version\": 2", "\"version\": 1"), title).is_err()
+    );
+}
+
+#[test]
+fn repeat_button_wire_state_composes_independent_right_edge() {
+    let state = serde_json::json!({
+        "file": "./assets/ui/left.png",
+        "repeat": {"file": "./assets/ui/tile.png"},
+        "edge_layout": {"mode": "separate", "right": {"file": "./assets/ui/right.png"}}
+    });
+    let mut wire = serde_json::json!({
+        "repeat_width": 20, "press_scale": 0.8, "state": {"idle": state, "on push": state}
+    });
+    let appearance = button_appearance(&wire, PathUse::Runtime).unwrap();
+    assert_eq!(appearance.press_scale, Some(0.8));
+    let ButtonState::Repeated(state) = appearance.idle else {
+        panic!("expected repeating button");
+    };
+    let geometry = state
+        .compose(|source| {
+            let width = match source.dependency().relative() {
+                "ui/left.png" => 3,
+                "ui/tile.png" => 4,
+                "ui/right.png" => 5,
+                path => panic!("unexpected source: {path}"),
+            };
+            Ok(Part {
+                texture: TextureSize::new(width, 6).unwrap(),
+                uv: UvRect::FULL,
+            })
+        })
+        .unwrap();
+    assert_eq!(geometry.size, [20, 6]);
+    assert_eq!(geometry.patches.map(|part| part.width), [3, 12, 5]);
+    assert_eq!(geometry.patches[2].texture, TextureRole::Right);
+    wire["state"]["idle"]["edge_layout"]["extra"] = true.into();
+    assert_eq!(
+        button_appearance(&wire, PathUse::Runtime),
+        Err(VisualError::Field("edge_layout"))
     );
 }
 

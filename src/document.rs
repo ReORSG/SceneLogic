@@ -3,8 +3,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod button;
 mod layout;
 mod visual;
+pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use layout::DocumentLayoutError;
 pub use visual::{VisualError, VisualSources, image_source, placement, visual_sources};
 
