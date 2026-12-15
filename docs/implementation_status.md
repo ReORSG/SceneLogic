@@ -6,6 +6,8 @@ into the preview canvas through a read-only bridge. The editor document,
 unsaved changes and Undo/Redo stay separate. A return control reconnects
 the canvas with the edited Scene, and a late response cannot replace a
 newer preview.
+Tools background buttons use this same preview route. A destination
+read failure leaves the last preview visible.
 
 Tools submits preview hit candidates in draw order as one WASM request
 (S09/S13). The adapter returns the frontmost candidate admitted by the
