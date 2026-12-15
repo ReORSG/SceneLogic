@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `00443c8` binds pending preview routes to the source Scene draft's
+identity and revision (S14). In-place edits and replacement through undo
+invalidate a pending load; a fresh request still opens the destination.
+The combined Tools and consumer-parity suite passed 87 Node tests.
+
 Client `9fedeaef` resolves external particle textures in animation file
 probes (S04/S15/S18). A particle display reads its declared plist through
 the shared parser, treats `textureFileName` as relative to that plist and
