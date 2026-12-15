@@ -753,3 +753,8 @@ numbers cannot accept or cancel each other's tickets.
 Client echoes the requested condition when submitting an asynchronous Scene
 route result. The shared route evaluator also accepts a name-checked response.
 A result for another condition leaves the current request pending.
+
+Client's atlas page fallback now follows the shared frame-shape test for
+scalar coordinates. A page containing a sprite named `x` remains a texture
+candidate. The shared frame parser with the corresponding rule is pending
+adoption through the updated submodule pin.
