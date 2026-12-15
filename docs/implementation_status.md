@@ -771,3 +771,7 @@ cannot block movement on the enabled axis.
 Client BGM playback also checks that its prepared resource still belongs to
 the current Scene audio binding when a decode is replaced. The previous track
 remains selected when a pending replacement is invalidated.
+
+Client separates required load-plan bindings and the selected BGM from
+prefetch-only bindings when a file changes during Scene preparation. A stale
+prefetch is discarded and can be loaded again without rejecting the transition.
