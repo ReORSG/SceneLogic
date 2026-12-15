@@ -1,5 +1,14 @@
 ﻿# Specification differences
 
+## S02 Scene name length
+
+Tools save and rename accept Scene names up to 128 ASCII characters. Client
+publication and runtime use `SceneName::new`, which accepts up to 120 bytes.
+Tools preview navigation and load diagnostics also use `SceneName::new`.
+A 121-character lowercase name can pass Tools save validation and SceneID
+collision checking while failing preview navigation and Client publication.
+A common limit needs a decision before sharing name validation at save time.
+
 ## S06 UV and texture geometry
 
 Tools restores integer pixel edges using nearest-even rounding. Client uses
