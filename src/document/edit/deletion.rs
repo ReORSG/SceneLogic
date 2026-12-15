@@ -117,7 +117,7 @@ fn delete_in_asset(
     });
 }
 
-fn repair_toggle_group(
+pub(super) fn repair_toggle_group(
     toggles: &mut BTreeMap<String, Value>,
     group: &str,
     choices: &BTreeMap<String, String>,

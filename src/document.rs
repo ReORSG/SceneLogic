@@ -16,7 +16,7 @@ mod visual;
 mod window;
 pub use audio::{AudioBindings, AudioRegistration, AudioSelection, AudioWireError};
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
-pub use edit::DocumentEditError;
+pub use edit::{DocumentEditError, ImageState};
 pub use layout::DocumentLayoutError;
 pub use loading::{DocumentLoadError, asset_dependencies};
 pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};

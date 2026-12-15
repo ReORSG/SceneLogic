@@ -3,7 +3,9 @@ use crate::edit::{AssetRef, EditError, Kind};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod conversion;
 mod deletion;
+pub use conversion::ImageState;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum DocumentEditError {
@@ -11,6 +13,7 @@ pub enum DocumentEditError {
     Edit(EditError),
     InvalidName,
     InitialToggle(String),
+    InvalidConversion,
 }
 
 impl SceneDocument {
@@ -39,10 +42,15 @@ impl SceneDocument {
                 .ok_or_else(|| DocumentEditError::Edit(EditError::UnknownAsset(source.clone())))?;
             registry.insert(name.to_owned(), asset);
         }
+        next.rename_references(source, &destination);
+        Ok(next)
+    }
+
+    fn rename_references(&mut self, source: &AssetRef, destination: &AssetRef) {
         for list in [
-            &mut next.asset_order,
-            &mut next.critical,
-            &mut next.prefetch,
+            &mut self.asset_order,
+            &mut self.critical,
+            &mut self.prefetch,
         ] {
             for reference in list {
                 if reference == source.as_str() {
@@ -50,19 +58,18 @@ impl SceneDocument {
                 }
             }
         }
-        for group in next.scroll_groups.values_mut() {
+        for group in self.scroll_groups.values_mut() {
             if let Some(members) = group.get_mut("members").and_then(Value::as_array_mut) {
                 for target in members {
-                    rename_reference(target, source, &destination);
+                    rename_reference(target, source, destination);
                 }
             }
         }
-        for (registry_kind, registry) in next.assets.registries_mut() {
+        for (registry_kind, registry) in self.assets.registries_mut() {
             for asset in registry.values_mut() {
-                rename_in_asset(asset, registry_kind, source, &destination);
+                rename_in_asset(asset, registry_kind, source, destination);
             }
         }
-        Ok(next)
     }
 }
 

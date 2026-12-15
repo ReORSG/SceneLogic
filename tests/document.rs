@@ -184,6 +184,50 @@ fn deleting_a_toggle_removes_its_child_and_compacts_remaining_layers() {
 }
 
 #[test]
+fn converts_image_to_toggle_and_back_without_leaving_child_references() {
+    use scene_logic::document::ImageState;
+    use scene_logic::edit::AssetRef;
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let image = AssetRef::parse("ui.image.banner").unwrap();
+    let toggle = AssetRef::parse("ui.toggle button.banner").unwrap();
+    document.asset_order.push(image.as_str().into());
+    document.prefetch.push(image.as_str().into());
+    document.assets.ui.image.insert(
+        "banner".into(),
+        serde_json::json!({
+            "file": "./assets/ui/banner.png", "px": 21, "py": 8, "sx": 2, "sy": 1, "rotate": 0
+        }),
+    );
+    let mut next = document
+        .convert_visual_asset(&image, Kind::Toggle, None, &Default::default())
+        .unwrap();
+    assert_eq!(next.prefetch, [toggle.as_str()]);
+    let record = next.assets.ui.toggle.get_mut("banner").unwrap();
+    assert_eq!(record["default"], "off");
+    assert_eq!(record["state"]["on"]["uv"]["u1"], 1);
+    record["state"]["on"]["file"] = "./assets/ui/active.png".into();
+    record["events"] = serde_json::json!([{"type":"show", "asset":{
+        "group":"image", "name":"child", "layer":1, "critical":false, "prefetch":false, "data":{}
+    }}]);
+    let next = next
+        .convert_visual_asset(
+            &toggle,
+            Kind::Image,
+            Some(ImageState::Pressed),
+            &Default::default(),
+        )
+        .unwrap();
+    assert_eq!(next.asset_order, [image.as_str()]);
+    assert_eq!(next.prefetch, [image.as_str()]);
+    assert_eq!(
+        next.assets.ui.image["banner"]["file"],
+        "./assets/ui/active.png"
+    );
+    assert_eq!(next.assets.ui.image["banner"]["sx"], 2);
+    assert_eq!(next.layout().unwrap().nodes.len(), 1);
+}
+
+#[test]
 fn attached_text_on_an_embedded_asset_registers_the_original_font() {
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file": "./assets/ui/tab.png", "uv": {
