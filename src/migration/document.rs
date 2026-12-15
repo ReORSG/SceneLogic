@@ -13,7 +13,15 @@ pub enum DocumentUpgradeError {
 }
 
 pub fn upgrade_document(text: &str) -> Result<(Value, bool), DocumentUpgradeError> {
-    let mut document = crate::json::parse_value(text).map_err(DocumentUpgradeError::Json)?;
+    upgrade_document_with_limit(text, crate::json::MAX_JSON_BYTES)
+}
+
+pub fn upgrade_document_with_limit(
+    text: &str,
+    max_bytes: usize,
+) -> Result<(Value, bool), DocumentUpgradeError> {
+    let mut document =
+        crate::json::parse_value_with_limit(text, max_bytes).map_err(DocumentUpgradeError::Json)?;
     if document["version"].as_u64() == Some(u64::from(CURRENT_SCENE_VERSION)) {
         return Ok((document, false));
     }

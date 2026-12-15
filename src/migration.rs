@@ -4,7 +4,7 @@ use crate::uv::{TextureSize, UvRect};
 mod document;
 mod pixels;
 mod sources;
-pub use document::{DocumentUpgradeError, upgrade_document};
+pub use document::{DocumentUpgradeError, upgrade_document, upgrade_document_with_limit};
 pub use pixels::{Rgba, rewrite_matching_sources};
 pub use sources::{SourceRewriteError, SourceRewriteIssue, rewrite_generated_sources};
 

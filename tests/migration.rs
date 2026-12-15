@@ -1,7 +1,8 @@
 use scene_logic::edit::{AssetRef, Kind};
 use scene_logic::migration::{
-    Candidate, Identity, MigrationError, SceneHeader, Source, SourceRewriteIssue, choose_source,
-    rewrite_generated_sources, source_identity, upgrade_document,
+    Candidate, DocumentUpgradeError, Identity, MigrationError, SceneHeader, Source,
+    SourceRewriteIssue, choose_source, rewrite_generated_sources, source_identity,
+    upgrade_document, upgrade_document_with_limit,
 };
 use scene_logic::uv::{TextureSize, UvRect};
 
@@ -78,6 +79,16 @@ fn v1_json_upgrade_recovers_layer_order_from_original_object_keys() {
                   "image":{"zebra":{},"alpha":{}}}}
     }"#;
     let (wire, changed) = upgrade_document(legacy).unwrap();
+    assert_eq!(
+        upgrade_document_with_limit(legacy, legacy.len() - 1),
+        Err(DocumentUpgradeError::Json(
+            "JSON size limit exceeded".into()
+        ))
+    );
+    assert_eq!(
+        upgrade_document_with_limit(legacy, legacy.len()).unwrap(),
+        (wire.clone(), changed)
+    );
     assert!(changed);
     assert_eq!(
         wire["asset_order"],
