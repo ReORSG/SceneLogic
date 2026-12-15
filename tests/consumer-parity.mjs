@@ -85,8 +85,11 @@ test("Tools rewrites a validated scroll group and its button commands together",
   assert.deepEqual(removed.assets.ui.button.action.events,[]);
   const created=edit(removed,null,"created",settings);
   assert.deepEqual(created.scroll_groups,{created:settings});
-  const updated=edit(created,"created","created",{...settings,height:400});
-  assert.deepEqual(updated.scroll_groups,{created:{...settings,height:400}});
+  const moved=edit(created,"created","created",{...settings,px:80,py:-60});
+  assert.deepEqual(moved.scroll_groups,{created:{...settings,px:80,py:-60}});
+  assert.deepEqual(moved.assets,created.assets);
+  const updated=edit(moved,"created","created",{...moved.scroll_groups.created,height:400});
+  assert.deepEqual(updated.scroll_groups,{created:{...settings,px:80,py:-60,height:400}});
   assert.deepEqual(updated.assets.ui.button.action.events,[]);
 });
 

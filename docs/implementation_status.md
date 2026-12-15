@@ -9,6 +9,9 @@ or duplicate references using the editor's diagnostics (S12).
 Tools uses the shared document transaction for creating, updating,
 renaming and removing scroll groups. Edits to incomplete drafts retain
 the editor's existing repair path (S22).
+Finishing a viewport drag also commits through that transaction. The drag
+edits the group center only, with a single Undo entry, and discards a
+completion if the edited Scene changed while it was pending (S12/S22).
 Animation bounds and scroll content can use the same world-space bounds
 accumulator. The accumulator accepts rotated and reflected draw rectangles
 before clipping or applying a scroll offset. Animation framing uses it in
