@@ -36,5 +36,9 @@ successfully used the extracted executable to plan a repeat button. These
 checks verify the patch plan and bundle entry point. The Pillow pixel suite
 still needs to run.
 
+The Tools window bridge was exercised for nine-slice and both three-slice
+directions. The checks covered source crops, destination rectangles, repeat
+and stretch flags, nearest-even output rounding, and source and output limits.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
