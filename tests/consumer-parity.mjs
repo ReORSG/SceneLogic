@@ -483,6 +483,31 @@ test("Client and Tools exclude background time from animation playback", async (
   }
 });
 
+test("Client pose sampling and Tools clip selection agree at loop and hold boundaries", async () => {
+  const preview = await loadPreview();
+  const document = {
+    armature_data: [{name: "body", bone_data: [{name: "root", display_data: [{name: "root.png"}]}]}],
+    animation_data: [{name: "body", mov_data: [{
+      name: "move", dr: 8, mov_bone_data: [{name: "root", frame_data: [{fi: 0, x: 0}, {fi: 8, x: 8}]}],
+    }]}],
+  };
+  const parsed = JSON.parse(client.parse_export_json(new TextEncoder().encode(JSON.stringify(document))));
+  assert.equal(parsed.ok, true, parsed.error);
+  const [body] = parsed.value.armatures;
+  const armature = {ordered: body.bones, order: ["root"]};
+  for (const looping of [false, true]) {
+    const movement = {...body.movements[0], loop: looping, timelines: Object.fromEntries(body.movements[0].timelines)};
+    for (const ticks of [0, 7.25, 8.25, 16.25]) {
+      const expected = looping ? Math.floor(ticks) % 8 : Math.min(Math.floor(ticks), 7);
+      assert.equal(preview.clip_index(Math.floor(ticks), 8, Number(looping)), expected);
+      assert.equal(preview.clip_frame(ticks, 60, 8, Number(looping)), expected);
+      const pose = JSON.parse(client.animation("pose", JSON.stringify([armature, movement, ticks / 60])));
+      assert.equal(pose.ok, true, pose.error);
+      assert.equal(pose.value.draw[0].matrix[4], expected);
+    }
+  }
+});
+
 test("Client and Tools agree on SE gain and reservation capacity", async () => {
   const preview = await loadPreview();
   const mixer = new client.AudioMixerCore();

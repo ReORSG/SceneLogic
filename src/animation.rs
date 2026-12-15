@@ -23,7 +23,8 @@ pub fn frame_at(
     logical_frame(elapsed, fps, f64::from(duration), looping).map(|frame| frame as u32)
 }
 
-pub(crate) fn logical_frame(
+/// Select a logical frame without narrowing a format's duration to u32.
+pub fn logical_frame(
     elapsed: f64,
     fps: f64,
     duration: f64,

@@ -76,6 +76,9 @@ buffer entry point requires the newer submodule pin (S25).
 Tools viewer uses one bounded ExportJson read and the shared classification
 for both direct Armature loads and family dispatch. The comparison checks
 Client and Tools classification and ambiguous input rejection (S17).
+Tools animation dialog frame stepping uses the same SceneLogic frame
+selection as the preview. The checked `logical_frame` API is exposed for
+Client clips with durations beyond u32; adoption requires a newer pin (S18).
 
 | Scope | Current status |
 |---|---|

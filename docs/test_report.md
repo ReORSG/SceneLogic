@@ -86,7 +86,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All twenty-two tests passed on Windows. They compare atlas restoration and bounds
+All twenty-three tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -154,6 +154,9 @@ Input order matters, and both paths reject duplicate labels, missing payloads
 and an empty adapter name (S25).
 The ExportJson comparison confirms Armature and Widget classification, and
 rejection of ambiguous and unsupported shapes (S17).
+The playback boundary test compares the Client's sampled Armature pose with
+the frame selected by the Tools preview and frame controls, including loop
+wrap and a finite clip's final held frame (S18).
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
