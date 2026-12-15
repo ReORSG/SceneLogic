@@ -725,3 +725,7 @@ Tools uses the shared revision comparison when finalizing animation bounds
 and cached models, as well as when publishing raster sheets. A metadata-only
 change to a file preserves its revision. Resolved content changes and search
 directory changes still invalidate the result.
+
+The Tools pointer adapter validates button and toggle references with the
+shared AssetRef parser before capturing a press, alongside the Client's
+existing checks. The owned-reference input API is still awaiting pin adoption.

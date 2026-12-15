@@ -1136,7 +1136,11 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     for (const reference of ["ui.image.play", "ui.button.", "ui.toggle button.bad\nname"]) {
       assert.equal(classify(reference).ok, false);
       assert.equal(JSON.parse(input.call("press", JSON.stringify([1, [reference], false]))).ok, false);
+      previewReference(reference);
+      assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 0);
     }
+    previewReference("ui.toggle button.switch");
+    assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 0);
     assert.equal(press(1, {busy: true}), false);
     assert.equal(press(1, {button: 2}), false);
     assert.equal(press(1), true);
