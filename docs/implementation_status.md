@@ -18,8 +18,9 @@
 | S20 | BGM selection, generation checks, permission waits, and the shared effect reservation limit are implemented. Scene audio registry parsing, transition policy parity, and consumer playback wiring remain pending. |
 | S21 | Isometric projection, inverse, range checks, editor-compatible rounding, and saved position diagnostics are implemented. Editor wiring and comparison with existing scenes remain pending. |
 | S22 | Typed rename and deletion preserve asset references and regenerate embedded layers. Copy, conversion, group edits, and document integration remain pending. |
-| S01–S04, S17, S23–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S23 | Typed v1 header upgrade and exact legacy generated-PNG candidate selection are implemented. JSON traversal, byte hashing, rewrite and Tools integration remain pending. |
+| S01–S04, S17, S24–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (33), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (35), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
