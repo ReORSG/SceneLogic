@@ -32,6 +32,9 @@ Client Scene input and Tools preview now decode scroll group commands
 through the shared Scene parser before applying them atomically (S12).
 Client prepares scroll groups through the shared binding and membership
 validators and keeps the validated viewport for drawing and scroll updates.
+Tools authoring validation checks normal button scroll commands through
+the same parser and atomic command evaluator as runtime, including buttons
+owned by show events. Editor-specific field diagnostics remain in the host.
 The common Gravity emitter can now sample directly from the visible interval
 of an Armature track (S15). It preserves the start across visible display
 changes, restarts after a hidden key, and produces no particles while hidden.

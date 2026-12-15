@@ -683,6 +683,16 @@ test("Client and Tools apply scroll group commands atomically", async () => {
       assert.equal(call("events", [invalid]).ok, false);
       assert.deepEqual(call("visibility", []).value.groupVisibility, after);
     }
+    const save = runTools("scroll-action-issues", [["a", "b", "c"], [
+      ["ui.button.valid", null, {events}],
+      ["ui.button.duplicate", null, {events: [...events, events[0]]}],
+      ["ui.button.self", "a", {events: [{type: "show_scroll_group", group: "a"}]}],
+    ]]);
+    assert.equal(save.status, 0, save.stderr);
+    assert.deepEqual(JSON.parse(save.stdout), [
+      ["ui.button.duplicate", 'DuplicateGroup("a")'],
+      ["ui.button.self", 'SelfReveal("a")'],
+    ]);
     const invalidGroup = structuredClone(scene);
     invalidGroup.scroll_groups.a = {...group, scroll_x: 1};
     assert.equal(call("initialize", [invalidGroup]).ok, false);
