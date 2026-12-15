@@ -191,6 +191,20 @@ test("Tools extracts validated text labels from a shared Scene layout", () => {
   assert.equal(JSON.parse(draft.stdout), null);
 });
 
+test("Tools classifies structure and material changes with the shared asset revision", () => {
+  const before = {source: "01".repeat(32), materials: {"atlas.png": "02".repeat(32)}};
+  for (const [after, expected] of [
+    [before, "unchanged"],
+    [{...before, materials: {"atlas.png": "03".repeat(32)}}, "materials"],
+    [{...before, materials: {}}, "materials"],
+    [{...before, source: "04".repeat(32)}, "structure"],
+  ]) {
+    const result = runTools("compare-animation-revisions", [before, after]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout), expected);
+  }
+});
+
 test("Tools validates the SceneID prefixes used by Client publication", () => {
   const names = ["home", "unit_hub", "title"];
   const entries = names.map(name => [name, [...createHash("sha256").update(name).digest()]]);

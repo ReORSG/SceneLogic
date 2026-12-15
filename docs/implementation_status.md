@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools' Armature and Widget model caches use shared revision comparison
+when dependency metadata differs. A file timestamp change with identical
+content can keep the cached model. Resolution directory changes, missing
+files and changed ExportJson or material bytes invalidate it (S25).
+
 SceneLogic can project source pixels through the same animation quad
 used for bounds and draw planning. It handles UV cropping and independent
 reflections, while preserving the authored pivot. Tools CPU and GPU
