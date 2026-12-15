@@ -5,6 +5,8 @@ pub const SCENE_HEIGHT: f64 = 720.0;
 pub struct Affine(pub [f64; 6]);
 
 impl Affine {
+    pub const IDENTITY: Self = Self([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+
     pub fn placement(origin: [f64; 2], scale: [f64; 2], angle: f64, flip: [bool; 2]) -> Self {
         let [x, y] = std::array::from_fn(|axis| scale[axis] * if flip[axis] { -1.0 } else { 1.0 });
         let (sin, cos) = angle.sin_cos();
@@ -16,6 +18,20 @@ impl Affine {
         let [a, b, c, d, tx, ty] = self.0;
         // X = ax + cy + tx, Y = bx + dy + ty.
         [a * x + c * y + tx, b * x + d * y + ty]
+    }
+
+    pub fn compose(self, local: Self) -> Self {
+        let [a, b, c, d, tx, ty] = self.0;
+        let [e, f, g, h, x, y] = local.0;
+        // For column vectors, parent * local applies local first.
+        Self([
+            a * e + c * f,
+            b * e + d * f,
+            a * g + c * h,
+            b * g + d * h,
+            a * x + c * y + tx,
+            b * x + d * y + ty,
+        ])
     }
 
     pub fn unproject(self, [x, y]: [f64; 2]) -> Option<[f64; 2]> {

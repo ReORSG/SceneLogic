@@ -6,6 +6,11 @@ fn placement_and_inverse_share_the_scene_axes() {
     let point = [4.0, 5.0];
     assert_eq!(transform.project(point), [10.0, 3.0]);
     assert_eq!(transform.unproject([10.0, 3.0]), Some(point));
+    let local = Affine::placement([2.0, 3.0], [1.0; 2], 0.0, [false; 2]);
+    assert_eq!(
+        transform.compose(local).project(point),
+        transform.project(local.project(point))
+    );
     assert_eq!(
         Affine::placement([0.0; 2], [0.0, 1.0], 0.0, [false; 2]).unproject(point),
         None
