@@ -35,6 +35,8 @@ validators and keeps the validated viewport for drawing and scroll updates.
 Client Scene preparation and geometry calls read sprite and window transforms
 through the shared placement parser. Window sizing still consumes axis scale
 before the shared placement matrix applies rotation and reflection (S05/S08).
+Client Scene windows validate the source and slice together through the shared
+window binding at preparation and use the same binding for the loaded texture.
 Tools authoring validation checks normal button scroll commands through
 the same parser and atomic command evaluator as runtime, including buttons
 owned by show events. Editor-specific field diagnostics remain in the host.

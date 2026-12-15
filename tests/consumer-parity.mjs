@@ -1412,6 +1412,7 @@ test("Client and both Tools adapters agree on scaled slice patches and repeat ax
       });
       assert.equal(native.status, 0, native.stderr);
       const record = {
+        file: "./assets/window/panel.png", px: 0, py: 0, rotate: 0,
         size: {width: size[0], height: size[1]}, slice: {left, right, top, bottom},
         sx: scale[0], sy: scale[1], slice_mode: mode, fill, alpha: "source",
         uv:Object.fromEntries(["u0", "v0", "u1", "v1"].map((key, index) => [key, uv[index]])),
