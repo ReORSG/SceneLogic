@@ -44,5 +44,10 @@ The packaged Tools UV bridge passed 100 seeded round trips against Python's
 previous ten-decimal conversion. Additional checks covered exact nearest-even
 half-ties and a normalized interval that collapses to zero pixel width.
 
+The Tools rename bridge was checked for exact typed references, repeated uses,
+nested-name collisions, and missing sources. The editor's Node tests checked
+that the returned reference positions update root and embedded events, order,
+loading and scroll membership while preserving the source document.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
