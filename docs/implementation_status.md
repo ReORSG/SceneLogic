@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `2d8198d` retains BGM across preview transitions without retransferring
+identical audio bytes (S20). The native bridge verifies the candidate digest
+and the WebView checks that its player is still active before using the
+shared retention decision. A player that stops while the request is pending
+triggers a full audio request. The native audio probe and 86 combined Node
+tests passed.
+
 Tools `e78388f` and SceneLogic distinguish a missing legacy image digest
 from a verified all-zero identifier (S23). Missing digests remain usable
 for exact RGBA matching. Tools uses a bridge guard for the installed pin;
