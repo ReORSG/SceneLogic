@@ -1097,11 +1097,22 @@ test("Client and Tools exclude background time from animation playback", async (
     preview.preview_foreground(now, Number(active));
   };
   const check = (now, seconds, frame, first = false) => {
-    assert.deepEqual(call("animationTime", [reference, now]), {first, seconds});
+    const sample = first ? {first, seconds, effect: "se.start"} : {first, seconds};
+    assert.deepEqual(call("animationTime", [reference, now]), sample);
     // The Tools display frame is elapsed seconds × 60 Hz, rounded down.
     assert.equal(preview.preview_frame(now), frame);
   };
   try {
+    call("initialize", [{
+      version: 2, scene: "title",
+      assets: {
+        animation: {preview: {file: "./assets/preview.ExportJson", key: "idle",
+          px: 0, py: 0, sx: 1, sy: 1, rotate: 0, se: "start"}},
+        se: {start: {file: "./assets/start.hca"}}, bgm: {}, background: {},
+        ui: {image: {}, button: {}, "toggle button": {}, window: {}},
+      },
+      asset_order: [reference], critical: [], prefetch: [],
+    }]);
     preview.preview_seek(1000, 0);
     check(1000, 0, 0, true);
     check(1249, 0.249, 14);
