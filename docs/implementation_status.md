@@ -28,6 +28,8 @@ compute the evaluation order. Authored bone indices and display metadata
 remain available in the browser model (S17/S18).
 Client runtime condition registration uses the same name validation as
 authored Scene route validation in Client and Tools (S14).
+Client Scene input and Tools preview now decode scroll group commands
+through the shared Scene parser before applying them atomically (S12).
 The common Gravity emitter can now sample directly from the visible interval
 of an Armature track (S15). It preserves the start across visible display
 changes, restarts after a hidden key, and produces no particles while hidden.

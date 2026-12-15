@@ -673,11 +673,16 @@ test("Client and Tools apply scroll group commands atomically", async () => {
     });
     assert.deepEqual(after, [["a", false], ["b", true], ["c", false]]);
     assert.deepEqual(call("visibility", []).value.groupVisibility, after);
-    const duplicate = [{type: "show_scroll_group", group: "a"}, ...events];
-    assert.equal(submit(after, duplicate), 0);
-    assert.equal(preview.scroll_group_override(0), -1);
-    assert.equal(call("events", [duplicate]).ok, false);
-    assert.deepEqual(call("visibility", []).value.groupVisibility, after);
+    for (const invalid of [
+      [{type: "show_scroll_group", group: "a"}, ...events],
+      [{type: "show_scroll_group", group: 3}],
+      [{type: "show_existing", group: "a"}],
+    ]) {
+      assert.equal(submit(after, invalid), 0);
+      assert.equal(preview.scroll_group_override(0), -1);
+      assert.equal(call("events", [invalid]).ok, false);
+      assert.deepEqual(call("visibility", []).value.groupVisibility, after);
+    }
   } finally {
     view.free();
   }
