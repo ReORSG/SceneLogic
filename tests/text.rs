@@ -1,0 +1,43 @@
+use scene_logic::geometry::Affine;
+use scene_logic::text::{FontRef, Label, Raster, TextError};
+
+#[test]
+fn text_controls_and_font_paths_follow_the_existing_editor_contract() {
+    let font = FontRef::new("./assets/fonts/Scene.TTC").unwrap();
+    assert_eq!(font.face(), 0);
+    assert!(FontRef::new("./assets/fonts/../fallback.ttf").is_err());
+    assert!(FontRef::new("./assets/.scene_generated/font.ttf").is_err());
+    assert!(FontRef::new("./assets/fonts/no.woff").is_err());
+    let label = Label::new("Scene\nLabel", [3.0, 4.0], font, 24, "#abcdEF80").unwrap();
+    assert_eq!(label.line_spacing(), 4);
+    assert_eq!(label.rgba(), [171, 205, 239, 128]);
+    assert_eq!(
+        Label::new("invalid\r\nline", [0.0; 2], font, 24, "#FFFFFFFF"),
+        Err(TextError::Text)
+    );
+    assert_eq!(
+        Label::new("label", [f64::NAN, 0.0], font, 24, "#FFFFFFFF"),
+        Err(TextError::Offset)
+    );
+}
+
+#[test]
+fn placement_reflects_the_attachment_but_preserves_glyph_direction() {
+    let label = Label::new(
+        "label",
+        [3.0, 4.0],
+        FontRef::new("./assets/fonts/font.ttf").unwrap(),
+        24,
+        "#FFFFFFFF",
+    )
+    .unwrap();
+    let raster = Raster::from_measured_bounds([-1.25, 2.25, 20.1, 12.0]).unwrap();
+    assert_eq!(raster.size, [23, 10]);
+    assert_eq!(raster.draw_origin, [2.0, -2.0]);
+    assert!(Raster::from_measured_bounds([0.0, 0.0, 8192.0, 8192.0]).is_err());
+    let owner = Affine::placement([10.0, 20.0], [0.5; 2], 0.0, [true, false]);
+    let placement = label.placement(owner, [true, false], raster);
+    assert_eq!(placement.matrix.project([0.0; 2]), [8.5, 22.0]);
+    assert_eq!(placement.matrix.project([2.0, 0.0]), [9.5, 22.0]);
+    assert_eq!(placement.bounds.size, [23.0, 10.0]);
+}

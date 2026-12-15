@@ -8,6 +8,7 @@ pub mod geometry;
 pub mod input;
 pub mod loading;
 pub mod scroll;
+pub mod text;
 pub mod transition;
 pub mod uv;
 pub mod visibility;
