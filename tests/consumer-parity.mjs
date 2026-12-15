@@ -147,6 +147,30 @@ test("Client and Tools project and hit the same transformed image", async () => 
   }
 });
 
+test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
+  const preview = await loadPreview();
+  const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
+  const clip = {x: -100, y: 20, width: 120, height: 90};
+  const node = {clip, matrix: [1, 0, 0, 1, 0, 0], geometry: {width: 400, height: 400}};
+  const origin = {left: 0, top: 0};
+  const render = (method, ...args) => {
+    const result = JSON.parse(client.render_geometry(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 3), 1);
+  const [x, y, width, height] = [0, 1, 2, 3].map(index => preview.scroll_frame(index));
+  assert.deepEqual({x, y, width, height}, {x: 540, y: 250, width: 120, height: 90});
+  assert.deepEqual(render("clip", node, viewport), {x, y, width, height});
+  for (const [px, py, expected] of [[540, 250, true], [660, 340, true], [539, 250, false], [640, 341, false]]) {
+    assert.equal(Boolean(preview.scroll_contains(px, py)), expected);
+    assert.equal(render("hit", node, viewport, origin, px, py), expected);
+  }
+  const outside = {...node, clip: {...clip, x: 1000}};
+  assert.equal(render("clip", outside, viewport), null);
+  assert.equal(render("hit", outside, viewport, origin, 640, 360), false);
+});
+
 test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
   const preview = await loadPreview();
   const input = new client.SceneInputCore();

@@ -83,7 +83,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All six tests passed on Windows. They compare atlas restoration and bounds
+All seven tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -97,6 +97,9 @@ ratio and on both sides of it, and checks rejection of an empty texture.
 The transformed image test (S05/S06/S09) compares Client draw vertices with
 Tools canvas coordinates at equal viewport scale, and checks interior and
 exterior hits after rotation, non-uniform scaling and flips on each axis.
+The scroll clip test (S09/S12) compares the viewport rectangle and hits at
+and just outside its edges. It also verifies that Client suppresses hits
+when a scroll clip lies entirely outside the viewport.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

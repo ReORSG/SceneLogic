@@ -7,6 +7,9 @@ activation (S13) and the pause and resume contract for animation clocks (S18)
 through the Client and Tools WASM entry points.
 The same suite compares full-image projection and hits under rotation, flips
 and non-uniform scale at the logical Scene viewport size (S05/S06/S09).
+Client now uses the shared viewport clip and rectangle containment for draw
+and hit testing, with scroll clip bounds and edge hits compared against
+the Tools WASM viewport (S09/S12).
 
 | Scope | Current status |
 |---|---|
