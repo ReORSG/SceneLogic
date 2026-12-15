@@ -52,23 +52,57 @@ fn commit_rejects_stale_results_and_keeps_the_old_scene_until_ready() {
     };
     let mut controller = Controller::default();
     let old = controller.begin(home, identity).unwrap();
-    controller.commit(old, identity, home, true).unwrap();
+    controller.commit(&old, identity, home, true).unwrap();
     let next = controller.begin(quest, identity).unwrap();
     assert_eq!(controller.begin(home, identity), Err(LoadError::Busy));
     assert_eq!(
-        controller.commit(next, changed, quest, true),
+        controller.commit(&next, changed, quest, true),
         Err(LoadError::Stale)
     );
     assert_eq!(
-        controller.commit(next, identity, quest, false),
+        controller.commit(&next, identity, quest, false),
         Err(LoadError::NotReady)
     );
-    assert_eq!(controller.active(), Some(old));
-    assert!(controller.fail(next));
+    assert_eq!(controller.active(), Some(&old));
+    assert!(controller.fail(&next));
     let replacement = controller.begin(quest, changed).unwrap();
-    assert!(!controller.fail(next));
+    assert!(!controller.fail(&next));
     controller
-        .commit(replacement, changed, quest, true)
+        .commit(&replacement, changed, quest, true)
         .unwrap();
     assert_eq!(controller.active().unwrap().scene(), quest);
+}
+
+#[test]
+fn ticket_survives_the_request_buffers_and_compares_the_current_identity() {
+    let mut controller = Controller::default();
+    let ticket = {
+        let build = String::from("fixed-build");
+        let destination = String::from("quest_select");
+        controller
+            .begin(
+                SceneName::new(&destination).unwrap(),
+                Identity {
+                    build: &build,
+                    dictionary_generation: 3,
+                },
+            )
+            .unwrap()
+    };
+    assert_eq!(ticket.request(), 1);
+    assert_eq!(controller.pending(), Some(&ticket));
+    let current_build = String::from("fixed-build");
+    controller
+        .commit(
+            &ticket,
+            Identity {
+                build: &current_build,
+                dictionary_generation: 3,
+            },
+            SceneName::new("quest_select").unwrap(),
+            true,
+        )
+        .unwrap();
+    assert!(controller.pending().is_none());
+    assert_eq!(controller.active(), Some(&ticket));
 }

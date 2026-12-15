@@ -146,7 +146,7 @@ impl Prepared<'_> {
 
     pub fn load_plan<'p>(
         &'p self,
-        ticket: Ticket<'p>,
+        ticket: &Ticket,
         stage: Stage,
         visible: &BTreeSet<&'p str>,
         previously_visible: &BTreeSet<&'p str>,

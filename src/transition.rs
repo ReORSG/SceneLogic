@@ -132,16 +132,28 @@ pub struct Identity<'a> {
     pub dictionary_generation: u64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Ticket<'a> {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ticket {
     request: u64,
-    identity: Identity<'a>,
-    scene: SceneName<'a>,
+    build: String,
+    dictionary_generation: u64,
+    scene: String,
 }
 
-impl<'a> Ticket<'a> {
-    pub fn scene(self) -> SceneName<'a> {
-        self.scene
+impl Ticket {
+    pub fn request(&self) -> u64 {
+        self.request
+    }
+
+    pub fn identity(&self) -> Identity<'_> {
+        Identity {
+            build: &self.build,
+            dictionary_generation: self.dictionary_generation,
+        }
+    }
+
+    pub fn scene(&self) -> SceneName<'_> {
+        SceneName(&self.scene)
     }
 }
 
@@ -155,22 +167,26 @@ pub enum LoadError {
 }
 
 #[derive(Default)]
-pub struct Controller<'a> {
+pub struct Controller {
     serial: u64,
-    active: Option<Ticket<'a>>,
-    pending: Option<Ticket<'a>>,
+    active: Option<Ticket>,
+    pending: Option<Ticket>,
 }
 
-impl<'a> Controller<'a> {
-    pub fn active(&self) -> Option<Ticket<'a>> {
-        self.active
+impl Controller {
+    pub fn active(&self) -> Option<&Ticket> {
+        self.active.as_ref()
+    }
+
+    pub fn pending(&self) -> Option<&Ticket> {
+        self.pending.as_ref()
     }
 
     pub fn begin(
         &mut self,
-        scene: SceneName<'a>,
-        identity: Identity<'a>,
-    ) -> Result<Ticket<'a>, LoadError> {
+        scene: SceneName<'_>,
+        identity: Identity<'_>,
+    ) -> Result<Ticket, LoadError> {
         if self.pending.is_some() {
             return Err(LoadError::Busy);
         }
@@ -180,32 +196,33 @@ impl<'a> Controller<'a> {
         self.serial = self.serial.checked_add(1).ok_or(LoadError::Exhausted)?;
         let ticket = Ticket {
             request: self.serial,
-            identity,
-            scene,
+            build: identity.build.to_owned(),
+            dictionary_generation: identity.dictionary_generation,
+            scene: scene.as_str().to_owned(),
         };
-        self.pending = Some(ticket);
+        self.pending = Some(ticket.clone());
         Ok(ticket)
     }
 
     pub fn commit(
         &mut self,
-        ticket: Ticket<'a>,
+        ticket: &Ticket,
         current_identity: Identity<'_>,
         prepared_scene: SceneName<'_>,
         critical_ready: bool,
     ) -> Result<(), LoadError> {
-        if self.pending != Some(ticket) || ticket.identity != current_identity {
+        if self.pending() != Some(ticket) || ticket.identity() != current_identity {
             return Err(LoadError::Stale);
         }
-        if ticket.scene != prepared_scene || !critical_ready {
+        if ticket.scene() != prepared_scene || !critical_ready {
             return Err(LoadError::NotReady);
         }
         self.active = self.pending.take();
         Ok(())
     }
 
-    pub fn fail(&mut self, ticket: Ticket<'a>) -> bool {
-        if self.pending == Some(ticket) {
+    pub fn fail(&mut self, ticket: &Ticket) -> bool {
+        if self.pending() == Some(ticket) {
             self.pending = None;
             true
         } else {

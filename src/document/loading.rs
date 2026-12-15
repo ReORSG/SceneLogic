@@ -23,7 +23,7 @@ impl SceneDocument {
     pub fn load_plan<'a>(
         &self,
         layout: &'a SceneLayout<'a, Value>,
-        ticket: Ticket<'a>,
+        ticket: &Ticket,
         stage: Stage,
         visible: &BTreeSet<&'a str>,
         previously_visible: &BTreeSet<&'a str>,
@@ -48,7 +48,7 @@ impl SceneDocument {
 pub(super) fn plan_for_layout<'a>(
     layout: &'a SceneLayout<'a, Value>,
     dependencies: &BTreeMap<AssetRef, Vec<Dependency<'a>>>,
-    ticket: Ticket<'a>,
+    ticket: &Ticket,
     stage: Stage,
     visible: &BTreeSet<&'a str>,
     previously_visible: &BTreeSet<&'a str>,

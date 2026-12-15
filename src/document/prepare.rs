@@ -117,7 +117,7 @@ impl SceneDocument {
 impl PreparedDocument<'_> {
     pub fn load_plan<'a>(
         &'a self,
-        ticket: Ticket<'a>,
+        ticket: &Ticket,
         stage: Stage,
         visible: &BTreeSet<&'a str>,
         previously_visible: &BTreeSet<&'a str>,

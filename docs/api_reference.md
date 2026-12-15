@@ -9,7 +9,7 @@
 | geometry, uv, drawing | Affine and Viewport project points. UvRect converts image coordinates. Placement produces drawing quads, scissor, and hit results. |
 | button, window | ButtonGeometry::compose and Window::geometry produce source and output patches. pressed_transform applies a draw-only scale. |
 | visibility, scroll, input | Graph::visibility resolves show, hide, and scroll groups. apply_group_commands applies a validated batch. Input tracks pointer ownership and release. |
-| transition, loading, bindings | Transition resolves destinations with caller-supplied conditions. Controller guards async completion. Plan tracks dependency readiness. Controls validates action and external mappings. |
+| transition, loading, bindings | Transition resolves destinations with caller-supplied conditions. Controller issues owned tickets so request buffers may be dropped before async completion. Its ticket exposes the serial, Scene name and distribution identity to adapters. Plan tracks dependency readiness and retains its own ticket. Controls validates action and external mappings. |
 | plist | binary decodes bplist00 scalars, arrays and dictionaries into typed values while preserving shared references. |
 | atlas, export, animation, widget | Frame::restore computes rotated and trimmed atlas copies. Catalog and MotionIndex resolve parsed ExportJson references. animation::pose and widget::pose compute normalized poses. |
 | audio, fingerprint, isometric | Audio selects playback intents. write_structure emits Client-compatible fingerprint framing. Isometric converts authoring coordinates in either direction. |

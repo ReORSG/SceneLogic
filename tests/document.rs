@@ -326,7 +326,7 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
         .unwrap();
     let empty = Default::default();
     let plan = prepared
-        .load_plan(ticket, Stage::Entry, &empty, &empty, None)
+        .load_plan(&ticket, Stage::Entry, &empty, &empty, None)
         .unwrap();
     assert_eq!(plan.resources().len(), 3);
     for path in ["ui/left.png", "ui/tile.png", "ui/right.png"] {

@@ -88,7 +88,7 @@ fn prepared_scene_joins_layout_geometry_and_initial_visibility() {
         .unwrap();
     let visible = result.visible.iter().map(String::as_str).collect();
     let plan = result
-        .load_plan(ticket, Stage::Visible, &visible, &BTreeSet::new(), None)
+        .load_plan(&ticket, Stage::Visible, &visible, &BTreeSet::new(), None)
         .unwrap();
     let texture = &plan.resources()["images/sprite.png"];
     assert_eq!(texture.priority(), Priority::Required);

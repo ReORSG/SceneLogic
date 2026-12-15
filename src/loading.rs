@@ -84,13 +84,13 @@ pub enum PlanError<'a> {
 }
 
 pub struct Plan<'a> {
-    ticket: Ticket<'a>,
+    ticket: Ticket,
     resources: BTreeMap<&'a str, Resource<'a>>,
 }
 
 impl<'a> Plan<'a> {
     pub fn prepare(
-        ticket: Ticket<'a>,
+        ticket: &Ticket,
         stage: Stage,
         root_critical: &BTreeSet<&'a str>,
         visible: &BTreeSet<&'a str>,
@@ -104,7 +104,7 @@ impl<'a> Plan<'a> {
             }
         }
         let mut plan = Self {
-            ticket,
+            ticket: ticket.clone(),
             resources: BTreeMap::new(),
         };
         for (&reference, binding) in bindings {
@@ -150,11 +150,11 @@ impl<'a> Plan<'a> {
 
     pub fn complete(
         &mut self,
-        ticket: Ticket<'a>,
+        ticket: &Ticket,
         path: &'a str,
         result: Result<&[Dependency<'a>], ()>,
     ) -> Result<(), PlanError<'a>> {
-        if self.ticket != ticket {
+        if &self.ticket != ticket {
             return Err(PlanError::StaleTicket);
         }
         let resource = self

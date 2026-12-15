@@ -11,7 +11,7 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         dictionary_generation: 2,
     };
     let stale = controller.begin(scene, identity).unwrap();
-    controller.fail(stale);
+    controller.fail(&stale);
     let ticket = controller.begin(scene, identity).unwrap();
     let bindings = BTreeMap::from([
         (
@@ -43,7 +43,7 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     ]);
     let empty = BTreeSet::new();
     let mut plan = Plan::prepare(
-        ticket,
+        &ticket,
         Stage::Entry,
         &BTreeSet::from(["ui.button.play"]),
         &empty,
@@ -53,11 +53,11 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     )
     .unwrap();
     assert_eq!(
-        plan.complete(stale, "main.plist", Ok(&[])),
+        plan.complete(&stale, "main.plist", Ok(&[])),
         Err(PlanError::StaleTicket)
     );
     plan.complete(
-        ticket,
+        &ticket,
         "shared.plist",
         Ok(&[Dependency {
             path: "shared.png",
@@ -70,7 +70,7 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         Priority::Prefetch
     );
     plan.complete(
-        ticket,
+        &ticket,
         "main.plist",
         Ok(&[Dependency {
             path: "shared.plist",
@@ -78,16 +78,16 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         }]),
     )
     .unwrap();
-    plan.complete(ticket, "click.hca", Ok(&[])).unwrap();
+    plan.complete(&ticket, "click.hca", Ok(&[])).unwrap();
     assert_eq!(
         plan.resources()["shared.png"].priority(),
         Priority::Required
     );
     assert_eq!(plan.resources()["shared.png"].uses.len(), 2);
     assert!(!plan.critical_ready());
-    plan.complete(ticket, "shared.png", Err(())).unwrap();
+    plan.complete(&ticket, "shared.png", Err(())).unwrap();
     assert!(!plan.critical_ready());
-    plan.complete(ticket, "shared.png", Ok(&[])).unwrap();
+    plan.complete(&ticket, "shared.png", Ok(&[])).unwrap();
     assert!(plan.critical_ready());
 }
 
@@ -126,7 +126,7 @@ fn toggling_requires_only_newly_visible_critical_assets() {
         ),
     ]);
     let plan = Plan::prepare(
-        ticket,
+        &ticket,
         Stage::Toggle,
         &BTreeSet::new(),
         &BTreeSet::from(["old", "new"]),
