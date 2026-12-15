@@ -1155,6 +1155,33 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
       return [role, patch.x, patch.width, [left, 0, right, h], patch.u0 > patch.u1];
     }));
   }
+  const uvs = [[0.125, 0.25, 0.875, 0.75], [0.25, 0.375, 0.75, 0.875], [0, 0.125, 1, 0.625]];
+  const width = 34;
+  const layout = {mode:"separate"};
+  const nativeCropped = runTools("button-geometry", {...layout, width, edge:textures[0],
+    repeat:textures[1], right_texture:textures[2], uvs});
+  assert.equal(nativeCropped.status, 0, nativeCropped.stderr);
+  const croppedParts = parts.map((part, index) => ({...part,
+    uv:Object.fromEntries(["u0", "v0", "u1", "v1"].map((key, axis) => [key, uvs[index][axis]]))}));
+  const clientCropped = JSON.parse(client.scene_geometry("buttonGeometry",
+    JSON.stringify([croppedParts, width, layout])));
+  assert.equal(clientCropped.ok, true, clientCropped.error);
+  const nativeLayers = JSON.parse(nativeCropped.stdout);
+  const clientLayers = clientCropped.value.layers;
+  const pixel = (role, x, y) => [role * 60, x * 11, y * 17, 255];
+  for (let y = 0; y < clientCropped.value.height; y++) {
+    for (let x = 0; x < width; x++) {
+      const [role, left, span, crop, flip] = nativeLayers.find(([, start, size]) => x >= start && x < start + size);
+      const tileX = (x - left) % (crop[2] - crop[0]);
+      const nativePixel = pixel(role, flip ? crop[2] - 1 - tileX : crop[0] + tileX, crop[1] + y);
+      const [source, patch] = clientLayers.find(([, p]) => x >= p.x && x < p.x + p.width);
+      const [w, h] = textures[source];
+      const t = (x - patch.x + 0.5) / patch.width * patch.repeatX;
+      const u = patch.u0 + (patch.u1 - patch.u0) * (patch.tiled ? t % 1 : t);
+      const v = patch.v0 + (patch.v1 - patch.v0) * (y + 0.5) / patch.height;
+      assert.deepEqual(pixel(source, Math.floor(u * w), Math.floor(v * h)), nativePixel);
+    }
+  }
   const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "cap", texture: "external"};
   for (const [texture, valid] of [["external", true], ["other", false]]) {
     const part = {file: "./assets/ui/cap.png", repeat: {file: "./assets/ui/tile.png"},
