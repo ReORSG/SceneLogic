@@ -1679,6 +1679,23 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
   }
 });
 
+test("Tools validates nested button image sources through the shared appearance parser", () => {
+  const part = {file: "./assets/ui/cap.png", repeat: {file: "./assets/ui/repeat.png"},
+    edge_layout: {mode: "separate", right: {source: {type: "plist_sprite",
+      plist: "./assets/ui/atlas.plist", sprite: "right", texture: "external"}}}};
+  const valid = {repeat_width: 64, state: {idle: part, "on push": part}};
+  const extraState = {...valid, state: {...valid.state, extra: part}};
+  const invalidRight = structuredClone(valid);
+  invalidRight.state.idle.edge_layout.right.source.plist = "./assets/ui/../atlas.plist";
+  const result = runTools("button-appearance-issues", [
+    ["valid", valid], ["extra", extraState], ["invalidRight", invalidRight],
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [
+    ["extra", 'Field("state")'], ["invalidRight", "Path(InvalidSegment)"],
+  ]);
+});
+
 test("Client and Tools agree on repeat-button caps, source crops and center spans", () => {
   const textures = [[12, 8], [4, 8], [7, 8]];
   const parts = textures.map(([width, height]) => ({width, height}));

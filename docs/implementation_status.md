@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools' Scene save checks extended button states with the same appearance
+parser as Client. The authoring path checks primary images, repeat strips
+and independent caps, while retaining generated-path inputs for migration
+and field-specific draft diagnostics (S04/S07).
+
 Isolated builds of committed Client and Tools sources with a common
 SceneLogic `d5f7a6b` passed 145 combined contract and consumer tests.
 The test report records the exact source revisions. The staged submodule
