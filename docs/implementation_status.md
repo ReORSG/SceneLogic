@@ -44,6 +44,8 @@ discarded, even if timestamps and file sizes match the starting snapshot (S25).
 Widget raster dependencies are resolved before fingerprinting, while images
 still decode on demand. The first decode of a standalone Widget image no
 longer changes the dependency list or invalidates its own sprite sheet.
+Tools includes the actual particle texture file in the Armature dependency
+signature even when it was resolved through the emitter's textureFileName.
 Client Scene preparation and geometry calls read sprite and window transforms
 through the shared placement parser. Window sizing still consumes axis scale
 before the shared placement matrix applies rotation and reflection (S05/S08).
