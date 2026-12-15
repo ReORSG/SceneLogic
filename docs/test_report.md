@@ -165,6 +165,9 @@ as well as explicit valid and unknown names, through Client WASM and both
 Tools adapters (S20). It also compares retaining an identical content hash and
 replacing a changed hash through Client WASM and the Tools native bridge.
 The Client check changes the mixer volume before evaluating retention.
+The Client Web Audio suite also switches Scene while SE decoders are opening.
+Late decoder completion closes the old handle without scheduling PCM or
+releasing any of the five new Scene reservations.
 The Tools save-time SceneID test checks the big-endian SHA-256 prefix and
 injects zero and colliding IDs through the native bridge (S02).
 The native Quest button classifier test covers exact case, Unicode, embedded
