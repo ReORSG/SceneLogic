@@ -1673,6 +1673,9 @@ test("Tools resource checks preserve Client critical and prefetch priorities", (
       {ready: false, missing: "ui.toggle button.owner"});
     assert.deepEqual(call("loadPlan", [scene, null, false, true, readiness]),
       {ready: true, missing: null});
+    const invalidReadiness = [[visible.required[0], ["./assets/ui/shared.txt"]], ...readiness.slice(1)];
+    const invalid = JSON.parse(view.call("loadPlan", JSON.stringify([scene, null, false, true, invalidReadiness])));
+    assert.deepEqual(invalid, {ok:false, error:"Invalid Scene readiness file"});
   } finally {
     view.free();
   }
