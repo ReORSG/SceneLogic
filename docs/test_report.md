@@ -164,6 +164,8 @@ The Tools save-time SceneID test checks the big-endian SHA-256 prefix and
 injects zero and colliding IDs through the native bridge (S02).
 The native Quest button classifier test covers exact case, Unicode, embedded
 newlines, duplicated names and blank-key rejection (S24).
+The same contract test exercises exact route keys and reports both ambiguous
+button and missing QuestID diagnostics when a row has both issues.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

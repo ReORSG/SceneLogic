@@ -92,6 +92,9 @@ The save check retains the existing authoring name policy (S02).
 Tools' Quest route preflight passes exact authored button names to the shared
 control lookup. The native bridge now returns unique and ambiguous names
 directly. Saved Scene traversal still uses the Python adapter (S24).
+The Quest route reference check passes those names directly as well. The
+shared lookup checks each name and QuestID, while the Python adapter retains
+the original row ordering and diagnostic text (S24).
 
 | Scope | Current status |
 |---|---|

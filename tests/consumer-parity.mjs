@@ -48,6 +48,12 @@ test("Tools Quest button classification preserves exact authored names", () => {
   const invalid = runTools("classify-buttons", [" "]);
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /EmptyKey/);
+  const routes = runTools("validate-quest-routes", [
+    [[embedded, 17], ["Root", 17], ["root", 17], ["dup", 31]],
+    [embedded, "Root", "dup", "dup"], [17],
+  ]);
+  assert.equal(routes.status, 0, routes.stderr);
+  assert.deepEqual(JSON.parse(routes.stdout), [[2, "button"], [3, "button"], [3, "quest"]]);
 });
 
 test("Client and Tools agree on atlas restoration and packed bounds", () => {
