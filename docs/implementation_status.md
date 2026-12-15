@@ -353,7 +353,10 @@ owned by show events. Editor-specific field diagnostics remain in the host.
 The common Gravity emitter can now sample directly from the visible interval
 of an Armature track (S15). It preserves the start across visible display
 changes, restarts after a hidden key, and produces no particles while hidden.
-The consumer raster paths still need to invoke the common emitter.
+The same emitter settings parser accepts both the typed plist used by Client
+and a decoded JSON dictionary for the Tools native bridge (S18). The
+animation test compares the resulting matrix, color and blend in both
+representations. The consumer raster paths still need to invoke the emitter.
 The shared blend validator checks the source and destination factors
 independently. Gravity uses this validator and preserves Tools' truncation
 of authored plist values. Wiring the same validator into the consumer

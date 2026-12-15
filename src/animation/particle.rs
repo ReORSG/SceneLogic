@@ -2,6 +2,7 @@ use super::{ARMATURE_FPS, DEFAULT_BLEND, blend_factors};
 use crate::{geometry::Affine, plist::Value};
 
 const MAX_ACTIVE: u32 = 128;
+const REQUIRED_SETTINGS: [&str; 3] = ["emitterType", "maxParticles", "particleLifespan"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleError {
@@ -71,13 +72,39 @@ impl GravityEmitter {
         let Value::Object(fields) = value else {
             return Err(ParticleError::InvalidSettings);
         };
-        if !["emitterType", "maxParticles", "particleLifespan"]
+        if !REQUIRED_SETTINGS
             .iter()
             .all(|key| fields.contains_key(*key))
         {
             return Err(ParticleError::InvalidSettings);
         }
-        let get = |key: &str| fields.get(key).and_then(|value| number(value));
+        Self::from_settings(|key| fields.get(key).and_then(|value| number(value)))
+    }
+
+    /// Reads the numeric settings from a host's decoded plist dictionary.
+    /// Texture payloads can be omitted from the transport.
+    pub fn from_json(value: &serde_json::Value) -> Result<Self, ParticleError> {
+        use serde_json::Value as Json;
+
+        let fields = value.as_object().ok_or(ParticleError::InvalidSettings)?;
+        if !REQUIRED_SETTINGS
+            .iter()
+            .all(|key| fields.contains_key(*key))
+        {
+            return Err(ParticleError::InvalidSettings);
+        }
+        Self::from_settings(|key| {
+            let value = match fields.get(key)? {
+                Json::Bool(value) => f64::from(u8::from(*value)),
+                Json::Number(value) => value.as_f64()?,
+                Json::String(value) => value.trim().parse().ok()?,
+                _ => return None,
+            };
+            value.is_finite().then_some(value)
+        })
+    }
+
+    fn from_settings(get: impl Fn(&str) -> Option<f64>) -> Result<Self, ParticleError> {
         let n = |key: &str, default| get(key).unwrap_or(default);
         if n("emitterType", -1.0) != 0.0 {
             return Err(ParticleError::UnsupportedMode);

@@ -249,6 +249,22 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
     assert_eq!(particles[0].matrix.0, [0.45, 0.0, 0.0, 0.45, 12.0, 19.0]);
     assert_eq!(particles[0].color, [191, 255, 255, 255]);
     assert_eq!(particles[0].blend, [770, 1]);
+    let tool_settings = serde_json::json!({
+        "emitterType": false, "maxParticles": 2, "particleLifespan": " 2.0 ",
+        "duration": 0.8, "speed": 4, "gravityy": -8, "startParticleSize": 10,
+        "finishParticleSize": 6, "finishColorRed": 0, "blendFuncDestination": 1
+    });
+    assert_eq!(
+        GravityEmitter::from_json(&tool_settings)
+            .unwrap()
+            .sample(90.0, 30.0, [20, 10], owner)
+            .unwrap(),
+        particles
+    );
+    assert!(matches!(
+        GravityEmitter::from_json(&serde_json::json!({"emitterType": 0})),
+        Err(ParticleError::InvalidSettings)
+    ));
     assert_eq!(
         emitter.sample(f64::MAX, -f64::MAX, [20, 10], owner),
         Err(ParticleError::InvalidTime)
