@@ -6,6 +6,10 @@ the inclusive 1..7680 by 1..4320 viewport dimensions (S12).
 Tools save validation builds its scroll membership index with the same
 shared function as Client. Rejected drafts still list individual missing
 or duplicate references using the editor's diagnostics (S12).
+Animation bounds and scroll content can use the same world-space bounds
+accumulator. The accumulator accepts rotated and reflected draw rectangles
+before clipping or applying a scroll offset. Animation framing uses it in
+SceneLogic. Consumer scroll adapters require a newer pin to adopt it (S12/S18).
 
 Client animation startup emits its qualified SE intent from the shared
 animation clock's first sample. The browser still queues it until the Scene

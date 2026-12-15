@@ -31,6 +31,9 @@ Use `SpriteGeometry::pixel_to_world` to project source texture pixels
 through the sprite's UV crop, pivot and transform. It accepts horizontal
 and vertical UV reflections while keeping camera and screen projection
 in the calling adapter.
+Use `ContentBounds` to combine unclipped, transformed sprite or text
+rectangles. Pass its result to `ScrollViewport::offset_limits` or `clamp`
+after selecting the content to include.
 
 `Label::raster_key` identifies a raster by its text, font reference, size
 and decoded RGBA. Use it to deduplicate labels before reserving pixels in

@@ -1,4 +1,4 @@
-use crate::drawing::{DrawPatch, Rect};
+use crate::drawing::{ContentBounds, DrawPatch, Rect};
 use crate::geometry::Affine;
 use crate::uv::{TextureSize, UvRect};
 
@@ -93,36 +93,13 @@ impl SpriteGeometry {
 pub fn sprite_bounds(
     sprites: impl IntoIterator<Item = SpriteGeometry>,
 ) -> Result<Option<Rect>, SpriteGeometryError> {
-    let mut near = [f64::INFINITY; 2];
-    let mut far = [f64::NEG_INFINITY; 2];
-    let mut any = false;
+    let mut bounds = ContentBounds::default();
     for sprite in sprites {
-        let [x, y] = sprite.patch.local.origin;
-        let [width, height] = sprite.patch.local.size;
-        for corner in [
-            [x, y],
-            [x + width, y],
-            [x, y + height],
-            [x + width, y + height],
-        ] {
-            let point = sprite.matrix.project(corner);
-            if !point.into_iter().all(f64::is_finite) {
-                return Err(SpriteGeometryError::InvalidGeometry);
-            }
-            any = true;
-            for axis in 0..2 {
-                // Bounds are the componentwise minimum and maximum of transformed corners.
-                near[axis] = near[axis].min(point[axis]);
-                far[axis] = far[axis].max(point[axis]);
-            }
-        }
+        bounds
+            .include_transformed(sprite.patch.local, sprite.matrix)
+            .map_err(|_| SpriteGeometryError::InvalidGeometry)?;
     }
-    if !any {
-        return Ok(None);
-    }
-    let size = std::array::from_fn(|axis| far[axis] - near[axis]);
-    if !size.into_iter().all(f64::is_finite) {
-        return Err(SpriteGeometryError::InvalidGeometry);
-    }
-    Ok(Some(Rect { origin: near, size }))
+    bounds
+        .rect()
+        .map_err(|_| SpriteGeometryError::InvalidGeometry)
 }

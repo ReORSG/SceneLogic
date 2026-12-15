@@ -8,6 +8,17 @@ pub struct Rect {
 }
 
 impl Rect {
+    pub fn corners(self) -> [[f64; 2]; 4] {
+        let [x, y] = self.origin;
+        let [width, height] = self.size;
+        [
+            [x, y],
+            [x + width, y],
+            [x, y + height],
+            [x + width, y + height],
+        ]
+    }
+
     pub fn contains(self, point: [f64; 2]) -> bool {
         self.origin
             .iter()
@@ -27,6 +38,49 @@ impl Rect {
         size.iter()
             .all(|&extent| extent > 0.0)
             .then_some(Self { origin, size })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InvalidBounds;
+
+/// Bounds of unclipped world-space content, from resolved draw geometry.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ContentBounds(Option<([f64; 2], [f64; 2])>);
+
+impl ContentBounds {
+    pub fn include(&mut self, point: [f64; 2]) -> Result<(), InvalidBounds> {
+        if !point.into_iter().all(f64::is_finite) {
+            return Err(InvalidBounds);
+        }
+        let (near, far) = self.0.get_or_insert((point, point));
+        // The combined rectangle spans the minimum and maximum corner on each axis.
+        for (axis, coordinate) in point.into_iter().enumerate() {
+            near[axis] = near[axis].min(coordinate);
+            far[axis] = far[axis].max(coordinate);
+        }
+        Ok(())
+    }
+
+    pub fn include_transformed(&mut self, rect: Rect, matrix: Affine) -> Result<(), InvalidBounds> {
+        let mut next = *self;
+        for corner in rect.corners() {
+            next.include(matrix.project(corner))?;
+        }
+        *self = next;
+        Ok(())
+    }
+
+    pub fn rect(self) -> Result<Option<Rect>, InvalidBounds> {
+        let Some((origin, far)) = self.0 else {
+            return Ok(None);
+        };
+        // Extent = far edge - near edge, including zero-sized content.
+        let size = std::array::from_fn(|axis| far[axis] - origin[axis]);
+        if !size.into_iter().all(f64::is_finite) {
+            return Err(InvalidBounds);
+        }
+        Ok(Some(Rect { origin, size }))
     }
 }
 
