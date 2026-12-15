@@ -27,6 +27,13 @@ fn raw_export_indexes_only_actions_of_the_identified_format() {
     let document = ExportDocument::parse(widget, 4096).unwrap();
     assert_eq!(document.kind(), Kind::Widget);
     assert_eq!(document.widget_actions().unwrap()["open"]["loop"], true);
+    let value = scene_logic::json::parse_value(std::str::from_utf8(widget).unwrap()).unwrap();
+    let existing = ExportDocument::from_value(value).unwrap();
+    assert_eq!(existing.kind(), document.kind());
+    assert_eq!(
+        existing.widget_actions().unwrap(),
+        document.widget_actions().unwrap()
+    );
     assert!(matches!(
         ExportDocument::parse(widget, 16),
         Err(ExportDocumentError::Size)

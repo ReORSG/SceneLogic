@@ -29,6 +29,12 @@ impl ExportDocument {
         let root =
             crate::json::parse_value_with_limit(text.trim_start_matches('\u{feff}'), max_bytes)
                 .map_err(ExportDocumentError::Json)?;
+        Self::from_value(root)
+    }
+
+    /// Classifies an existing JSON value. Byte limits and duplicate keys must
+    /// already have been checked by the caller at the JSON input boundary.
+    pub fn from_value(root: Value) -> Result<Self, ExportDocumentError<'static>> {
         let kind = classify(
             root["armature_data"].is_array(),
             root["widgetTree"].is_object() || root["widgetTree"].is_array(),
