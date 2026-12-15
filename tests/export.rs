@@ -38,6 +38,31 @@ fn raw_export_indexes_only_actions_of_the_identified_format() {
 }
 
 #[test]
+fn armature_skeleton_preserves_source_order_metadata_and_resolves_parents() {
+    let fixture = br#"{"armature_data":[{"name":"hero","bone_data":[
+        {"name":"hand","parent":"body","x":3,"dI":-1,"z":2},
+        {"name":"body","x":10,"cX":2}
+    ]}]}"#;
+    let document = ExportDocument::parse(fixture, 4096).unwrap();
+    let skeleton = document.skeleton("hero").unwrap();
+    assert_eq!(skeleton.bones[0].name, "body");
+    assert_eq!(skeleton.bones[1].source_index, 0);
+    assert_eq!(skeleton.bones[1].parent, Some(0));
+    let pose = skeleton.rest_pose().unwrap();
+    assert_eq!(pose[1].matrix.project([0.0, 0.0]), [16.0, 0.0]);
+    assert_eq!(pose[1].display, None);
+
+    let cyclic = br#"{"armature_data":[{"name":"hero","bone_data":[
+        {"name":"hand","parent":"body"},{"name":"body","parent":"hand"}
+    ]}]}"#;
+    let document = ExportDocument::parse(cyclic, 4096).unwrap();
+    assert!(matches!(
+        document.skeleton("hero"),
+        Err(scene_logic::export::ArmatureError::ParentCycle("hand"))
+    ));
+}
+
+#[test]
 fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
     let export = path("./assets/models/a/export/Hero.ExportJson");
     let a = path("./assets/models/a/textures/Hero0.PLIST");
