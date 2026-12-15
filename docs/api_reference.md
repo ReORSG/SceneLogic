@@ -19,6 +19,11 @@ animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and
 particle drawing are separate from these checks.
 
+Use `FrameGeometry::from_plist_record` when the caller already knows the
+sprite name, such as in a batch that preserves the editor's frame labels.
+It validates the same packed rectangle, trim and source size as atlas-wide
+enumeration. Call `bind` once the backing texture dimensions are known.
+
 `ButtonVisual::select` takes the pressed state and the validated optional
 press scale. Select the pressed image for `PressedImage` and the idle image
 for `Idle` or `ScaledIdle`. Use `draw_transform` for vertices and keep the

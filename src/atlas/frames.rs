@@ -27,6 +27,11 @@ pub struct FrameGeometry {
 }
 
 impl FrameGeometry {
+    /// Parse one already identified plist frame without enumerating its atlas.
+    pub fn from_plist_record(record: &Value) -> Option<Self> {
+        read_frame(record)
+    }
+
     pub fn packed_origin(self) -> [u32; 2] {
         self.packed_origin
     }
@@ -115,8 +120,8 @@ pub fn frame_geometry(frames: &Value) -> Result<BTreeMap<String, FrameGeometry>,
             if name.is_empty() {
                 return Err(FrameError::InvalidFrame(path));
             }
-            let frame =
-                read_frame(value).ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))?;
+            let frame = FrameGeometry::from_plist_record(value)
+                .ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))?;
             if result.insert(name.to_owned(), frame).is_some() {
                 return Err(FrameError::DuplicateFrame(name.to_owned()));
             }
