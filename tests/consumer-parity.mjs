@@ -109,6 +109,44 @@ test("Client and Tools use the same centered background crop", async () => {
   assert.equal(JSON.parse(client.scene_geometry("backgroundGeometry", '[{"width":0,"height":576}]')).ok, false);
 });
 
+test("Client and Tools project and hit the same transformed image", async () => {
+  const preview = await loadPreview();
+  const scene = (method, args) => client.scene_geometry(method, JSON.stringify(args));
+  const render = (method, args) => client.render_geometry(method, JSON.stringify(args));
+  const value = output => {
+    const result = JSON.parse(output);
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  const surface = {width: 1280, height: 720};
+  const viewport = value(scene("viewport", [surface.width, surface.height, {}]));
+  const geometry = value(scene("imageGeometry", [{width: 100, height: 80}, {}]));
+  const origin = {left: 0, top: 0};
+  const bounds = [-50, -40, 50, 40];
+  const corners = [[-50, 40], [-50, -40], [50, 40], [50, 40], [-50, -40], [50, -40]];
+  const project = ([x, y]) => [preview.sprite_project(x, y, 0), preview.sprite_project(x, y, 1)];
+
+  for (const flip of [0, 1, 2, 3]) {
+    const placement = {px: 19, py: -24, sx: 1.75, sy: 0.625, rotate: 0.4,
+      flip_x: Boolean(flip & 1), flip_y: Boolean(flip & 2)};
+    preview.sprite_geometry(placement.px, placement.py, placement.sx, placement.sy, placement.rotate, flip, 1);
+    const node = {matrix: value(scene("transform", [placement])), geometry};
+    const [{vertices}] = value(render("draw", [node, viewport, surface, surface])).patches;
+    for (const [index, corner] of corners.entries()) {
+      const [x, y] = project(corner);
+      const [clipX, clipY] = vertices.slice(4 * index, 4 * index + 2);
+      // Client clip coordinates map back to Tools canvas pixels.
+      assert.ok(Math.abs((clipX + 1) * surface.width / 2 - x) < 1e-9);
+      assert.ok(Math.abs((1 - clipY) * surface.height / 2 - y) < 1e-9);
+    }
+    for (const [point, expected] of [[[49, -39], true], [[51, 0], false], [[0, 41], false]]) {
+      const screen = project(point);
+      assert.equal(Boolean(preview.sprite_hit(...screen, ...bounds)), expected);
+      assert.equal(value(render("hit", [node, viewport, origin, ...screen])), expected);
+    }
+  }
+});
+
 test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
   const preview = await loadPreview();
   const input = new client.SceneInputCore();

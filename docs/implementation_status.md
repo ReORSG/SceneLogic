@@ -5,6 +5,8 @@ restoration and dependency lookup through the Client WASM and Tools native
 entry points (S16 and S17). It also verifies single-hit pointer ownership and
 activation (S13) and the pause and resume contract for animation clocks (S18)
 through the Client and Tools WASM entry points.
+The same suite compares full-image projection and hits under rotation, flips
+and non-uniform scale at the logical Scene viewport size (S05/S06/S09).
 
 | Scope | Current status |
 |---|---|
