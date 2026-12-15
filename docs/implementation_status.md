@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `b2b564c` uses SceneLogic material revision comparison before accepting
+a finished sprite sheet (S25). Timestamp-only file changes preserve a sheet
+when its contents and watched directories match. Changed bytes or directory
+watches still invalidate it. Three isolated Python cases exercised the native
+bridge and the targeted Node revision contract passed. The Pillow/pytest
+integration test was updated but could not run in this environment.
+
 Tools `20fe121` keeps valid Scene audio rename and deletion in the Rust edit
 transaction (S20/S22). Its bridge covers nested background button sound
 references while the installed pin predates the corresponding shared fix.
