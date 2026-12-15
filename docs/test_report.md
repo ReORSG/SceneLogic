@@ -53,5 +53,9 @@ nested-name collisions, and missing sources. The editor's Node tests checked
 that the returned reference positions update root and embedded events, order,
 loading and scroll membership while preserving the source document.
 
+The Tools deletion bridge was checked for nested removal, duplicate draft
+names and invalid owners. The editor test also verifies surviving references,
+reindexed child layers and that planning leaves the source document untouched.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
