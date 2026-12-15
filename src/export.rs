@@ -2,12 +2,14 @@ use crate::asset::{AssetPath, PathUse};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod armature;
+mod dependencies;
 mod document;
 mod widget;
 pub use armature::{
     ArmatureDisplay, ArmatureDraw, ArmatureError, ArmatureMovement, ArmatureRenderPose, RestBone,
     Skeleton,
 };
+pub use dependencies::{ExportDependencies, ExportDependency, ExportDependencyError};
 pub use document::{ExportDocument, ExportDocumentError};
 pub use widget::{WidgetAction, WidgetBinding, WidgetModel, WidgetSourceError};
 
@@ -61,7 +63,7 @@ pub fn classify(armature_data: bool, widget_tree: bool) -> Result<Kind, ExportEr
 
 pub struct Catalog<'a> {
     canonical: BTreeMap<String, AssetPath<'a>>,
-    folders: BTreeSet<String>,
+    tiers: [BTreeSet<String>; 3],
 }
 
 impl<'a> Catalog<'a> {
@@ -75,29 +77,39 @@ impl<'a> Catalog<'a> {
             .rsplit_once('/')
             .map_or("", |(folder, _)| folder);
         let directory = folder_prefix(directory);
-        let mut parents = vec![directory.clone()];
-        if let Some((parent, leaf)) = directory.trim_end_matches('/').rsplit_once('/')
-            && parent.contains('/')
-            && RESOURCE_FOLDERS
-                .iter()
-                .any(|name| name.eq_ignore_ascii_case(leaf))
-        {
-            parents.push(folder_prefix(parent));
+        let parent = directory
+            .trim_end_matches('/')
+            .rsplit_once('/')
+            .filter(|(parent, leaf)| {
+                parent.contains('/')
+                    && RESOURCE_FOLDERS
+                        .iter()
+                        .any(|name| name.eq_ignore_ascii_case(leaf))
+            })
+            .map(|(parent, _)| folder_prefix(parent));
+        let mut direct = BTreeSet::new();
+        let mut peers = BTreeSet::new();
+        if let Some(parent) = &parent {
+            peers.insert(parent.clone());
         }
-        let mut folders: BTreeSet<_> = parents.iter().cloned().collect();
         for path in paths {
             if canonical.insert(path.key().into_owned(), path).is_some() {
                 return Err(ExportError::AmbiguousDependency);
             }
-            for parent in &parents {
-                if let Some(rest) = path.relative().strip_prefix(parent)
-                    && let Some((child, _)) = rest.split_once('/')
-                {
-                    folders.insert(format!("{parent}{child}/"));
-                }
+            if let Some(folder) = child_folder(path, &directory) {
+                direct.insert(folder);
+            }
+            if let Some(parent) = &parent
+                && let Some(folder) = child_folder(path, parent)
+                && folder != directory
+            {
+                peers.insert(folder);
             }
         }
-        Ok(Self { canonical, folders })
+        Ok(Self {
+            canonical,
+            tiers: [BTreeSet::from([directory]), direct, peers],
+        })
     }
 
     pub fn resolve(&self, reference: &str) -> Result<Option<AssetPath<'a>>, ExportError> {
@@ -110,25 +122,32 @@ impl<'a> Catalog<'a> {
             .ok_or(ExportError::InvalidReference)?;
         // Exact relative references have priority over a basename search.
         for fragment in [reference.as_str(), basename] {
-            let mut found = None;
-            for folder in &self.folders {
-                let candidate = format!("./assets/{folder}{fragment}");
-                let Ok(candidate) = AssetPath::new(&candidate, PathUse::Authoring) else {
-                    continue;
-                };
-                if let Some(&resolved) = self.canonical.get(candidate.key().as_ref()) {
-                    if found.is_some_and(|current| current != resolved) {
-                        return Err(ExportError::AmbiguousDependency);
+            for tier in &self.tiers {
+                let mut found = None;
+                for folder in tier {
+                    let candidate = format!("./assets/{folder}{fragment}");
+                    let Ok(candidate) = AssetPath::new(&candidate, PathUse::Authoring) else {
+                        continue;
+                    };
+                    if let Some(&resolved) = self.canonical.get(candidate.key().as_ref()) {
+                        if found.is_some_and(|current| current != resolved) {
+                            return Err(ExportError::AmbiguousDependency);
+                        }
+                        found = Some(resolved);
                     }
-                    found = Some(resolved);
                 }
-            }
-            if found.is_some() {
-                return Ok(found);
+                if found.is_some() {
+                    return Ok(found);
+                }
             }
         }
         Ok(None)
     }
+}
+
+fn child_folder(path: AssetPath<'_>, parent: &str) -> Option<String> {
+    let (child, _) = path.relative().strip_prefix(parent)?.split_once('/')?;
+    Some(format!("{parent}{child}/"))
 }
 
 fn folder_prefix(folder: &str) -> String {

@@ -153,6 +153,33 @@ fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
 }
 
 #[test]
+fn export_wire_dependencies_keep_missing_explicit_paths_and_scope_defaults() {
+    let export = path("./assets/models/hero/export/hero.ExportJson");
+    let nearby = path("./assets/models/hero/export/hero0.plist");
+    let sibling = path("./assets/models/hero/textures/hero0.plist");
+    let picture = path("./assets/models/hero/textures/hero0.png");
+    let catalog = Catalog::new(export, [nearby, sibling, picture]).unwrap();
+    let document = ExportDocument::parse(br#"{"armature_data":[]}"#, 4096).unwrap();
+    let inferred = document.dependencies(export, &catalog).unwrap();
+    assert_eq!(inferred.atlases[0].path, Some(nearby));
+    assert_eq!(inferred.images[0].path, Some(picture));
+    assert!(inferred.atlases[0].inferred && inferred.images[0].inferred);
+
+    let document = ExportDocument::parse(
+        br#"{
+        "armature_data":[],"config_file_path":"missing.plist","config_png_path":[]
+    }"#,
+        4096,
+    )
+    .unwrap();
+    let explicit = document.dependencies(export, &catalog).unwrap();
+    assert_eq!(explicit.atlases[0].reference, "missing.plist");
+    assert_eq!(explicit.atlases[0].path, None);
+    assert!(!explicit.atlases[0].inferred);
+    assert!(explicit.images.is_empty());
+}
+
+#[test]
 fn motion_lookup_uses_structure_and_accepts_an_explicit_armature() {
     assert_eq!(classify(true, false), Ok(Kind::Armature));
     assert_eq!(classify(true, true), Err(ExportError::AmbiguousKind));

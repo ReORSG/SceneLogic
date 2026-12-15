@@ -25,7 +25,7 @@
 | S23 | The v1 Scene JSON upgrade preserves implicit category and insertion order. Legacy generated-PNG migration can select exact candidates and rewrite supported image references, including embedded assets and button parts. It rejects unresolved generated references. Image decoding, byte hashing and Tools integration remain pending. |
 | S24 | Root Action bindings and external identifiers resolve through a typed control index, with scope, ambiguity and transition checks. Prepared Scenes now expose the control index. Quest file parsing and consumer wiring remain pending. |
 | S25 | Client-compatible fingerprint framing, derived resource key framing, and material revision comparison are implemented. Canonical Scene inputs, hashing adapters and consumer integration remain pending. |
-| S17 | Raw ExportJson decoding identifies Armature and Widget formats and builds their motion or action indexes. Scoped dependency lookup, default atlas naming and sprite indexing are implemented. Full model normalization and adapter comparison remain pending. |
+| S17 | Raw ExportJson decoding identifies Armature and Widget formats and builds their motion or action indexes. Authored plist and image references feed ordered, scoped lookup with omitted defaults and unresolved explicit references kept distinct. Sprite indexing is implemented. Atlas-to-display binding and adapter comparison remain pending. |
 
 The Client and Tools submodules, consumer parity tests, and consumer setup documentation are pending. This repository has an [architecture overview](architecture.md), [Scene contract](scene_contract.md), [API reference](api_reference.md), [migration record](migration.md) and [test report](test_report.md).
 
