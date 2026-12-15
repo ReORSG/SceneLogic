@@ -4,6 +4,8 @@ SceneLogic now resolves the image source for a particle plist (S15/S18).
 It prefers declared embedded bytes, then a supplied relative image, then
 the authored textureFileName. Paths are checked before host I/O.
 The consumer pins still use the existing embedded-only shared extractor.
+Client keeps verified particle plists out of the atlas loader even when
+the ExportJson also lists them in config_file_path.
 
 Tools preview resolves an explicitly entered test condition through the
 same route resolver as Client (S14). It loads a matching destination
