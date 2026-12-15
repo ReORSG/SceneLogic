@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {readFile} from "node:fs/promises";
+import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {createRequire} from "node:module";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 
@@ -244,7 +246,7 @@ test("Client and Tools agree on atlas restoration and packed bounds", () => {
   }
 });
 
-test("Client and Tools agree on embedded atlas bytes and external texture priority", () => {
+test("Client and Tools agree on embedded atlas bytes and external texture priority", async t => {
   const leaf = (tag, text) => ({tag, text, children: []});
   const dict = fields => ({tag: "dict", children: Object.entries(fields).flatMap(
     ([key, value]) => [leaf("key", key), value],
@@ -314,6 +316,26 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     ["ui/real.png"], ["ui/fallback.png"],
     ["ui/hero.png", "ui/hero.webp", "ui/hero.jpg", "ui/hero.jpeg"], ["ui/page.png"],
   ]);
+  const root = await mkdtemp(join(tmpdir(), "scene-logic-atlas-"));
+  t.after(() => rm(root, {recursive: true}));
+  await mkdir(join(root, "ui"));
+  for (const file of ["page.png", "hero.png", "hero.jpg", "fallback.png"]) {
+    // The lookup tests file availability. The decoder does not run here.
+    await writeFile(join(root, "ui", file), "");
+  }
+  const resolve = () => {
+    const result = runTools("resolve-atlas-texture", {
+      root, filename: "ui/hero.plist", metadata, pages: ["page.png"],
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  assert.equal(resolve().path.replaceAll("\\", "/"), tiers[1][0]);
+  await rm(join(root, "ui", "fallback.png"));
+  assert.deepEqual(resolve(), {ambiguous: true});
+  await rm(join(root, "ui", "hero.png"));
+  await rm(join(root, "ui", "hero.jpg"));
+  assert.equal(resolve().path.replaceAll("\\", "/"), tiers[3][0]);
   const [unsafe] = client.read_xml_plist_atlas(JSON.stringify(external),
     JSON.stringify({...source, image: "../outside.png"}));
   assert.match(JSON.parse(unsafe).error, /Unsafe external atlas reference/);
