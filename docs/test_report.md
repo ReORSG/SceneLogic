@@ -30,5 +30,11 @@ The smoke test also covered invalid input and a repeated call on the v2
 result. The installed Python 3.9 does not include pytest, so the Tools pytest
 suite and browser tests remain unverified in this environment.
 
+The Tools Python bridge was also exercised with all four repeat-button cap
+modes and an invalid width. A test ZIP included the release bridge, and Python
+successfully used the extracted executable to plan a repeat button. These
+checks verify the patch plan and bundle entry point. The Pillow pixel suite
+still needs to run.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
