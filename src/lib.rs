@@ -5,6 +5,7 @@ pub mod atlas;
 pub mod audio;
 pub mod button;
 pub mod drawing;
+pub mod edit;
 pub mod geometry;
 pub mod input;
 pub mod isometric;

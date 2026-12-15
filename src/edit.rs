@@ -1,0 +1,197 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Image,
+    Button,
+    Toggle,
+    Window,
+    Animation,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct AssetRef(String);
+
+impl AssetRef {
+    pub fn new(kind: Kind, name: &str) -> Option<Self> {
+        if name.trim().is_empty() || name.chars().any(char::is_control) {
+            return None;
+        }
+        let prefix = match kind {
+            Kind::Image => "ui.image",
+            Kind::Button => "ui.button",
+            Kind::Toggle => "ui.toggle button",
+            Kind::Window => "ui.window",
+            Kind::Animation => "animation",
+        };
+        Some(Self(format!("{prefix}.{name}")))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TargetEvent {
+    Hide(AssetRef),
+    ShowExisting(AssetRef),
+}
+
+impl TargetEvent {
+    fn target(&mut self) -> &mut AssetRef {
+        match self {
+            Self::Hide(reference) | Self::ShowExisting(reference) => reference,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Asset<T> {
+    pub payload: T,
+    pub owner: Option<AssetRef>,
+    pub targets: Vec<TargetEvent>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Document<T> {
+    pub assets: BTreeMap<AssetRef, Asset<T>>,
+    /// Combined back-to-front order, including children. A child's layer is its index.
+    pub layers: Vec<AssetRef>,
+    pub critical: Vec<AssetRef>,
+    pub prefetch: Vec<AssetRef>,
+    pub scroll_members: BTreeMap<String, Vec<AssetRef>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EditError {
+    UnknownAsset(AssetRef),
+    NameCollision(AssetRef),
+    InvalidRoots,
+    InvalidLayers,
+}
+
+impl<T: Clone> Document<T> {
+    pub fn rename(&self, source: &AssetRef, destination: AssetRef) -> Result<Self, EditError> {
+        if !self.assets.contains_key(source) {
+            return Err(EditError::UnknownAsset(source.clone()));
+        }
+        if *source == destination {
+            return Ok(self.clone());
+        }
+        if self.assets.contains_key(&destination) {
+            return Err(EditError::NameCollision(destination));
+        }
+        let mut document = self.clone();
+        let asset = document
+            .assets
+            .remove(source)
+            .ok_or_else(|| EditError::UnknownAsset(source.clone()))?;
+        document.assets.insert(destination.clone(), asset);
+        for asset in document.assets.values_mut() {
+            if asset.owner.as_ref() == Some(source) {
+                asset.owner = Some(destination.clone());
+            }
+            for event in &mut asset.targets {
+                let target = event.target();
+                if target == source {
+                    *target = destination.clone();
+                }
+            }
+        }
+        for references in document.scroll_members.values_mut().chain([
+            &mut document.layers,
+            &mut document.critical,
+            &mut document.prefetch,
+        ]) {
+            for reference in references {
+                if reference == source {
+                    *reference = destination.clone();
+                }
+            }
+        }
+        Ok(document)
+    }
+
+    pub fn delete(&self, roots: &BTreeSet<AssetRef>) -> Result<Deletion<T>, EditError> {
+        let mut removed = BTreeSet::new();
+        for root in roots {
+            if !self.assets.contains_key(root) {
+                return Err(EditError::UnknownAsset(root.clone()));
+            }
+            removed.insert(root.clone());
+        }
+        loop {
+            let previous = removed.len();
+            let children: Vec<_> = self
+                .assets
+                .iter()
+                .filter(|(_, asset)| {
+                    asset
+                        .owner
+                        .as_ref()
+                        .is_some_and(|owner| removed.contains(owner))
+                })
+                .map(|(reference, _)| reference.clone())
+                .collect();
+            removed.extend(children);
+            if previous == removed.len() {
+                break;
+            }
+        }
+        let mut document = self.clone();
+        document
+            .assets
+            .retain(|reference, _| !removed.contains(reference));
+        for asset in document.assets.values_mut() {
+            asset
+                .targets
+                .retain_mut(|event| !removed.contains(event.target()));
+        }
+        for references in document.scroll_members.values_mut().chain([
+            &mut document.layers,
+            &mut document.critical,
+            &mut document.prefetch,
+        ]) {
+            references.retain(|reference| !removed.contains(reference));
+        }
+        Ok(Deletion { document, removed })
+    }
+
+    pub fn layers(&self) -> Result<LayerOrder<'_>, EditError> {
+        let unique: BTreeSet<_> = self.layers.iter().collect();
+        if unique.len() != self.layers.len() || !unique.iter().copied().eq(self.assets.keys()) {
+            return Err(EditError::InvalidLayers);
+        }
+        let mut roots = Vec::new();
+        let mut embedded = BTreeMap::new();
+        for (layer, reference) in self.layers.iter().enumerate() {
+            if self.assets[reference].owner.is_some() {
+                embedded.insert(reference, layer);
+            } else {
+                roots.push(reference);
+            }
+        }
+        if self
+            .critical
+            .iter()
+            .chain(&self.prefetch)
+            .any(|reference| !roots.contains(&reference))
+        {
+            return Err(EditError::InvalidRoots);
+        }
+        Ok(LayerOrder { roots, embedded })
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Deletion<T> {
+    pub document: Document<T>,
+    pub removed: BTreeSet<AssetRef>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LayerOrder<'a> {
+    pub roots: Vec<&'a AssetRef>,
+    pub embedded: BTreeMap<&'a AssetRef, usize>,
+}
