@@ -219,8 +219,11 @@ The Windows Node run against the current Tools working tree and shared
 comparison suite passed all 67 tests. The full Client Node suite passed 257
 of 261 tests. Four failures remain in fixed Build cache projection, missing
 fixed Build dictionary handling, incomplete GameAssets startup, and offline
-economy initialization. That run included local startup edits. The regression
-baseline for those failures has not been established.
+economy initialization. All four also fail when the two test files run in
+isolated copies of committed Client web sources at `cda1ccd3` and at the
+parent of `6cafd9b0`, using the same currently built contract WASM for both.
+This rules out the coalesced pointer JavaScript change as the cause. It does
+not establish the first failing Rust revision.
 
 Native Tools WebView and decoded atlas pixels were not verified. The Python
 environment lacks pywebview, Playwright, Pillow and pytest.
