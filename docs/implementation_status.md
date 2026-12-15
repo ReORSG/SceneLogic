@@ -29,6 +29,8 @@ Tools editor field validation now uses the shared `FontRef` and `Label`
 through WASM. Tools document validation calls the same field validator via
 the native bridge and retains its document limits and filesystem checks.
 The Client Scene validator agrees on the tested field values (S19).
+The Tools native bridge supplies validated line spacing and RGBA to the
+Pillow adapter for measurement and drawing (S19).
 The shared `TextPlacement::new` accepts measured raster dimensions and an
 attachment offset directly. Tools already uses shared rectangular hit
 containment. Adopting the placement constructor requires a newer pin (S19).
