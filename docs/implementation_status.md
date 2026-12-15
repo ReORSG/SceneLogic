@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+The shared Armature pose carries particle emission time and the unskinned
+bone matrix for particle displays (S18). The ExportJson test switches from a
+visible sprite to a particle display, hides it and shows it again. Emission
+continues across the visible switch and restarts after hiding. Nineteen
+animation and ExportJson tests, the WASM check and all-target Clippy passed.
+Both consumers still need to call the typed pose path for particle drawing.
+
 Gravity particles can now enter the shared Scene frame as animation parts
 (S18). The native raster request and the Scene frame use the same byte tint
 composition. The frame test samples a Gravity emitter and verifies its

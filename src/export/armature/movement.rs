@@ -2,12 +2,16 @@ use super::{
     ArmatureDisplay, ArmatureError, ExportDocument, Skeleton, list, named, number, transform,
 };
 use crate::animation::{
-    ARMATURE_FPS, Bone, BonePose, DrawProperties, Keyframe, Timeline, logical_frame, pose_at,
+    ARMATURE_FPS, Bone, BonePose, DrawProperties, Keyframe, Timeline,
+    particle::{GravityEmitter, Particle, ParticleError},
+    pose_at, sample_frame,
 };
 use crate::geometry::Affine;
 use crate::uv::TextureSize;
 use serde_json::Value;
 use std::collections::BTreeMap;
+
+const PARTICLE_DISPLAY: u32 = 2;
 
 pub struct ArmatureMovement<'a> {
     pub name: &'a str,
@@ -27,6 +31,7 @@ pub struct ArmatureDraw<'a> {
     pub z: f64,
     pub tint: [f64; 4],
     pub blend: [u16; 2],
+    particle_interval: Option<[f64; 2]>,
 }
 
 impl ArmatureDraw<'_> {
@@ -39,6 +44,18 @@ impl ArmatureDraw<'_> {
         binding.validate_extent(image)?;
         crate::animation::SpriteGeometry::new(self.matrix, image, binding.pivot, 1.0, texture)
             .map_err(crate::export::DisplayError::Geometry)
+    }
+
+    /// Evaluates a resolved emitter in animation space at the pose's frame.
+    pub fn particles(
+        self,
+        emitter: &GravityEmitter,
+        texture: [u32; 2],
+    ) -> Result<Vec<Particle>, ParticleError> {
+        match self.particle_interval {
+            Some([frame, start]) => emitter.sample(frame, start, texture, self.matrix),
+            None => Ok(Vec::new()),
+        }
     }
 }
 
@@ -78,19 +95,27 @@ impl ExportDocument {
 
 impl<'a> ArmatureMovement<'a> {
     pub fn pose(&self, elapsed: f64) -> Result<Vec<BonePose>, ArmatureError<'_>> {
-        let frame = logical_frame(elapsed, ARMATURE_FPS, self.duration, self.looping)
+        let sample = sample_frame(elapsed, ARMATURE_FPS, self.duration, self.looping)
             .map_err(ArmatureError::Pose)?;
+        self.pose_at_frame(sample.frame)
+    }
+
+    fn timeline(&self, bone: &str) -> Result<Timeline<'_>, ArmatureError<'_>> {
+        let frames = self.timelines.get(bone).map_or(&[][..], Vec::as_slice);
+        Timeline::new(frames).map_err(ArmatureError::Pose)
+    }
+
+    fn pose_at_frame(&self, frame: f64) -> Result<Vec<BonePose>, ArmatureError<'_>> {
         let bones = self
             .skeleton
             .bones
             .iter()
             .map(|bone| {
-                let frames = self.timelines.get(bone.name).map_or(&[][..], Vec::as_slice);
                 Ok(Bone {
                     parent: bone.parent,
                     rest: bone.rest,
                     display: bone.display,
-                    timeline: Timeline::new(frames).map_err(ArmatureError::Pose)?,
+                    timeline: self.timeline(bone.name)?,
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -98,34 +123,43 @@ impl<'a> ArmatureMovement<'a> {
     }
 
     pub fn render_pose(&self, elapsed: f64) -> Result<ArmatureRenderPose<'a>, ArmatureError<'_>> {
-        let pose = self.pose(elapsed)?;
+        let sample = sample_frame(elapsed, ARMATURE_FPS, self.duration, self.looping)
+            .map_err(ArmatureError::Pose)?;
+        let pose = self.pose_at_frame(sample.frame)?;
         let mut draw = Vec::new();
         for (bone, pose) in self.skeleton.bones.iter().zip(pose) {
             let Some(index) = pose.display else { continue };
             let Some(&display) = bone.displays.get(index as usize) else {
                 continue;
             };
+            let (matrix, particle_interval) = if display.kind == PARTICLE_DISPLAY {
+                let start = self
+                    .timeline(bone.name)?
+                    .visible_since(sample.frame, bone.display);
+                (pose.matrix, start.map(|start| [sample.frame, start]))
+            } else {
+                // Apply the selected sprite skin before the world-space bone transform.
+                (pose.matrix.compose(display.skin.matrix()), None)
+            };
             draw.push(ArmatureDraw {
                 source_bone_index: bone.source_index,
                 display_index: index,
                 display,
-                // Apply the selected skin locally, then the world-space bone transform.
-                matrix: pose.matrix.compose(display.skin.matrix()),
+                matrix,
                 z: bone.z + pose.draw.z,
                 tint: pose.tint,
                 blend: pose.draw.blend,
+                particle_interval,
             });
         }
         draw.sort_by(|a, b| {
             a.z.total_cmp(&b.z)
                 .then(a.source_bone_index.cmp(&b.source_bone_index))
         });
-        // Completion occurs on the first logical 60 Hz frame at or after the duration.
-        let completed = (elapsed * ARMATURE_FPS).floor() >= self.duration;
         Ok(ArmatureRenderPose {
             draw,
-            finished: !self.looping && completed,
-            loop_completed: self.looping && completed,
+            finished: !self.looping && sample.completed_first_cycle,
+            loop_completed: self.looping && sample.completed_first_cycle,
         })
     }
 }

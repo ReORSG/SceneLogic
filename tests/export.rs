@@ -120,6 +120,45 @@ fn armature_draw_uses_selected_skin_and_discrete_blend_in_z_order() {
 }
 
 #[test]
+fn armature_particle_pose_uses_the_bone_transform_and_visible_interval() {
+    use scene_logic::animation::particle::GravityEmitter;
+
+    let fixture = br#"{"armature_data":[{"name":"hero","bone_data":[
+        {"name":"body","x":10,"display_data":[
+            {"name":"body.png"},{"name":"spark.plist","displayType":2,"skin_data":[{"x":99}]}
+        ]}
+    ]}],"animation_data":[{"name":"hero","mov_data":[{"name":"flash","dr":300,
+        "mov_bone_data":[{"name":"body","frame_data":[
+            {"fi":0,"dI":-1},{"fi":30,"dI":0},{"fi":90,"dI":1},
+            {"fi":120,"dI":-1},{"fi":150,"dI":1}
+        ]}]}]}]}"#;
+    let document = ExportDocument::parse(fixture, 4096).unwrap();
+    let movement = document.armature_movement(None, "flash").unwrap();
+    let emitter = GravityEmitter::from_json(&serde_json::json!({
+        "emitterType":0,"maxParticles":2,"particleLifespan":2
+    }))
+    .unwrap();
+    let visible = movement.render_pose(1.5).unwrap();
+    let draw = visible.draw[0];
+    assert_eq!(draw.display.name, Some("spark.plist"));
+    assert_eq!(draw.matrix.project([0.0, 0.0]), [10.0, 0.0]);
+    assert_eq!(draw.particles(&emitter, [16, 16]).unwrap().len(), 1);
+    assert!(movement.render_pose(2.0).unwrap().draw.is_empty());
+    let restarted = movement.render_pose(2.5).unwrap();
+    assert!(
+        restarted.draw[0]
+            .particles(&emitter, [16, 16])
+            .unwrap()
+            .is_empty()
+    );
+    let later = movement.render_pose(3.5).unwrap();
+    assert_eq!(
+        later.draw[0].particles(&emitter, [16, 16]).unwrap().len(),
+        1
+    );
+}
+
+#[test]
 fn widget_export_resolves_track_tags_and_samples_inherited_pose() {
     let fixture = br#"{
         "designWidth":100,"designHeight":80,

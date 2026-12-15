@@ -45,6 +45,9 @@ particle plist. `sample_visible` uses the authored display timeline to
 identify the current emission interval. Sampling returns one transform,
 RGBA tint and blend pair per live particle. The caller supplies the decoded
 texture dimensions and owner transform and draws the resulting commands.
+`ArmatureDraw::particles` uses the interval attached to a sampled particle
+display, so hosts can pass the resolved emitter and texture size directly.
+The particle uses the bone transform before sprite skin is applied.
 `raster_samples_json` batches up to twelve frames for one texture and bone
 display track. It derives emission time from the authored display keys and
 composes each particle tint with the sampled owner tint. Radius emitters
