@@ -915,6 +915,27 @@ test("Client animation geometry applies the shared pivot and visible UV extent",
   })));
 });
 
+test("Client Widget imports use shared node bindings without changing authored node indices", () => {
+  const root = {
+    designWidth: 300, designHeight: 100,
+    widgetTree: {classname: "Panel", children: [
+      {classname: "ImageView", options: {name: "first", texture: "first.png", ZOrder: 2}},
+      {classname: "LoadingBar", options: {name: "second", texture: "second.png", ZOrder: 1, percent: 25}},
+    ]},
+    animation: {actionlist: [{name: "fill", actionnodelist: [
+      {name: "second", actionframelist: [{frameid: 2, positionx: 5}]},
+    ]}]},
+  };
+  const result = JSON.parse(client.animation("parseWidgets", JSON.stringify([root])));
+  assert.equal(result.ok, true, result.error);
+  const {nodes, actions, width, height} = result.value;
+  assert.deepEqual([width, height], [300, 100]);
+  assert.deepEqual(nodes[0].children, [2, 1]);
+  assert.deepEqual(nodes.slice(1).map(({image}) => image), ["first.png", "second.png"]);
+  assert.equal(nodes[2].percent, 25);
+  assert.equal(actions[0][1].tracks[0][0], 2);
+});
+
 test("Client and Tools agree on SE gain and reservation capacity", async () => {
   const preview = await loadPreview();
   const mixer = new client.AudioMixerCore();
