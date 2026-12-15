@@ -131,7 +131,10 @@ The repeat-button test (S07) compares cap selection, horizontal mirroring,
 crop bounds and center span in all four edge modes. The slice test (S08)
 compares output extent, source crop and repetition in nine-slice, horizontal
 and vertical modes under non-uniform scale with repeat and stretch fills.
-These tests compare geometry from native Tools and Client WASM.
+The slice test compares the native Tools bridge, the Tools WebView WASM bridge,
+and Client WASM. It checks the Tools draft extent, source bounds, destination
+rectangles, repeat tile sizes, and rejection when a source or output is too
+small. It does not compare pixels painted by the browser.
 The isometric test (S21) compares native and WASM projection, inverse
 projection and snap behavior in Tools. It verifies that Client placement uses
 the authored pixel position even when the isometric metadata differs.

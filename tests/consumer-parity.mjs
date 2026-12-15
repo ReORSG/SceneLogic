@@ -844,7 +844,8 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
   }
 });
 
-test("Client and Tools agree on scaled slice patches and repeat axes", () => {
+test("Client and both Tools adapters agree on scaled slice patches and repeat axes", async () => {
+  const preview = await loadPreview();
   const source = [100, 80];
   const size = [200, 160];
   const scale = [1.25, 0.75];
@@ -867,14 +868,34 @@ test("Client and Tools agree on scaled slice patches and repeat axes", () => {
       const [extent, plan] = JSON.parse(native.stdout);
       assert.deepEqual(extent, [width, height]);
       assert.equal(plan.length, patches.length);
+      const modeIndex = ["nine", "horizontal", "vertical"].indexOf(mode);
+      const limits = [8192, 16_777_216];
+      const prepare = (texture, outputLimits = limits) => preview.window_patches(
+        ...size, ...scale, ...edges, modeIndex, Number(fill === "repeat"), ...texture, ...outputLimits,
+      );
+      const previewExtent = () => [preview.window_output_extent(0), preview.window_output_extent(1)];
+      assert.equal(prepare([0, 0]), 1);
+      assert.deepEqual(previewExtent(), extent);
+      assert.equal(preview.window_patch_count(), 0);
+      assert.equal(prepare(source), plan.length);
+      assert.deepEqual(previewExtent(), extent);
+      assert.equal(preview.window_patch_count(), plan.length);
       for (const [index, [[x, y], [w, h], bounds, repeatX, repeatY]] of plan.entries()) {
         const patch = patches[index];
+        const [left, top, right, bottom] = bounds;
+        const sw = right - left, sh = bottom - top;
         assert.deepEqual([patch.x, patch.y, patch.width, patch.height], [x, y, w, h]);
         assert.deepEqual([patch.u0, patch.v0, patch.u1, patch.v1]
           .map((edge, i) => Math.round(edge * source[i % 2])), bounds);
         assert.equal(patch.repeatX, repeatX ? w / (bounds[2] - bounds[0]) : 1);
         assert.equal(patch.repeatY, repeatY ? h / (bounds[3] - bounds[1]) : 1);
+        const previewPatch = Array.from({length: 10}, (_, field) => preview.window_patch_value(index, field));
+        assert.deepEqual(previewPatch, [left, top, sw, sh, x, y, w, h, repeatX ? sw : w, repeatY ? sh : h]);
       }
+      assert.equal(prepare([1, 1]), 0);
+      assert.equal(preview.window_patch_count(), 0);
+      assert.deepEqual(previewExtent(), [0, 0]);
+      assert.equal(prepare([0, 0], [8192, width * height - 1]), 0);
     }
   }
 });
