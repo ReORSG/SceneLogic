@@ -1293,6 +1293,13 @@ test("Tools resource checks preserve Client critical and prefetch priorities", (
       {path: "ui/toggle.png", required: true, references: ["ui.toggle button.owner"]},
       {path: "ui/warm.png", required: false, references: ["ui.image.warm"]},
     ]);
+    const readiness = visible.required.map(reference => [reference, resources
+      .filter(resource => resource.required && resource.references.includes(reference))
+      .map(resource => `./assets/${resource.path}`)]);
+    assert.deepEqual(call("loadPlan", [scene, null, false, true, readiness.slice(0, 1)]),
+      {ready: false, missing: "ui.toggle button.owner"});
+    assert.deepEqual(call("loadPlan", [scene, null, false, true, readiness]),
+      {ready: true, missing: null});
   } finally {
     view.free();
   }

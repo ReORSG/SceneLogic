@@ -134,6 +134,9 @@ The load-plan comparison (S15) checks Client entry and visible model
 priorities against the Tools native resource diagnostics for a common fixture.
 Tools reports a shared file once at the higher priority, retains both model
 references, and excludes an on-demand child of an OFF toggle.
+The required file paths from the Tools result are also fed into Client's
+readiness report. Client waits for the missing visible binding and reports
+ready once both required bindings have resolved, with prefetch still absent.
 The toggle test (S10/S11) checks initial selection, repeated selection and
 switching between two exclusive members. It compares the reflected state and
 visibility of both a referenced root and an embedded child. An independent
