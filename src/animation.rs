@@ -167,6 +167,17 @@ impl<'a> Timeline<'a> {
         Ok(Self(frames))
     }
 
+    /// Preserves the Tools importer's ordered key times, including preroll
+    /// and repeated timestamps in existing ExportJson files.
+    pub fn from_legacy_export(frames: &'a [Keyframe]) -> Result<Self, AnimationError> {
+        if frames.iter().any(|key| !key.frame.is_finite())
+            || frames.windows(2).any(|pair| pair[0].frame > pair[1].frame)
+        {
+            return Err(AnimationError::InvalidTimeline);
+        }
+        Ok(Self(frames))
+    }
+
     pub fn sample(&self, at: u32) -> Option<Keyframe> {
         self.sample_at(f64::from(at))
     }
@@ -185,6 +196,10 @@ impl<'a> Timeline<'a> {
         let (Some(code), Some(next)) = (result.tween, self.0.get(index + 1)) else {
             return Some(result);
         };
+        if next.frame == result.frame {
+            // Before the first timestamp, hold the first key even when it is repeated.
+            return Some(result);
+        }
         // Progress is measured between authored keyframes. Interpolate skew directly.
         let ratio = easing(
             code,

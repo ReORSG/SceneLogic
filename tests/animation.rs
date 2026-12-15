@@ -74,6 +74,37 @@ fn animation_sprite_bounds_include_pivot_rotation_and_all_visible_parts() {
 }
 
 #[test]
+fn legacy_armature_timeline_samples_preroll_and_repeated_keys() {
+    let key = |frame, x, display| Keyframe {
+        frame,
+        transform: Transform {
+            position: [x, 0.0],
+            ..Transform::default()
+        },
+        color: [255.0; 4],
+        display: Some(display),
+        tween: Some(0.0),
+        draw: Default::default(),
+    };
+    let frames = [
+        key(-2.0, 0.0, 0),
+        key(-2.0, 2.0, 1),
+        key(2.0, 10.0, 2),
+        key(2.0, 20.0, 3),
+    ];
+    assert!(Timeline::new(&frames).is_err());
+    let track = Timeline::from_legacy_export(&frames).unwrap();
+    assert_eq!(track.sample_at(-3.0), Some(frames[0]));
+    assert_eq!(track.sample_at(-2.0), Some(frames[1]));
+    let midway = track.sample(0).unwrap();
+    assert_eq!(midway.transform.position, [6.0, 0.0]);
+    assert_eq!(midway.display, Some(1));
+    assert_eq!(track.sample(2), Some(frames[3]));
+    assert!(Timeline::from_legacy_export(&[frames[2], frames[0]]).is_err());
+    assert!(Timeline::from_legacy_export(&[key(f64::NAN, 0.0, 0)]).is_err());
+}
+
+#[test]
 fn armature_frames_loop_or_hold_and_sample_discrete_display() {
     assert_eq!(frame_at(1.0, ARMATURE_FPS, 24, true), Ok(12));
     assert_eq!(frame_at(1.0, ARMATURE_FPS, 24, false), Ok(23));

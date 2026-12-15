@@ -6,7 +6,10 @@ selected segment. The Tools adapter preserves repeated frame IDs,
 stepped visibility, and the existing hold rule for unsupported easing.
 Tools Scene raster requests also pass Armature rest transforms and keyframes
 to the shared pose evaluator (S18). Tracks with negative key times still use
-the Tools sampler because the pinned shared timeline rejects those keys.
+the Tools sampler at the pinned revision. SceneLogic now exposes
+`Timeline::from_legacy_export` for finite, ordered key times including preroll
+and duplicate timestamps. Client's strict timeline constructor keeps its
+existing nonnegative, unique-key validation.
 The shared timeline also interpolates tint for raster output. The Tools adapter rounds 8-bit channels to even at ties. The shared pose also selects the display index, depth offset and blend factors as stepped values. The rasterizer reports invalid authored blend factors only when drawing the affected sprite.
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
