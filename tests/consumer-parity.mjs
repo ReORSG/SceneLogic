@@ -296,6 +296,17 @@ test("Client and Tools project and hit the same transformed image", async () => 
       assert.equal(value(render("hit", [node, viewport, origin, ...screen])), expected);
     }
   }
+  for (const [zoom, panX, panY] of [[1, 0, 0], [2, 37, -21], [0.5, -19, 42]]) {
+    preview.editor_camera(zoom, panX, panY);
+    const [a, b, c, d, tx, ty] = Array.from({length: 6}, (_, index) => preview.editor_camera_value(index));
+    for (const [x, y] of [[0, 0], [640, 360], [1280, 720], [217, 491]]) {
+      const screen = [a * x + c * y + tx, b * x + d * y + ty];
+      assert.deepEqual(screen, [640 + zoom * (x - 640 + panX), 360 + zoom * (y - 360 + panY)]);
+      preview.editor_pointer(...screen);
+      assert.deepEqual(Array.from({length: 4}, (_, index) => preview.editor_pointer_value(index) + 0),
+        [x, y, x - 640, 360 - y]);
+    }
+  }
 });
 
 test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
