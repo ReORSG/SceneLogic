@@ -59,6 +59,9 @@ documented in the specification differences (S12).
 Tools preview applies normal-button scroll group commands through the shared
 atomic command API. The WASM comparison covers valid and duplicate-target batches
 with the same initial group visibility (S11/S12).
+Tools selects the wheel target in Rust/WASM using shared viewport bounds.
+The overlap test covers its last-visible policy and Client's unique-target
+policy (S12).
 
 | Scope | Current status |
 |---|---|
