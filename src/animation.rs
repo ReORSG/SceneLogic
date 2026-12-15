@@ -1,0 +1,192 @@
+use crate::geometry::Affine;
+
+pub const ARMATURE_FPS: f64 = 60.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnimationError {
+    InvalidTime,
+    InvalidTimeline,
+    InvalidParent,
+}
+
+pub fn frame_at(
+    elapsed: f64,
+    fps: f64,
+    duration: u32,
+    looping: bool,
+) -> Result<u32, AnimationError> {
+    if !elapsed.is_finite() || !fps.is_finite() || fps <= 0.0 || duration == 0 {
+        return Err(AnimationError::InvalidTime);
+    }
+    // Logical frame = floor(elapsed seconds * fps); loop or hold the final frame.
+    let frame = (elapsed.max(0.0) * fps).floor();
+    if !frame.is_finite() {
+        return Err(AnimationError::InvalidTime);
+    }
+    let duration = f64::from(duration);
+    Ok(if looping {
+        frame % duration
+    } else {
+        frame.min(duration - 1.0)
+    } as u32)
+}
+
+pub fn easing(code: f64, ratio: f64) -> f64 {
+    use std::f64::consts::PI;
+    // Codes 1 through 3 are sine eases; the next three groups are powers 2, 3 and 4.
+    match code {
+        1.0 => 1.0 - (ratio * PI / 2.0).cos(),
+        2.0 => (ratio * PI / 2.0).sin(),
+        3.0 => (1.0 - (PI * ratio).cos()) / 2.0,
+        4.0..=12.0 if code.fract() == 0.0 => {
+            let index = code as i32 - 4;
+            let power = 2 + index / 3;
+            match index % 3 {
+                0 => ratio.powi(power),
+                1 => 1.0 - (1.0 - ratio).powi(power),
+                _ if ratio < 0.5 => (2.0 * ratio).powi(power) / 2.0,
+                _ => 1.0 - (2.0 * (1.0 - ratio)).powi(power) / 2.0,
+            }
+        }
+        _ => ratio,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Transform {
+    pub position: [f64; 2],
+    pub scale: [f64; 2],
+    pub skew: [f64; 2],
+}
+
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            position: [0.0; 2],
+            scale: [1.0; 2],
+            skew: [0.0; 2],
+        }
+    }
+}
+
+impl Transform {
+    pub fn matrix(self) -> Affine {
+        let [x, y] = self.position;
+        let [sx, sy] = self.scale;
+        let [kx, ky] = self.skew;
+        // Cocos skew Y controls the first matrix column and skew X the second.
+        Affine([
+            sx * ky.cos(),
+            sx * ky.sin(),
+            sy * kx.sin(),
+            sy * kx.cos(),
+            x,
+            y,
+        ])
+    }
+
+    fn offset(self, frame: Self) -> Self {
+        // Movement adds translation and skew; a frame scale of 1 contributes zero.
+        Self {
+            position: zip(self.position, frame.position, |a, b| a + b),
+            scale: zip(self.scale, frame.scale, |a, b| a + b - 1.0),
+            skew: zip(self.skew, frame.skew, |a, b| a + b),
+        }
+    }
+
+    fn parented(self, parent: Self) -> Self {
+        // Cocos applies the parent matrix to position, multiplies scales, and adds skew.
+        Self {
+            position: parent.matrix().project(self.position),
+            scale: zip(self.scale, parent.scale, |a, b| a * b),
+            skew: zip(self.skew, parent.skew, |a, b| a + b),
+        }
+    }
+}
+
+fn zip<const N: usize>(left: [f64; N], right: [f64; N], f: impl Fn(f64, f64) -> f64) -> [f64; N] {
+    std::array::from_fn(|index| f(left[index], right[index]))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Keyframe {
+    pub frame: u32,
+    pub transform: Transform,
+    pub color: [f64; 4],
+    pub display: Option<i32>,
+    pub tween: Option<f64>,
+}
+
+pub struct Timeline<'a>(&'a [Keyframe]);
+
+impl<'a> Timeline<'a> {
+    pub fn new(frames: &'a [Keyframe]) -> Result<Self, AnimationError> {
+        if frames.windows(2).any(|pair| pair[0].frame >= pair[1].frame) {
+            return Err(AnimationError::InvalidTimeline);
+        }
+        Ok(Self(frames))
+    }
+
+    pub fn sample(&self, at: u32) -> Option<Keyframe> {
+        let index = self
+            .0
+            .partition_point(|key| key.frame <= at)
+            .saturating_sub(1);
+        let mut result = *self.0.get(index)?;
+        let (Some(code), Some(next)) = (result.tween, self.0.get(index + 1)) else {
+            return Some(result);
+        };
+        // Progress is measured between authored keyframes. Interpolate skew directly.
+        let ratio = easing(
+            code,
+            f64::from(at.saturating_sub(result.frame)) / f64::from(next.frame - result.frame),
+        );
+        let lerp = |a, b| a + (b - a) * ratio;
+        let a = result.transform;
+        let b = next.transform;
+        result.transform = Transform {
+            position: zip(a.position, b.position, lerp),
+            scale: zip(a.scale, b.scale, lerp),
+            skew: zip(a.skew, b.skew, lerp),
+        };
+        result.color = zip(result.color, next.color, lerp);
+        Some(result)
+    }
+}
+
+pub struct Bone<'a> {
+    pub parent: Option<usize>,
+    pub rest: Transform,
+    pub display: i32,
+    pub timeline: Timeline<'a>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BonePose {
+    pub matrix: Affine,
+    pub display: Option<u32>,
+    pub tint: [f64; 4],
+}
+
+pub fn pose(bones: &[Bone<'_>], frame: u32) -> Result<Vec<BonePose>, AnimationError> {
+    let mut world = Vec::with_capacity(bones.len());
+    let mut output = Vec::with_capacity(bones.len());
+    for bone in bones {
+        let sample = bone.timeline.sample(frame);
+        let mut transform = sample.map_or(bone.rest, |key| bone.rest.offset(key.transform));
+        if let Some(parent) = bone.parent {
+            transform =
+                transform.parented(*world.get(parent).ok_or(AnimationError::InvalidParent)?);
+        }
+        world.push(transform);
+        let display = sample.and_then(|key| key.display).unwrap_or(bone.display);
+        // Normalize authored 8-bit color to unit tint.
+        let tint = sample.map_or([1.0; 4], |key| key.color.map(|channel| channel / 255.0));
+        output.push(BonePose {
+            matrix: transform.matrix(),
+            display: display.try_into().ok(),
+            tint,
+        });
+    }
+    Ok(output)
+}

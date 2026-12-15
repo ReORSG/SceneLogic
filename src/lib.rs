@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod animation;
 pub mod atlas;
 pub mod button;
 pub mod drawing;
