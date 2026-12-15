@@ -1,0 +1,46 @@
+use crate::{json, migration::CURRENT_SCENE_VERSION, transition::SceneName};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SceneDocument {
+    pub version: u32,
+    pub scene: String,
+    pub assets: Assets,
+    pub asset_order: Vec<String>,
+    pub critical: Vec<String>,
+    pub prefetch: Vec<String>,
+    #[serde(default)]
+    pub scroll_groups: BTreeMap<String, Value>,
+}
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Assets {
+    pub bgm: BTreeMap<String, Value>,
+    pub se: BTreeMap<String, Value>,
+    pub background: BTreeMap<String, Value>,
+    pub ui: Ui,
+    pub animation: BTreeMap<String, Value>,
+}
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ui {
+    pub image: BTreeMap<String, Value>,
+    pub button: BTreeMap<String, Value>,
+    #[serde(rename = "toggle button")]
+    pub toggle: BTreeMap<String, Value>,
+    pub window: BTreeMap<String, Value>,
+}
+
+impl SceneDocument {
+    /// Reads the wire envelope. Asset preparation is a separate validation step.
+    pub fn parse(text: &str, expected_name: SceneName<'_>) -> Result<Self, String> {
+        let document: Self = json::parse(text)?;
+        if document.version != CURRENT_SCENE_VERSION || document.scene != expected_name.as_str() {
+            return Err("scene version or name mismatch".into());
+        }
+        Ok(document)
+    }
+}
