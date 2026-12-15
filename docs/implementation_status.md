@@ -361,6 +361,10 @@ texture and applies owner tint in Rust. The test covers frame order,
 visibility, restart after a hidden key, continued emission across a visible
 display change, tint composition and empty Radius-mode output.
 The consumer raster paths still need to invoke the emitter.
+Tools `bcdaa11` delegates embedded particle plist classification to the
+shared extractor instead of checking the emitter keys again in the native
+bridge. The native bridge build, Clippy and 46 consumer-parity tests passed
+with the current pin.
 The shared blend validator checks the source and destination factors
 independently. Gravity uses this validator and preserves Tools' truncation
 of authored plist values. Wiring the same validator into the consumer
