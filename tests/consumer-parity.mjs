@@ -684,7 +684,12 @@ test("Client and Tools agree on SE gain and reservation capacity", async () => {
       assert.equal(preview.audio_gain(percent), gain);
     }
     const reserve = (index, expected) => {
-      const request = call("begin", "se", `effect-${index}`, true);
+      const name = `効果音-${index}`;
+      const request = call("begin", "se", name, true);
+      const bytes = new TextEncoder().encode(name);
+      const ptr = preview.preview_layout_buffer(bytes.length);
+      assert.notEqual(ptr, 0);
+      new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
       const slot = preview.reserve_effect();
       assert.equal(request.id !== undefined, expected);
       assert.equal(slot !== 0, expected);
