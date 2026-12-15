@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Client reference checks and animation playback share the same Armature and
+Widget model preparation (S15/S17). Both visit the shared parser's node
+bindings and validate the same particle and image dependencies.
+
 Client delegates supplied SceneID verification to the shared index (S02).
 The adapters retain the existing integer wire check and static source
 normalization for integral JSON numbers.
