@@ -737,3 +737,7 @@ are still reachable through another binding keep that binding's priority.
 Client preparation records invalidations of already-read files used by a
 pending Scene. Such a preparation fails before it can replace the active
 Scene, and the failure includes the invalidated file and binding reference.
+
+Client checks the active Quest route dictionary against the loaded
+`quest_select` document on entry. The runtime and Tools use the same control
+index and exact-name lookup to reject missing and ambiguous button bindings.

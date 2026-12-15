@@ -316,6 +316,18 @@ test("Tools Quest button classification preserves exact authored names", () => {
   const wireNames = runTools("quest-scene-buttons", wire);
   assert.equal(wireNames.status, 0, wireNames.stderr);
   assert.deepEqual(JSON.parse(wireNames.stdout), [["Root", embedded], ["dup"]]);
+  const runtime = new client.SceneRuntimeCore();
+  try {
+    const scene = {...wire, asset_order:[], critical:[], prefetch:[], assets:{
+      bgm:{}, se:{}, background:{}, animation:{}, ui:{image:{}, window:{}, ...wire.assets.ui},
+    }};
+    const check = routes => JSON.parse(runtime.call("questRouteIssue", JSON.stringify([scene, routes])));
+    assert.deepEqual(check({Root:17, [embedded]:17}), {ok:true, value:null});
+    assert.deepEqual(check({root:17}), {ok:true, value:{name:"root", reason:"missing"}});
+    assert.deepEqual(check({dup:17}), {ok:true, value:{name:"dup", reason:"ambiguous"}});
+  } finally {
+    runtime.free();
+  }
   const source = JSON.stringify(wire);
   const read = input => spawnSync(tools, ["quest-scene-buttons"], {input, encoding:"utf8"});
   const large = read(source + " ".repeat(8_000_000));
