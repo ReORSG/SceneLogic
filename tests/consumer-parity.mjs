@@ -624,12 +624,13 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     const ownerOf = index => preview.preview_event_child(index, 0);
     assert.deepEqual([ownerOf(0), ownerOf(1)], [1, 2]);
     assert.deepEqual([preview.preview_event_child(0, 1), preview.preview_event_child(1, 1)], [0, 0]);
-    preview.preview_layout_start();
-    preview.preview_layout_add(-1, -1, 0);
-    preview.preview_layout_add(-1, -1, 1);
-    preview.preview_layout_add(ownerOf(0), child.asset.layer, 1);
-    preview.preview_layout_add(ownerOf(1), inner.asset.layer, 0);
-    return preview.preview_layout_run() === 1
+    const rows = [[references[0], null, null], [references[1], null, null],
+      [references[2], ownerOf(0), child.asset.layer], [`ui.image.${inner.asset.name}`, ownerOf(1), inner.asset.layer]];
+    const input = new TextEncoder().encode(JSON.stringify(rows));
+    const buffer = preview.preview_layout_buffer(input.length);
+    assert.notEqual(buffer, 0);
+    new Uint8Array(preview.memory.buffer, buffer, input.length).set(input);
+    return preview.preview_named_layout_run() === 1
       ? references.map((_, index) => references[preview.preview_layout_at(index)])
       : null;
   };
@@ -643,10 +644,12 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     inner.asset.layer = child.asset.layer;
     assert.equal(initialize().ok, false);
     assert.equal(toolsLayout(), null);
-    preview.preview_layout_run_draft();
     const draft = references.map((_, index) => references[preview.preview_layout_at(index)]);
     assert.deepEqual(draft, [references[0], references[1], references[3], references[2]]);
-    assert.equal(preview.preview_layout_run(), 0);
+    inner.asset.layer = 0;
+    inner.asset.name = "base";
+    assert.equal(initialize().ok, false);
+    assert.equal(toolsLayout(), null);
   } finally {
     view.free();
   }
