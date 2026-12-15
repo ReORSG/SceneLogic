@@ -64,5 +64,11 @@ invalid selections and preview reset behavior across Undo/Redo snapshots.
 The Tools scroll-group edit test runs the native bridge and checks rename and
 deletion of matching root and embedded events while preserving unrelated events.
 
+Client and Tools agreed on output size, source crop and placement for synthetic
+unrotated and clockwise-packed atlas frames using their actual WASM/native
+entry points. Client's Node test also checks the Canvas calls and rejects an
+out-of-bounds crop before allocating a canvas. Tools Pillow pixel execution was
+unavailable in this environment.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
