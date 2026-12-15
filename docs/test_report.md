@@ -83,11 +83,15 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All three tests passed on Windows. They compare atlas restoration and bounds
-rejection, animation dependency resolution, and single-hit pointer input (S13).
+All four tests passed on Windows. They compare atlas restoration and bounds
+rejection, animation dependency resolution, single-hit pointer input (S13) and
+animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
 release outside the hit and explicit cancellation. Overlapping hits and
 browser event handling are outside this comparison.
+The animation test checks the first sample, the Tools 60 Hz tick boundary,
+background pause, foreground resume and repeated visibility notifications.
+It exercises the clocks through WASM without rendering.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

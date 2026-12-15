@@ -3,7 +3,8 @@
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native
 entry points (S16 and S17). It also verifies single-hit pointer ownership and
-activation through the Client and Tools WASM entry points (S13).
+activation (S13) and the pause and resume contract for animation clocks (S18)
+through the Client and Tools WASM entry points.
 
 | Scope | Current status |
 |---|---|

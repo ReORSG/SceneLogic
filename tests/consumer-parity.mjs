@@ -78,12 +78,17 @@ test("Client and Tools agree on animation dependency lookup", () => {
   }
 });
 
-test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
+async function loadPreview() {
   const wasm = await readFile(new URL(
     "../../Tools/target/wasm32-unknown-unknown/release/scene-preview-clock.wasm",
     import.meta.url,
   ));
-  const {instance: {exports: preview}} = await WebAssembly.instantiate(wasm);
+  const {instance} = await WebAssembly.instantiate(wasm);
+  return instance.exports;
+}
+
+test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
+  const preview = await loadPreview();
   const input = new client.SceneInputCore();
   const revision = 7;
   const call = (method, args) => {
@@ -129,5 +134,39 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     assert.equal(release(1), true);
   } finally {
     input.free();
+  }
+});
+
+test("Client and Tools exclude background time from animation playback", async () => {
+  const preview = await loadPreview();
+  const view = new client.SceneViewCore();
+  const reference = "animation.preview";
+  const call = (method, args) => {
+    const result = JSON.parse(view.call(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  const foreground = (active, now) => {
+    call("animationForeground", [active, now]);
+    preview.preview_foreground(now, Number(active));
+  };
+  const check = (now, seconds, frame, first = false) => {
+    assert.deepEqual(call("animationTime", [reference, now]), {first, seconds});
+    // The Tools display frame is elapsed seconds × 60 Hz, rounded down.
+    assert.equal(preview.preview_frame(now), frame);
+  };
+  try {
+    preview.preview_seek(1000, 0);
+    check(1000, 0, 0, true);
+    check(1249, 0.249, 14);
+    foreground(false, 1250);
+    check(1500, 0.25, 15);
+    foreground(false, 1750);
+    foreground(true, 3500);
+    check(3500, 0.25, 15);
+    foreground(true, 3625);
+    check(3750, 0.5, 30);
+  } finally {
+    view.free();
   }
 });
