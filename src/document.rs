@@ -6,9 +6,11 @@ use std::collections::BTreeMap;
 mod button;
 mod layout;
 mod visual;
+mod window;
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use layout::DocumentLayoutError;
 pub use visual::{VisualError, VisualSources, image_source, placement, visual_sources};
+pub use window::{WindowBinding, WindowBindingError};
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]

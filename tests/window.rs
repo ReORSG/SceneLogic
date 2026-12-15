@@ -9,15 +9,19 @@ const LIMITS: OutputLimits = OutputLimits {
 #[test]
 fn cropped_three_slice_repeats_only_the_split_axis() {
     let texture = TextureSize::new(80, 32).unwrap();
-    let uv = UvRect::new([0.125, 0.25, 0.925, 0.75]).unwrap();
-    let horizontal = Window {
-        size: [33, 16],
-        scale: [1.5, 0.5],
-        edges: [[8, 8], [0, 0]],
-        mode: SliceMode::Horizontal,
-        fill: Fill::Repeat,
-    };
-    let plan = horizontal.geometry(texture, uv, LIMITS).unwrap();
+    let mut data = serde_json::json!({
+        "file": "./assets/ui/panel.png", "px": 12, "py": 8, "sx": 1.5, "sy": 0.5, "rotate": 0,
+        "uv": {"u0": 0.125, "v0": 0.25, "u1": 0.925, "v1": 0.75},
+        "size": {"width": 33, "height": 16},
+        "slice": {"left": 8, "right": 8, "top": 0, "bottom": 0},
+        "slice_mode": "horizontal", "fill": "repeat", "alpha": "source"
+    });
+    let binding = WindowBinding::parse(&data, PathUse::Runtime, LIMITS).unwrap();
+    let plan = binding.geometry(texture, LIMITS).unwrap();
+    assert_eq!(
+        binding.placement.matrix(true).unwrap().0,
+        [1.0, 0.0, 0.0, 1.0, 12.0, 8.0]
+    );
     assert_eq!(plan.size, [50, 8]);
     assert_eq!(plan.patches.len(), 3);
     assert_eq!(plan.patches[1].origin, [8, 0]);
@@ -29,12 +33,17 @@ fn cropped_three_slice_repeats_only_the_split_axis() {
         scale: [0.5, 1.5],
         edges: [[0, 0], [8, 8]],
         mode: SliceMode::Vertical,
-        ..horizontal
+        ..binding.window
     };
     let plan = vertical
         .geometry(TextureSize::new(16, 64).unwrap(), UvRect::FULL, LIMITS)
         .unwrap();
     assert_eq!(plan.patches[1].repetitions, [1.0, 34.0 / 48.0]);
+    data["slice"]["top"] = 1.into();
+    assert_eq!(
+        WindowBinding::parse(&data, PathUse::Runtime, LIMITS),
+        Err(WindowBindingError::Geometry(WindowError::InvalidEdges))
+    );
 }
 
 #[test]
@@ -79,3 +88,5 @@ fn nine_slice_validates_output_limits_and_preserves_fixed_corners() {
         Err(WindowError::OutputLimit)
     );
 }
+use scene_logic::asset::PathUse;
+use scene_logic::document::{WindowBinding, WindowBindingError};

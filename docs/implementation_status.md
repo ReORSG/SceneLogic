@@ -9,7 +9,7 @@
 | S05 | The independent crate implements the Scene dimensions, affine placement and inverse, and safe-area viewport. Consumer integration and the remaining geometry operations are pending. |
 | S06 | Shared validated UV and pixel rectangles, nearest-even edge restoration, authored decimal UV, and background cover are implemented. Normal image sizing differs between Client and Tools and needs consumer fixture comparison. |
 | S07 | Variable-width button geometry and draw-only press transform are implemented. Scene JSON decoding validates both states, including repeated parts, edge modes and press-scale settings, and connects resolved parts to geometry. Consumer wiring and pixel parity remain pending. |
-| S08 | Typed nine- and three-slice patch generation, UV cropping, and bounds are implemented. Consumer integration and shared output limit selection are pending. |
+| S08 | Scene JSON decoding connects nine- and three-slice modes, image and UV, and placement to shared patch generation and bounds. Consumer integration and shared output limit selection are pending. |
 | S09 | Per-placement drawing quads, scissor, shared viewport projection, and hit testing are implemented. Scene layering, overlap policy, and consumer parity are pending. |
 | S10–S11 | Typed exclusive toggle proposals and visibility closure are implemented, including shared targets, structural hide, and group overrides. Consumer integration and parity remain pending. |
 | S12 | Scroll commands validate and apply atomically. Group membership, unique hit selection, wheel displacement, and content clamping are implemented. Target selection and clamp policy still need consumer fixture comparison. |
