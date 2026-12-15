@@ -1679,6 +1679,20 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
   }
 });
 
+test("Tools validates original images and explicit atlas storage through the shared source parser", () => {
+  const atlas = {type: "plist_sprite", plist: "./assets/ui/ui.plist", sprite: "label", texture: "embedded"};
+  const result = runTools("scene-image-source-errors", [
+    {file: "./assets/ui/editor.webp"}, {source: atlas},
+    {source: atlas, file: "./assets/ui/image.png"},
+    {source: {...atlas, texture: null}},
+    {file: "./assets/ui/image.png", uv: {u0: 0.5, v0: 0, u1: 0.5, v1: 1}},
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [
+    null, null, "MixedSource", 'Field("source.texture")', 'Field("uv")',
+  ]);
+});
+
 test("Tools validates nested button image sources through the shared appearance parser", () => {
   const part = {file: "./assets/ui/cap.png", repeat: {file: "./assets/ui/repeat.png"},
     edge_layout: {mode: "separate", right: {source: {type: "plist_sprite",

@@ -4,6 +4,9 @@ Tools' Scene save checks extended button states with the same appearance
 parser as Client. The authoring path checks primary images, repeat strips
 and independent caps, while retaining generated-path inputs for migration
 and field-specific draft diagnostics (S04/S07).
+Tools also passes authored raster references and their UVs to the same
+image source parser as Client. The parser applies authoring format
+capabilities for Tools and validates explicit atlas storage (S04/S06).
 
 Isolated builds of committed Client and Tools sources with a common
 SceneLogic `d5f7a6b` passed 145 combined contract and consumer tests.
