@@ -1,5 +1,10 @@
-use super::{ArmatureError, ExportDocument, Skeleton, list, named, number, transform};
-use crate::animation::{ARMATURE_FPS, Bone, BonePose, Keyframe, Timeline, logical_frame, pose_at};
+use super::{
+    ArmatureDisplay, ArmatureError, ExportDocument, Skeleton, list, named, number, transform,
+};
+use crate::animation::{
+    ARMATURE_FPS, Bone, BonePose, DrawProperties, Keyframe, Timeline, logical_frame, pose_at,
+};
+use crate::geometry::Affine;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -10,6 +15,24 @@ pub struct ArmatureMovement<'a> {
     pub duration: f64,
     pub looping: bool,
     timelines: BTreeMap<&'a str, Vec<Keyframe>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ArmatureDraw<'a> {
+    pub source_bone_index: usize,
+    pub display_index: u32,
+    pub display: ArmatureDisplay<'a>,
+    pub matrix: Affine,
+    pub z: f64,
+    pub tint: [f64; 4],
+    pub blend: [u16; 2],
+}
+
+#[derive(Debug, PartialEq)]
+pub struct ArmatureRenderPose<'a> {
+    pub draw: Vec<ArmatureDraw<'a>>,
+    pub finished: bool,
+    pub loop_completed: bool,
 }
 
 impl ExportDocument {
@@ -39,7 +62,7 @@ impl ExportDocument {
     }
 }
 
-impl ArmatureMovement<'_> {
+impl<'a> ArmatureMovement<'a> {
     pub fn pose(&self, elapsed: f64) -> Result<Vec<BonePose>, ArmatureError<'_>> {
         let frame = logical_frame(elapsed, ARMATURE_FPS, self.duration, self.looping)
             .map_err(ArmatureError::Pose)?;
@@ -58,6 +81,38 @@ impl ArmatureMovement<'_> {
             })
             .collect::<Result<Vec<_>, _>>()?;
         pose_at(&bones, frame).map_err(ArmatureError::Pose)
+    }
+
+    pub fn render_pose(&self, elapsed: f64) -> Result<ArmatureRenderPose<'a>, ArmatureError<'_>> {
+        let pose = self.pose(elapsed)?;
+        let mut draw = Vec::new();
+        for (bone, pose) in self.skeleton.bones.iter().zip(pose) {
+            let Some(index) = pose.display else { continue };
+            let Some(&display) = bone.displays.get(index as usize) else {
+                continue;
+            };
+            draw.push(ArmatureDraw {
+                source_bone_index: bone.source_index,
+                display_index: index,
+                display,
+                // Apply the selected skin locally, then the world-space bone transform.
+                matrix: pose.matrix.compose(display.skin.matrix()),
+                z: bone.z + pose.draw.z,
+                tint: pose.tint,
+                blend: pose.draw.blend,
+            });
+        }
+        draw.sort_by(|a, b| {
+            a.z.total_cmp(&b.z)
+                .then(a.source_bone_index.cmp(&b.source_bone_index))
+        });
+        // Completion occurs on the first logical 60 Hz frame at or after the duration.
+        let completed = (elapsed * ARMATURE_FPS).floor() >= self.duration;
+        Ok(ArmatureRenderPose {
+            draw,
+            finished: !self.looping && completed,
+            loop_completed: self.looping && completed,
+        })
     }
 }
 
@@ -136,7 +191,29 @@ fn keyframe(data: &Value) -> Result<Keyframe, ArmatureError<'_>> {
         color: channels,
         display,
         tween: flag(data, "tweenFrame", true)?.then_some(easing),
+        draw: DrawProperties {
+            z: number(data, "z", 0.0)?,
+            blend: [
+                blend(data, "bd_src", 770, 776)?,
+                blend(data, "bd_dst", 771, 775)?,
+            ],
+        },
     })
+}
+
+fn blend<'a>(
+    data: &'a Value,
+    key: &'static str,
+    default: u16,
+    max: u16,
+) -> Result<u16, ArmatureError<'a>> {
+    let value = number(data, key, f64::from(default))?;
+    if value.fract() != 0.0
+        || !(value == 0.0 || value == 1.0 || (768.0..=f64::from(max)).contains(&value))
+    {
+        return Err(ArmatureError::InvalidField(key));
+    }
+    Ok(value as u16)
 }
 
 fn flag<'a>(data: &'a Value, key: &'static str, default: bool) -> Result<bool, ArmatureError<'a>> {

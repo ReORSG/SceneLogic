@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 mod movement;
-pub use movement::ArmatureMovement;
+pub use movement::{ArmatureDraw, ArmatureMovement, ArmatureRenderPose};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ArmatureError<'a> {
@@ -29,7 +29,15 @@ pub struct RestBone<'a> {
     pub rest: Transform,
     pub display: i32,
     pub z: f64,
-    pub displays: &'a [Value],
+    pub displays: Vec<ArmatureDisplay<'a>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ArmatureDisplay<'a> {
+    pub kind: u32,
+    pub name: Option<&'a str>,
+    pub plist: Option<&'a str>,
+    pub skin: Transform,
 }
 
 pub struct Skeleton<'a> {
@@ -164,7 +172,33 @@ fn rest_bone<'a>(
         rest: transform(record)?,
         display: display as i32,
         z: number(record, "z", 0.0)?,
-        displays: list(record, "display_data")?,
+        displays: list(record, "display_data")?
+            .iter()
+            .map(display_record)
+            .collect::<Result<_, _>>()?,
+    })
+}
+
+fn display_record(data: &Value) -> Result<ArmatureDisplay<'_>, ArmatureError<'_>> {
+    if !data.is_object() {
+        return Err(ArmatureError::InvalidField("display_data"));
+    }
+    let kind = number(data, "displayType", 0.0)?;
+    if kind.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&kind) {
+        return Err(ArmatureError::InvalidField("displayType"));
+    }
+    let mut skin = Transform::default();
+    for (index, record) in list(data, "skin_data")?.iter().enumerate() {
+        let parsed = transform(record)?;
+        if index == 0 {
+            skin = parsed;
+        }
+    }
+    Ok(ArmatureDisplay {
+        kind: kind as u32,
+        name: data["name"].as_str(),
+        plist: data["plist"].as_str(),
+        skin,
     })
 }
 

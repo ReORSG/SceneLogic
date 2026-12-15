@@ -16,6 +16,7 @@ fn armature_frames_loop_or_hold_and_sample_discrete_display() {
         color: [0.0; 4],
         display: Some(0),
         tween: Some(4.0),
+        draw: Default::default(),
     };
     let last = Keyframe {
         frame: 10.0,
@@ -26,6 +27,7 @@ fn armature_frames_loop_or_hold_and_sample_discrete_display() {
         color: [200.0; 4],
         display: Some(-1),
         tween: None,
+        draw: Default::default(),
     };
     let frames = [first, last];
     let timeline = Timeline::new(&frames).unwrap();
@@ -46,6 +48,7 @@ fn armature_pose_applies_parent_scale_and_frame_tint() {
         color: [0.0, 255.0, 0.0, 255.0],
         display: None,
         tween: None,
+        draw: Default::default(),
     };
     let bones = [
         Bone {

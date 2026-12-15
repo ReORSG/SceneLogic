@@ -86,6 +86,27 @@ fn armature_movement_samples_fractional_keys_and_retains_raw_duration() {
 }
 
 #[test]
+fn armature_draw_uses_selected_skin_and_discrete_blend_in_z_order() {
+    let fixture = br#"{"armature_data":[{"name":"hero","bone_data":[
+        {"name":"front","z":3,"display_data":[{"name":"front.png"}]},
+        {"name":"body","x":10,"display_data":[{"name":"body.png","skin_data":[{"x":2},{"x":99}]}]}
+    ]}],"animation_data":[{"name":"hero","mov_data":[{"name":"idle","dr":2,
+        "mov_bone_data":[{"name":"body","frame_data":[
+            {"fi":0,"z":5,"bd_src":1,"bd_dst":1},{"fi":1,"z":0}
+        ]}]}]}]}"#;
+    let document = ExportDocument::parse(fixture, 4096).unwrap();
+    let movement = document.armature_movement(None, "idle").unwrap();
+    let first = movement.render_pose(0.0).unwrap();
+    assert_eq!(first.draw[1].display.name, Some("body.png"));
+    assert_eq!(first.draw[1].matrix.project([0.0, 0.0]), [12.0, 0.0]);
+    assert_eq!(first.draw[1].blend, [1, 1]);
+    let last = movement.render_pose(2.0 / 60.0).unwrap();
+    assert!(last.finished);
+    assert_eq!(last.draw[0].display.name, Some("body.png"));
+    assert_eq!(last.draw[0].blend, [770, 771]);
+}
+
+#[test]
 fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
     let export = path("./assets/models/a/export/Hero.ExportJson");
     let a = path("./assets/models/a/textures/Hero0.PLIST");

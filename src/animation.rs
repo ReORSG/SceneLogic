@@ -128,6 +128,22 @@ pub struct Keyframe {
     pub color: [f64; 4],
     pub display: Option<i32>,
     pub tween: Option<f64>,
+    pub draw: DrawProperties,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DrawProperties {
+    pub z: f64,
+    pub blend: [u16; 2],
+}
+
+impl Default for DrawProperties {
+    fn default() -> Self {
+        Self {
+            z: 0.0,
+            blend: [770, 771],
+        }
+    }
 }
 
 pub struct Timeline<'a>(&'a [Keyframe]);
@@ -187,6 +203,7 @@ pub struct BonePose {
     pub matrix: Affine,
     pub display: Option<u32>,
     pub tint: [f64; 4],
+    pub draw: DrawProperties,
 }
 
 pub fn pose(bones: &[Bone<'_>], frame: u32) -> Result<Vec<BonePose>, AnimationError> {
@@ -211,6 +228,7 @@ pub(crate) fn pose_at(bones: &[Bone<'_>], frame: f64) -> Result<Vec<BonePose>, A
             matrix: transform.matrix(),
             display: display.try_into().ok(),
             tint,
+            draw: sample.map_or_else(DrawProperties::default, |key| key.draw),
         });
     }
     Ok(output)
