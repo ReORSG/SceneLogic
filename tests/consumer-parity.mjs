@@ -351,3 +351,31 @@ test("Client and Tools agree on SE gain and reservation capacity", async () => {
     mixer.free();
   }
 });
+
+test("Client and Tools agree on attached text field validation", async () => {
+  const preview = await loadPreview();
+  const label = {
+    text: "日本語\n😀", offset_x: -12, offset_y: 10, font: "./assets/font/ui.TTC",
+    font_size: 24, color: "#ff9933aa",
+  };
+  const image = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0, texts: [label]};
+  const scene = {
+    version: 2, scene: "home",
+    assets: {ui: {image: {base: image}, button: {}, window: {}, "toggle button": {}},
+      animation: {}, background: {}, bgm: {}, se: {}},
+    asset_order: ["ui.image.base"], critical: [], prefetch: [],
+  };
+  for (const [fields, code] of [[{}, 0], [{text: "   "}, 2],
+    [{offset_x: 1_000_001}, 3], [{font_size: 513}, 4],
+    [{font: "./assets/../ui.ttf"}, 5], [{color: "#ffffff"}, 6]]) {
+    const text = {...label, ...fields};
+    image.texts = [text];
+    const result = JSON.parse(client.validate_scene(JSON.stringify(scene), scene.scene));
+    assert.equal(result.ok, code === 0, JSON.stringify(fields) + ": " + (result.error ?? ""));
+    const bytes = new TextEncoder().encode(JSON.stringify(text));
+    const ptr = preview.preview_layout_buffer(bytes.length);
+    assert.notEqual(ptr, 0);
+    new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
+    assert.equal(preview.preview_text_validate(), code);
+  }
+});

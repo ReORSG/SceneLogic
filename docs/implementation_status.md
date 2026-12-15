@@ -25,6 +25,9 @@ Rust/WASM. The browser retains the original editor records and looks them up
 by those positions. Rust/WASM also orders the root entries and preserves
 registry order for unplaced draft entries. The editor enumerates its live
 registry objects and retains their identity (S03).
+Tools editor field validation now uses the shared `FontRef` and `Label`
+through WASM. The Client Scene validator agrees on the tested field values.
+Tools Python document validation and font file access remain separate (S19).
 
 | Scope | Current status |
 |---|---|
