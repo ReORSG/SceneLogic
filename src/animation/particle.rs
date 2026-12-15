@@ -1,4 +1,4 @@
-use super::{ARMATURE_FPS, DEFAULT_BLEND, blend_factors};
+use super::{ARMATURE_FPS, DEFAULT_BLEND, Keyframe, Timeline, blend_factors};
 use crate::{geometry::Affine, plist::Value};
 
 const MAX_ACTIVE: u32 = 128;
@@ -24,7 +24,6 @@ pub struct Particle {
 #[derive(serde::Deserialize)]
 struct RasterSample {
     frame: f64,
-    visible_start: f64,
     matrix: [f64; 6],
     tint: [u8; 4],
 }
@@ -33,10 +32,13 @@ struct RasterSample {
 struct RasterRequest {
     settings: serde_json::Value,
     texture: [u32; 2],
+    default_display: i32,
+    display_keys: Vec<(f64, Option<i32>)>,
     samples: Vec<RasterSample>,
 }
 
-/// Evaluates a batch for one decoded particle texture. Each result contains
+/// Evaluates a batch for one decoded particle texture and bone display track.
+/// Each result contains
 /// the owner-space matrix, composed tint and blend pair in emission order.
 pub fn raster_samples_json(input: &str) -> Result<String, String> {
     let request: RasterRequest = serde_json::from_value(crate::json::parse_value(input)?)
@@ -44,6 +46,19 @@ pub fn raster_samples_json(input: &str) -> Result<String, String> {
     if !(1..=12).contains(&request.samples.len()) {
         return Err("Invalid particle pose batch".to_owned());
     }
+    let keys: Vec<_> = request
+        .display_keys
+        .into_iter()
+        .map(|(frame, display)| Keyframe {
+            frame,
+            display,
+            transform: Default::default(),
+            color: [255.0; 4],
+            tween: None,
+            draw: Default::default(),
+        })
+        .collect();
+    let timeline = Timeline::from_legacy_export(&keys).map_err(|error| format!("{error:?}"))?;
     let emitter = match GravityEmitter::from_json(&request.settings) {
         Ok(emitter) => emitter,
         Err(ParticleError::UnsupportedMode) => {
@@ -57,9 +72,10 @@ pub fn raster_samples_json(input: &str) -> Result<String, String> {
         .into_iter()
         .map(|sample| {
             emitter
-                .sample(
+                .sample_visible(
+                    &timeline,
+                    request.default_display,
                     sample.frame,
-                    sample.visible_start,
                     request.texture,
                     Affine(sample.matrix),
                 )
@@ -114,7 +130,7 @@ impl GravityEmitter {
     /// Samples a particle display using its current visible interval.
     pub fn sample_visible(
         &self,
-        timeline: &super::Timeline<'_>,
+        timeline: &Timeline<'_>,
         default_display: i32,
         world_frame: f64,
         texture: [u32; 2],

@@ -357,8 +357,9 @@ The same emitter settings parser accepts both the typed plist used by Client
 and a decoded JSON dictionary for the Tools native bridge (S18). The
 animation test compares the resulting matrix, color and blend in both
 representations. The common raster request batches frames for a single
-texture and applies owner tint in Rust. The test covers frame order, an empty
-frame at emission start, tint composition and empty Radius-mode output.
+texture and applies owner tint in Rust. The test covers frame order,
+visibility, restart after a hidden key, continued emission across a visible
+display change, tint composition and empty Radius-mode output.
 The consumer raster paths still need to invoke the emitter.
 The shared blend validator checks the source and destination factors
 independently. Gravity uses this validator and preserves Tools' truncation

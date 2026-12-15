@@ -268,9 +268,13 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
     let mut request = serde_json::json!({
         "settings": tool_settings,
         "texture": [20, 10],
+        "default_display": -1,
+        "display_keys": [[0, -1], [30, 0], [90, 1], [100, -1], [100, 1], [180, null]],
         "samples": [
-            {"frame": 30, "visible_start": 30, "matrix": owner.0, "tint": [255, 255, 255, 255]},
-            {"frame": 90, "visible_start": 30, "matrix": owner.0, "tint": [128, 255, 0, 128]}
+            {"frame": 29, "matrix": owner.0, "tint": [255, 255, 255, 255]},
+            {"frame": 90, "matrix": owner.0, "tint": [128, 255, 0, 128]},
+            {"frame": 100, "matrix": owner.0, "tint": [255, 255, 255, 255]},
+            {"frame": 180, "matrix": owner.0, "tint": [255, 255, 255, 255]}
         ]
     });
     let raster = |request: &serde_json::Value| -> serde_json::Value {
@@ -278,10 +282,20 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
     };
     assert_eq!(
         raster(&request),
-        serde_json::json!([[], [[particles[0].matrix.0, [96, 255, 0, 128], [770, 1]]]])
+        serde_json::json!([
+            [],
+            [[particles[0].matrix.0, [96, 255, 0, 128], [770, 1]]],
+            [],
+            []
+        ])
     );
     request["settings"]["emitterType"] = serde_json::json!(1);
-    assert_eq!(raster(&request), serde_json::json!([[], []]));
+    assert_eq!(raster(&request), serde_json::json!([[], [], [], []]));
+    request["display_keys"] = serde_json::json!([[30, 0], [0, -1]]);
+    assert_eq!(
+        raster_samples_json(&request.to_string()),
+        Err("InvalidTimeline".to_owned())
+    );
     assert_eq!(
         emitter.sample(f64::MAX, -f64::MAX, [20, 10], owner),
         Err(ParticleError::InvalidTime)
