@@ -27,7 +27,7 @@ pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_
 pub use frame::{FrameAsset, FrameState, SceneFrame};
 pub use isometric::{IsometricBinding, IsometricBindingError};
 pub use layout::DocumentLayoutError;
-pub use loading::{DocumentLoadError, asset_dependencies};
+pub use loading::{DocumentLoadError, asset_dependencies, embedded_particle_plists};
 pub use prepare::{DocumentPrepareError, PreparedDocument};
 pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};
 pub use text::{DocumentTextError, LabelError, attached_text};

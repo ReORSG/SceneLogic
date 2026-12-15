@@ -2,6 +2,49 @@ use scene_logic::atlas::{AtlasError, Frame, Rotation, Trim, select_texture};
 use scene_logic::uv::{PixelRect, TextureSize, UvRect};
 
 #[test]
+fn particle_texture_reads_only_the_declared_field_from_particle_plists() {
+    use scene_logic::atlas::{ParticleTextureError, particle_texture};
+    use scene_logic::plist::Value;
+    use std::{collections::BTreeMap, rc::Rc};
+
+    let particle = BTreeMap::from([
+        ("emitterType".to_owned(), Rc::new(Value::Integer(0))),
+        ("maxParticles".to_owned(), Rc::new(Value::Integer(1))),
+        ("particleLifespan".to_owned(), Rc::new(Value::Real(1.0))),
+    ]);
+    let mut fields = particle.clone();
+    fields.insert("imageData".to_owned(), Rc::new(Value::Data(vec![1, 2])));
+    assert_eq!(
+        particle_texture(&Value::Object(fields.clone())),
+        Err(ParticleTextureError::MissingImage)
+    );
+    fields.insert(
+        "textureImageData".to_owned(),
+        Rc::new(Value::String("AwQ=".to_owned())),
+    );
+    assert_eq!(
+        particle_texture(&Value::Object(fields.clone()))
+            .unwrap()
+            .as_ref(),
+        [3, 4]
+    );
+    fields.insert("frames".to_owned(), Rc::new(Value::Object(BTreeMap::new())));
+    assert_eq!(
+        particle_texture(&Value::Object(fields)),
+        Err(ParticleTextureError::InvalidParticle)
+    );
+    let mut invalid = particle;
+    invalid.insert(
+        "textureImageData".to_owned(),
+        Rc::new(Value::Data(Vec::new())),
+    );
+    assert_eq!(
+        particle_texture(&Value::Object(invalid)),
+        Err(ParticleTextureError::InvalidImage)
+    );
+}
+
+#[test]
 fn packed_rotation_and_trim_restore_into_original_sprite_coordinates() {
     let atlas = TextureSize::new(32, 32).unwrap();
     let frame = Frame {

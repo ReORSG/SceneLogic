@@ -12,6 +12,28 @@ pub enum TextureError {
     Lookup(AtlasError),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParticleTextureError {
+    InvalidParticle,
+    MissingImage,
+    InvalidImage,
+}
+
+/// Reads the explicitly declared texture field from a particle configuration.
+pub fn particle_texture(plist: &Value) -> Result<Cow<'_, [u8]>, ParticleTextureError> {
+    if matches!(
+        get(plist, "frames"),
+        Some(Value::Object(_) | Value::Array(_))
+    ) || !["emitterType", "maxParticles", "particleLifespan"]
+        .iter()
+        .all(|key| get(plist, key).is_some())
+    {
+        return Err(ParticleTextureError::InvalidParticle);
+    }
+    let data = get(plist, "textureImageData").ok_or(ParticleTextureError::MissingImage)?;
+    embedded_bytes(data).map_err(|_| ParticleTextureError::InvalidImage)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum AtlasTexture<'a> {
     Embedded(Cow<'a, [u8]>),

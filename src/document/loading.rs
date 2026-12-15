@@ -169,11 +169,25 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
 
 fn animation_dependencies(data: &Value) -> Result<Vec<Dependency<'_>>, VisualError> {
     let mut dependencies = vec![file(data, &["exportjson"], Role::Animation)?];
+    dependencies.extend(
+        embedded_particle_plists(data)?
+            .into_iter()
+            .map(|path| Dependency {
+                path: path.relative(),
+                role: Role::Plist,
+            }),
+    );
+    Ok(dependencies)
+}
+
+/// Returns declared particle plist paths in Scene order.
+pub fn embedded_particle_plists(data: &Value) -> Result<Vec<AssetPath<'_>>, VisualError> {
     let Some(textures) = data.get("embedded_textures") else {
-        return Ok(dependencies);
+        return Ok(Vec::new());
     };
     let invalid = VisualError::Field("embedded_textures");
     let mut seen = BTreeSet::new();
+    let mut paths = Vec::new();
     for texture in textures.as_array().ok_or(invalid)? {
         if texture.as_object().is_none_or(|fields| fields.len() != 3)
             || texture["type"] != "plist_embedded"
@@ -186,12 +200,9 @@ fn animation_dependencies(data: &Value) -> Result<Vec<Dependency<'_>>, VisualErr
         if !path.is_one_of(&["plist"]) || !seen.insert(path.relative()) {
             return Err(invalid);
         }
-        dependencies.push(Dependency {
-            path: path.relative(),
-            role: Role::Plist,
-        });
+        paths.push(path);
     }
-    Ok(dependencies)
+    Ok(paths)
 }
 
 fn visual(image: ImageSource<'_>, role: Role) -> Dependency<'_> {
