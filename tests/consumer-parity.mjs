@@ -738,11 +738,20 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   const route = {scene: "another_scene", condition: "Available"};
   const ordered = {mode: "conditional", routes: [route, {scene: "later_scene", condition: "Later"}]};
   verify(ordered, null, 0);
-  const step = values => JSON.parse(client.resolve_transition_step(JSON.stringify(ordered), JSON.stringify(values)));
-  assert.deepEqual(step({Later: true}).value, {condition: "Available"});
-  assert.deepEqual(step({Available: false}).value, {condition: "Later"});
-  assert.equal(step({Available: true}).value, "another_scene");
-  assert.equal(step({Available: false, Later: false}).value, null);
+  for (const [answers, expected] of [[[true], "another_scene"], [[false, true], "later_scene"], [[false, false], null]]) {
+    const evaluation = new client.SceneRouteEvaluation(JSON.stringify(ordered));
+    try {
+      assert.equal(evaluation.submit(true), false);
+      for (const [index, answer] of answers.entries()) {
+        assert.deepEqual(JSON.parse(evaluation.step()).value, {condition: ordered.routes[index].condition});
+        assert.equal(evaluation.submit(answer), true);
+        assert.equal(evaluation.submit(!answer), false);
+      }
+      assert.equal(JSON.parse(evaluation.step()).value, expected);
+    } finally {
+      evaluation.free();
+    }
+  }
   verify({mode: "conditional", routes: [route, route]}, {
     reference: "ui.button.start", reason: 'Routes(DuplicateCondition("Available"))',
   }, 3);

@@ -175,5 +175,10 @@ UVs that round to the full bitmap. Partial crops are rejected (S23).
 The migration candidate check also covers unique, ambiguous, explicitly
 selected and mismatched candidates through the native bridge.
 
+The Client route adapter test runs each condition evaluation in its own WASM
+object. It covers requesting conditions in route order, rejecting duplicate
+submissions, stopping at the first true result and returning no destination
+when all conditions are false.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
