@@ -1,7 +1,9 @@
 use crate::geometry::Affine;
 
 mod clock;
+mod geometry;
 pub use clock::{AnimationClock, ClockError, HiddenPlayback, PlaybackTime};
+pub use geometry::{SpriteGeometry, SpriteGeometryError, sprite_bounds};
 
 pub const ARMATURE_FPS: f64 = 60.0;
 

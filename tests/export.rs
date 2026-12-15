@@ -131,6 +131,18 @@ fn widget_export_resolves_track_tags_and_samples_inherited_pose() {
     assert_eq!(pose.draw[0].matrix.project([0.0, 0.0]), [-94.0, -80.0]);
     assert_eq!(pose.draw[0].fraction, 0.5);
     assert_eq!(pose.draw[0].alpha, 128.0 / 255.0);
+    let geometry = pose.draw[0]
+        .geometry(scene_logic::uv::TextureSize::new(20, 8).unwrap(), 1)
+        .unwrap()
+        .unwrap();
+    assert_eq!(geometry.patch.uv.edges(), [0.0, 0.0, 0.5, 1.0]);
+    assert_eq!(
+        scene_logic::animation::sprite_bounds([geometry])
+            .unwrap()
+            .unwrap()
+            .size,
+        [10.0, 8.0]
+    );
 }
 
 #[test]

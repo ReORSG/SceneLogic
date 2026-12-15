@@ -5,6 +5,7 @@ use crate::animation::{
     ARMATURE_FPS, Bone, BonePose, DrawProperties, Keyframe, Timeline, logical_frame, pose_at,
 };
 use crate::geometry::Affine;
+use crate::uv::TextureSize;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -26,6 +27,19 @@ pub struct ArmatureDraw<'a> {
     pub z: f64,
     pub tint: [f64; 4],
     pub blend: [u16; 2],
+}
+
+impl ArmatureDraw<'_> {
+    pub fn geometry(
+        self,
+        binding: crate::export::DisplayBinding<'_>,
+        image: TextureSize,
+        texture: u32,
+    ) -> Result<Option<crate::animation::SpriteGeometry>, crate::export::DisplayError> {
+        binding.validate_extent(image)?;
+        crate::animation::SpriteGeometry::new(self.matrix, image, binding.pivot, 1.0, texture)
+            .map_err(crate::export::DisplayError::Geometry)
+    }
 }
 
 #[derive(Debug, PartialEq)]

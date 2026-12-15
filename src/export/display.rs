@@ -15,6 +15,7 @@ pub enum DisplayError {
     MissingAtlas(String),
     MissingImage(String),
     DimensionMismatch,
+    Geometry(crate::animation::SpriteGeometryError),
     Reference(ExportError),
 }
 

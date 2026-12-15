@@ -47,6 +47,33 @@ fn scene_animation_clock_distinguishes_hidden_policies_and_foreground_pause() {
 }
 
 #[test]
+fn animation_sprite_bounds_include_pivot_rotation_and_all_visible_parts() {
+    use scene_logic::animation::{SpriteGeometry, sprite_bounds};
+    use scene_logic::geometry::Affine;
+    use scene_logic::uv::TextureSize;
+    let image = TextureSize::new(10, 4).unwrap();
+    let first = SpriteGeometry::new(Affine::IDENTITY, image, [0.0, 0.0], 1.0, 1)
+        .unwrap()
+        .unwrap();
+    let second = SpriteGeometry::new(
+        Affine([0.0, 1.0, -1.0, 0.0, 12.0, 4.0]),
+        image,
+        [0.0, 0.0],
+        1.0,
+        1,
+    )
+    .unwrap()
+    .unwrap();
+    let bounds = sprite_bounds([first, second]).unwrap().unwrap();
+    assert_eq!(bounds.origin, [0.0, 0.0]);
+    assert_eq!(bounds.size, [12.0, 14.0]);
+    assert_eq!(
+        SpriteGeometry::new(Affine::IDENTITY, image, [0.5; 2], 0.0, 1),
+        Ok(None)
+    );
+}
+
+#[test]
 fn armature_frames_loop_or_hold_and_sample_discrete_display() {
     assert_eq!(frame_at(1.0, ARMATURE_FPS, 24, true), Ok(12));
     assert_eq!(frame_at(1.0, ARMATURE_FPS, 24, false), Ok(23));

@@ -89,6 +89,24 @@ pub struct Draw {
     pub matrix: Affine,
     pub fraction: f64,
     pub alpha: f64,
+    pub pivot: [f64; 2],
+}
+
+impl Draw {
+    pub fn geometry(
+        self,
+        image: crate::uv::TextureSize,
+        texture: u32,
+    ) -> Result<Option<crate::animation::SpriteGeometry>, crate::animation::SpriteGeometryError>
+    {
+        crate::animation::SpriteGeometry::new(
+            self.matrix,
+            image,
+            self.pivot,
+            self.fraction,
+            texture,
+        )
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -159,6 +177,7 @@ pub fn pose(
                 matrix: matrix.compose(Affine::placement([0.0; 2], scale, 0.0, [false; 2])),
                 fraction,
                 alpha,
+                pivot: node.anchor,
             });
         }
         // Children are offset from the parent's normalized anchor.
