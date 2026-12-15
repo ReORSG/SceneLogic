@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `369ab08` applies the validated SceneLogic layer order to drawing,
+input and scroll membership in saved Scene previews (S03). Drafts still use
+the editable WASM layout. The cross-consumer test checks the saved preview
+against Client for nested absolute layers. The combined Tools and
+consumer-parity run passed 84 tests, and the Tools bridge passed build and
+Clippy.
+
 Client batches content invalidations for the active Scene. A visual with
 multiple changed dependencies reloads once per batch, unrelated visuals
 remain loaded, and the audio adapter invalidates each affected binding

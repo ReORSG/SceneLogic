@@ -185,7 +185,9 @@ test("Tools extracts validated text labels from a shared Scene layout", () => {
   ]]);
   const preview = runTools("preview-scene-document", document);
   assert.equal(preview.status, 0, preview.stderr);
-  assert.deepEqual(JSON.parse(preview.stdout).assets.ui.image.panel.texts, [label]);
+  const parsedPreview = JSON.parse(preview.stdout);
+  assert.deepEqual(parsedPreview.data.assets.ui.image.panel.texts, [label]);
+  assert.deepEqual(parsedPreview.layers, document.asset_order);
   document.assets.background.main = {texts: []};
   const invalid = runTools("scene-text-labels", document);
   assert.equal(invalid.status, 0, invalid.stderr);
@@ -1022,6 +1024,9 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     const result = initialize();
     assert.equal(result.ok, true, result.error);
     assert.deepEqual(result.value.order, [references[3], references[0], references[1], references[2]]);
+    const saved = runTools("preview-scene-document", scene);
+    assert.equal(saved.status, 0, saved.stderr);
+    assert.deepEqual(JSON.parse(saved.stdout).layers, result.value.order);
     assert.deepEqual(toolsLayout(), result.value.order);
 
     inner.asset.layer = child.asset.layer;
