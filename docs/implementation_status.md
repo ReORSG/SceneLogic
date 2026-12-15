@@ -20,8 +20,9 @@
 | S22 | Typed rename and deletion preserve asset references and regenerate embedded layers. Copy, conversion, group edits, and document integration remain pending. |
 | S23 | Typed v1 header upgrade and exact legacy generated-PNG candidate selection are implemented. JSON traversal, byte hashing, rewrite and Tools integration remain pending. |
 | S24 | Root Action bindings and external identifiers resolve through a typed control index, with scope, ambiguity and transition checks. Scene traversal, Quest file parsing and consumer wiring remain pending. |
-| S01–S04, S17, S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S25 | Client-compatible fingerprint framing, derived resource key framing, and material revision comparison are implemented. Canonical Scene inputs, hashing adapters and consumer integration remain pending. |
+| S01–S04, S17 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (37), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (39), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.

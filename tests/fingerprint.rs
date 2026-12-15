@@ -1,0 +1,108 @@
+use scene_logic::fingerprint::{
+    AssetRevision, DerivedInput, DerivedKind, FingerprintError, Incompatibility, ModelIdentity,
+    RevisionImpact, write_structure,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[test]
+fn structure_framing_preserves_the_client_wire_bytes_and_validates_first() {
+    let mut bytes = Vec::new();
+    write_structure("a", &[("x", b"raw")], |part| bytes.extend_from_slice(part)).unwrap();
+    let expected = [
+        b"structure-model-v1".as_slice(),
+        &1_u64.to_be_bytes(),
+        b"a",
+        &1_u32.to_be_bytes(),
+        &1_u64.to_be_bytes(),
+        b"x",
+        &3_u64.to_be_bytes(),
+        b"raw",
+    ]
+    .concat();
+    assert_eq!(bytes, expected);
+    assert_eq!(
+        write_structure("a", &[("x", b"a"), ("x", b"b")], |_| panic!(
+            "invalid input must not write"
+        )),
+        Err(FingerprintError::InvalidLabel)
+    );
+    let preimage = |inputs: &[(&str, &[u8])]| {
+        let mut out = Vec::new();
+        write_structure("a", inputs, |part| out.extend_from_slice(part)).unwrap();
+        out
+    };
+    assert_ne!(
+        preimage(&[("x", b"a"), ("y", b"b")]),
+        preimage(&[("y", b"b"), ("x", b"a")])
+    );
+}
+
+#[test]
+fn revision_comparison_distinguishes_structure_and_material_changes() {
+    let structure = ModelIdentity {
+        fingerprint: [2; 32],
+        structure_sha256: [3; 32],
+    };
+    let old = BTreeMap::from([
+        ("retained", [1; 32]),
+        ("changed", [2; 32]),
+        ("removed", [3; 32]),
+    ]);
+    let new = BTreeMap::from([
+        ("retained", [1; 32]),
+        ("changed", [8; 32]),
+        ("added", [4; 32]),
+    ]);
+    let before = AssetRevision {
+        structure,
+        materials: &old,
+    };
+    assert_eq!(before.compare(&before), RevisionImpact::Unchanged);
+    assert_eq!(
+        before.compare(&AssetRevision {
+            structure,
+            materials: &new
+        }),
+        RevisionImpact::MaterialsChanged(BTreeSet::from(["changed", "removed", "added"]))
+    );
+    let replaced = ModelIdentity {
+        structure_sha256: [0; 32],
+        ..structure
+    };
+    assert_eq!(
+        before.compare(&AssetRevision {
+            structure: replaced,
+            materials: &old
+        }),
+        RevisionImpact::StructureChanged
+    );
+    assert_eq!(
+        structure.check(structure, "missing", &BTreeSet::from(["idle"])),
+        Err(Incompatibility::ArmatureMissing)
+    );
+    let hash_input = |kind, parameters: &[u8], dependencies| {
+        let mut bytes = Vec::new();
+        DerivedInput {
+            kind,
+            algorithm_version: 1,
+            source: [0; 32],
+            dependencies,
+            parameters,
+        }
+        .write_preimage(|part| bytes.extend_from_slice(part))
+        .unwrap();
+        bytes
+    };
+    assert_ne!(
+        hash_input(DerivedKind::Pose, b"1", &old),
+        hash_input(DerivedKind::Atlas, b"1", &old)
+    );
+    assert_ne!(
+        hash_input(DerivedKind::Pose, b"1", &old),
+        hash_input(DerivedKind::Pose, b"2", &old)
+    );
+    assert_ne!(
+        hash_input(DerivedKind::Pose, b"1", &old),
+        hash_input(DerivedKind::Pose, b"1", &new)
+    );
+}

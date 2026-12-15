@@ -7,6 +7,7 @@ pub mod bindings;
 pub mod button;
 pub mod drawing;
 pub mod edit;
+pub mod fingerprint;
 pub mod geometry;
 pub mod input;
 pub mod isometric;
