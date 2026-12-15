@@ -38,6 +38,8 @@ Tools releases browser pointer capture when SceneLogic cancels a press on
 pointer exit, when interaction is disabled, or when the preview is replaced.
 Client pointer movement also delegates cancellation on exit or stale Scene
 context to SceneLogic and releases capture using the returned pointer.
+Client passes disabled physical hits through to the shared input selector.
+They block the background fallback without becoming eligible button targets.
 Client Scene parsing validates BGM and SE registrations through the same
 runtime audio bindings as the Tools load-plan diagnostic (S20).
 The shared load plan resolves authored SE names against those bindings and
