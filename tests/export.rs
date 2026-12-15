@@ -63,6 +63,29 @@ fn armature_skeleton_preserves_source_order_metadata_and_resolves_parents() {
 }
 
 #[test]
+fn armature_movement_samples_fractional_keys_and_retains_raw_duration() {
+    let fixture = br#"{"armature_data":[{"name":"hero","bone_data":[{"name":"body","x":10}]}],
+        "animation_data":[{"name":"hero","mov_data":[{"name":"idle","dr":-1,"lp":1,
+        "mov_bone_data":[{"name":"body","frame_data":[
+            {"fi":3.5,"x":10,"dI":2},{"fi":0.5,"x":4,"dI":1}
+        ]}]}]}]}"#;
+    let document = ExportDocument::parse(fixture, 4096).unwrap();
+    let movement = document.armature_movement(Some("hero"), "idle").unwrap();
+    assert_eq!(movement.source_duration, -1.0);
+    assert_eq!(movement.duration, 4.0);
+    assert!(movement.looping);
+    let pose = movement.pose(2.0 / 60.0).unwrap();
+    assert_eq!(pose[0].matrix.project([0.0, 0.0]), [17.0, 0.0]);
+    assert_eq!(pose[0].display, Some(1));
+    assert_eq!(
+        movement.pose(4.0 / 60.0).unwrap()[0]
+            .matrix
+            .project([0.0, 0.0]),
+        [14.0, 0.0]
+    );
+}
+
+#[test]
 fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
     let export = path("./assets/models/a/export/Hero.ExportJson");
     let a = path("./assets/models/a/textures/Hero0.PLIST");

@@ -3,6 +3,9 @@ use crate::animation::{Bone, BonePose, Timeline, Transform, pose};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod movement;
+pub use movement::ArmatureMovement;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum ArmatureError<'a> {
     InvalidField(&'static str),
@@ -11,6 +14,10 @@ pub enum ArmatureError<'a> {
     DuplicateBone(&'a str),
     UnknownParent(&'a str),
     ParentCycle(&'a str),
+    MissingMovement,
+    Motion(super::ExportError),
+    UnknownTimelineBone(&'a str),
+    DuplicateTimeline(&'a str),
     Pose(crate::animation::AnimationError),
 }
 
@@ -154,14 +161,21 @@ fn rest_bone<'a>(
         name,
         parent: None,
         source_index,
-        rest: Transform {
-            position: [number(record, "x", 0.0)?, number(record, "y", 0.0)?],
-            scale: [number(record, "cX", 1.0)?, number(record, "cY", 1.0)?],
-            skew: [number(record, "kX", 0.0)?, number(record, "kY", 0.0)?],
-        },
+        rest: transform(record)?,
         display: display as i32,
         z: number(record, "z", 0.0)?,
         displays: list(record, "display_data")?,
+    })
+}
+
+fn transform(record: &Value) -> Result<Transform, ArmatureError<'_>> {
+    if !record.is_object() {
+        return Err(ArmatureError::InvalidField("transform"));
+    }
+    Ok(Transform {
+        position: [number(record, "x", 0.0)?, number(record, "y", 0.0)?],
+        scale: [number(record, "cX", 1.0)?, number(record, "cY", 1.0)?],
+        skew: [number(record, "kX", 0.0)?, number(record, "kY", 0.0)?],
     })
 }
 

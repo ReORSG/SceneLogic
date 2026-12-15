@@ -11,14 +11,14 @@ fn armature_frames_loop_or_hold_and_sample_discrete_display() {
         Err(AnimationError::InvalidTime)
     );
     let first = Keyframe {
-        frame: 0,
+        frame: 0.0,
         transform: Transform::default(),
         color: [0.0; 4],
         display: Some(0),
         tween: Some(4.0),
     };
     let last = Keyframe {
-        frame: 10,
+        frame: 10.0,
         transform: Transform {
             position: [8.0, 4.0],
             ..Transform::default()
@@ -38,7 +38,7 @@ fn armature_frames_loop_or_hold_and_sample_discrete_display() {
 #[test]
 fn armature_pose_applies_parent_scale_and_frame_tint() {
     let key = Keyframe {
-        frame: 0,
+        frame: 0.0,
         transform: Transform {
             position: [1.0, 2.0],
             ..Transform::default()

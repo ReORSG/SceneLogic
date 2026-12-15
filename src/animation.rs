@@ -15,7 +15,21 @@ pub fn frame_at(
     duration: u32,
     looping: bool,
 ) -> Result<u32, AnimationError> {
-    if !elapsed.is_finite() || !fps.is_finite() || fps <= 0.0 || duration == 0 {
+    logical_frame(elapsed, fps, f64::from(duration), looping).map(|frame| frame as u32)
+}
+
+pub(crate) fn logical_frame(
+    elapsed: f64,
+    fps: f64,
+    duration: f64,
+    looping: bool,
+) -> Result<f64, AnimationError> {
+    if !elapsed.is_finite()
+        || !fps.is_finite()
+        || fps <= 0.0
+        || !duration.is_finite()
+        || duration < 1.0
+    {
         return Err(AnimationError::InvalidTime);
     }
     // Logical frame = floor(elapsed seconds * fps); loop or hold the final frame.
@@ -23,12 +37,11 @@ pub fn frame_at(
     if !frame.is_finite() {
         return Err(AnimationError::InvalidTime);
     }
-    let duration = f64::from(duration);
     Ok(if looping {
         frame % duration
     } else {
         frame.min(duration - 1.0)
-    } as u32)
+    })
 }
 
 pub fn easing(code: f64, ratio: f64) -> f64 {
@@ -110,7 +123,7 @@ fn zip<const N: usize>(left: [f64; N], right: [f64; N], f: impl Fn(f64, f64) -> 
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Keyframe {
-    pub frame: u32,
+    pub frame: f64,
     pub transform: Transform,
     pub color: [f64; 4],
     pub display: Option<i32>,
@@ -121,13 +134,21 @@ pub struct Timeline<'a>(&'a [Keyframe]);
 
 impl<'a> Timeline<'a> {
     pub fn new(frames: &'a [Keyframe]) -> Result<Self, AnimationError> {
-        if frames.windows(2).any(|pair| pair[0].frame >= pair[1].frame) {
+        if frames
+            .iter()
+            .any(|key| !key.frame.is_finite() || key.frame < 0.0)
+            || frames.windows(2).any(|pair| pair[0].frame >= pair[1].frame)
+        {
             return Err(AnimationError::InvalidTimeline);
         }
         Ok(Self(frames))
     }
 
     pub fn sample(&self, at: u32) -> Option<Keyframe> {
+        self.sample_at(f64::from(at))
+    }
+
+    fn sample_at(&self, at: f64) -> Option<Keyframe> {
         let index = self
             .0
             .partition_point(|key| key.frame <= at)
@@ -139,7 +160,7 @@ impl<'a> Timeline<'a> {
         // Progress is measured between authored keyframes. Interpolate skew directly.
         let ratio = easing(
             code,
-            f64::from(at.saturating_sub(result.frame)) / f64::from(next.frame - result.frame),
+            ((at - result.frame) / (next.frame - result.frame)).clamp(0.0, 1.0),
         );
         let lerp = |a, b| a + (b - a) * ratio;
         let a = result.transform;
@@ -169,10 +190,14 @@ pub struct BonePose {
 }
 
 pub fn pose(bones: &[Bone<'_>], frame: u32) -> Result<Vec<BonePose>, AnimationError> {
+    pose_at(bones, f64::from(frame))
+}
+
+pub(crate) fn pose_at(bones: &[Bone<'_>], frame: f64) -> Result<Vec<BonePose>, AnimationError> {
     let mut world = Vec::with_capacity(bones.len());
     let mut output = Vec::with_capacity(bones.len());
     for bone in bones {
-        let sample = bone.timeline.sample(frame);
+        let sample = bone.timeline.sample_at(frame);
         let mut transform = sample.map_or(bone.rest, |key| bone.rest.offset(key.transform));
         if let Some(parent) = bone.parent {
             transform =

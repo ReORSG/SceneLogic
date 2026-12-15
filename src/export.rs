@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod armature;
 mod document;
-pub use armature::{ArmatureError, RestBone, Skeleton};
+pub use armature::{ArmatureError, ArmatureMovement, RestBone, Skeleton};
 pub use document::{ExportDocument, ExportDocumentError};
 
 const RESOURCE_FOLDERS: &[&str] = &[
