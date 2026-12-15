@@ -13,6 +13,7 @@ pub mod geometry;
 pub mod index;
 pub mod input;
 pub mod isometric;
+pub mod layout;
 pub mod loading;
 pub mod migration;
 pub mod scroll;
