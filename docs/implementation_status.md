@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+The consumer comparison in [test_report.md](test_report.md) verifies atlas
+restoration and dependency lookup through the actual Client WASM and Tools
+native entry points (S16 and S17).
+
 | Scope | Current status |
 |---|---|
 | S01 | Client uses the shared Scene v2 envelope for serialization and deserialization. The shared parser supports duplicate-key rejection and the Client input size limit. Wire preparation assembles layout, transform matrices, slice windows, initial visibility, button transitions and resource planning. End-to-end consumer validation and remaining appearance fields are pending. |

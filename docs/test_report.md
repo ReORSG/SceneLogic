@@ -70,5 +70,13 @@ entry points. Client's Node test also checks the Canvas calls and rejects an
 out-of-bounds crop before allocating a canvas. Tools Pillow pixel execution was
 unavailable in this environment.
 
+The reproducible consumer comparison uses the Client WASM bindings and the
+Tools native bridge from sibling checkouts. Run `npm run pretest` in Client
+and `cargo build --offline --locked --bin scene-tools-bridge` in Tools, then
+run `node --test tests/consumer-parity.mjs` in SceneLogic. Both tests passed
+on Windows. They compare atlas restoration and bounds rejection, and
+animation dependency resolution for exact, case-folded, sibling, ambiguous
+and missing references.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
