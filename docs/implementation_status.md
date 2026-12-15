@@ -7,8 +7,9 @@
 | S07 | Variable-width button geometry and draw-only press transform are implemented. Scene state parsing, consumer wiring, and pixel parity are pending. |
 | S08 | Typed nine- and three-slice patch generation, UV cropping, and bounds are implemented. Consumer integration and shared output limit selection are pending. |
 | S09 | Per-placement drawing quads, scissor, shared viewport projection, and hit testing are implemented. Scene layering, overlap policy, and consumer parity are pending. |
-| S01–S04, S10–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S10–S11 | Typed exclusive toggle proposals and visibility closure are implemented, including shared targets, structural hide, and group overrides. Button-driven group latching and consumer integration and parity remain pending. |
+| S01–S04, S12–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (9), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (11), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
