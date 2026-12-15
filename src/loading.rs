@@ -88,6 +88,7 @@ pub enum PlanError<'a> {
 pub struct Plan<'a> {
     ticket: Ticket,
     resources: BTreeMap<&'a str, Resource<'a>>,
+    direct_uses: BTreeMap<&'a str, BTreeSet<Usage<'a>>>,
 }
 
 impl<'a> Plan<'a> {
@@ -108,6 +109,7 @@ impl<'a> Plan<'a> {
         let mut plan = Self {
             ticket: ticket.clone(),
             resources: BTreeMap::new(),
+            direct_uses: BTreeMap::new(),
         };
         for (&reference, binding) in bindings {
             let priority = match stage {
@@ -145,6 +147,11 @@ impl<'a> Plan<'a> {
                     });
             }
         }
+        plan.direct_uses = plan
+            .resources
+            .iter()
+            .map(|(&path, resource)| (path, resource.uses.clone()))
+            .collect();
         Ok(plan)
     }
 
@@ -152,6 +159,7 @@ impl<'a> Plan<'a> {
         &self.resources
     }
 
+    /// Records readiness and the complete discovery result for the resource.
     pub fn complete(
         &mut self,
         ticket: &Ticket,
@@ -173,8 +181,25 @@ impl<'a> Plan<'a> {
             }
         };
         resource.readiness = Readiness::Ready;
-        resource.dependencies.extend(dependencies.iter().copied());
-        let mut pending = vec![path];
+        let dependencies = dependencies.iter().copied().collect();
+        let removed = !resource.dependencies.is_subset(&dependencies);
+        resource.dependencies = dependencies;
+        if removed {
+            // A retry can replace a discovered path. Rebuild usage from the
+            // authored bindings so alternate paths to shared files retain priority.
+            for (path, resource) in &mut self.resources {
+                resource.uses = self.direct_uses.get(path).cloned().unwrap_or_default();
+            }
+            self.propagate(self.direct_uses.keys().copied().collect());
+            self.resources
+                .retain(|_, resource| !resource.uses.is_empty());
+        } else {
+            self.propagate(vec![path]);
+        }
+        Ok(())
+    }
+
+    fn propagate(&mut self, mut pending: Vec<&'a str>) {
         while let Some(path) = pending.pop() {
             let resource = &self.resources[path];
             let origins = resource.uses.clone();
@@ -191,7 +216,6 @@ impl<'a> Plan<'a> {
                 }
             }
         }
-        Ok(())
     }
 
     pub fn critical_ready(&self) -> bool {

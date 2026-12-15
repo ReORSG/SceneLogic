@@ -89,6 +89,28 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     assert!(!plan.critical_ready());
     plan.complete(&ticket, "shared.png", Ok(&[])).unwrap();
     assert!(plan.critical_ready());
+
+    plan.complete(
+        &ticket,
+        "main.plist",
+        Ok(&[Dependency {
+            path: "replacement.png",
+            role: Role::Texture,
+        }]),
+    )
+    .unwrap();
+    assert_eq!(
+        plan.resources()["shared.png"].priority(),
+        Priority::Prefetch
+    );
+    assert_eq!(
+        plan.resources()["replacement.png"].priority(),
+        Priority::Required
+    );
+    assert!(!plan.critical_ready());
+    plan.complete(&ticket, "main.plist", Ok(&[])).unwrap();
+    assert!(!plan.resources().contains_key("replacement.png"));
+    assert!(plan.critical_ready());
 }
 
 #[test]
