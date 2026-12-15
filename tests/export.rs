@@ -1,7 +1,7 @@
 use scene_logic::asset::{AssetPath, PathUse};
 use scene_logic::export::{
-    Catalog, ExportDocument, ExportDocumentError, ExportError, Kind, MotionIndex, classify,
-    default_armature_atlas,
+    Catalog, ExportDocument, ExportDocumentError, ExportError, Kind, MotionIndex,
+    armature_duration, classify, default_armature_atlas,
 };
 
 fn path(text: &str) -> AssetPath<'_> {
@@ -71,6 +71,12 @@ fn armature_skeleton_preserves_source_order_metadata_and_resolves_parents() {
 
 #[test]
 fn armature_movement_samples_fractional_keys_and_retains_raw_duration() {
+    assert_eq!(armature_duration(-1.0, 3.5), Some(4.0));
+    assert_eq!(armature_duration(0.0, -3.0), Some(1.0));
+    assert_eq!(armature_duration(2.0, 3.5), Some(2.0));
+    assert_eq!(armature_duration(2.5, 3.5), None);
+    assert_eq!(armature_duration(0.0, f64::INFINITY), None);
+    assert_eq!(armature_duration(0.0, 9_007_199_254_740_991.0), None);
     let fixture = br#"{"armature_data":[{"name":"hero","bone_data":[{"name":"body","x":10}]}],
         "animation_data":[{"name":"hero","mov_data":[{"name":"idle","dr":-1,"lp":1,
         "mov_bone_data":[{"name":"body","frame_data":[

@@ -130,6 +130,22 @@ impl<'a> ArmatureMovement<'a> {
     }
 }
 
+/// Resolves the end-exclusive duration using the largest authored key time.
+/// Pass zero when the movement contains no keys.
+pub fn armature_duration(source_duration: f64, latest_frame: f64) -> Option<f64> {
+    if !source_duration.is_finite() || !latest_frame.is_finite() {
+        return None;
+    }
+    // For dr <= 0, duration = max(1, floor(latest_frame) + 1).
+    let duration = if source_duration <= 0.0 {
+        (latest_frame.floor() + 1.0).max(1.0)
+    } else {
+        source_duration
+    };
+    const MAX_EXACT_FRAME: f64 = 9_007_199_254_740_991.0;
+    (duration.fract() == 0.0 && duration <= MAX_EXACT_FRAME).then_some(duration)
+}
+
 fn parse_movement<'a>(
     name: &'a str,
     skeleton: Skeleton<'a>,
@@ -156,15 +172,8 @@ fn parse_movement<'a>(
         }
     }
     let source_duration = number(movement, "dr", 0.0)?;
-    // A missing or nonpositive duration counts frames through the last authored key.
-    let duration = if source_duration <= 0.0 {
-        latest.floor() + 1.0
-    } else {
-        source_duration
-    };
-    if duration.fract() != 0.0 || duration > 9_007_199_254_740_991.0 {
-        return Err(ArmatureError::InvalidField("dr"));
-    }
+    let duration =
+        armature_duration(source_duration, latest).ok_or(ArmatureError::InvalidField("dr"))?;
     Ok(ArmatureMovement {
         name,
         skeleton,

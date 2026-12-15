@@ -8,7 +8,7 @@ mod document;
 mod widget;
 pub use armature::{
     ArmatureDisplay, ArmatureDraw, ArmatureError, ArmatureMovement, ArmatureRenderPose, RestBone,
-    Skeleton,
+    Skeleton, armature_duration,
 };
 pub use dependencies::{ExportDependencies, ExportDependency, ExportDependencyError};
 pub use display::{DisplayAsset, DisplayBinding, DisplayError, DisplayResolver};

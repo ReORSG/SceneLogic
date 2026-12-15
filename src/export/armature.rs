@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 mod movement;
-pub use movement::{ArmatureDraw, ArmatureMovement, ArmatureRenderPose};
+pub use movement::{ArmatureDraw, ArmatureMovement, ArmatureRenderPose, armature_duration};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ArmatureError<'a> {
