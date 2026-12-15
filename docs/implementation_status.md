@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `cc15c208` keeps prefetch bindings in the shared Entry plan when a
+startup preview also requires its initially visible bindings (S15).
+The native test verifies that a prefetched SE is scheduled and that its
+pending state cannot delay initial readiness. The 10 runtime tests, WASM
+check and targeted Clippy passed.
+
 Tools `1b1f3ca` builds the saved-preview layer order and resource diagnostics
 from one validated Scene layout (S03/S15). The Python host still checks actual
 files and displays any load-plan errors as warnings. The consumer contract
