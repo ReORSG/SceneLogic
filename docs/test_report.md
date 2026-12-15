@@ -234,3 +234,10 @@ authoritative economy record.
 
 Native Tools WebView and decoded atlas pixels were not verified. The Python
 environment lacks pywebview, Playwright, Pillow and pytest.
+
+An isolated copy of committed Tools `6473260` with SceneLogic `04b488f` in
+its local `SceneLogic` directory passed `cargo check --offline --locked
+--all-targets` and the release build for `scene-preview-clock` on
+`wasm32-unknown-unknown`. This verifies that the existing Tools Rust sources
+compile against the newer crate before wiring newer APIs into the adapters.
+The live Tools submodule still points to `043e8c8`.
