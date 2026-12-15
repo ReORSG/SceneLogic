@@ -763,3 +763,7 @@ Atlas restoration exposes an exact affine transform from the packed rectangle
 to its upright output, including clipping and both quarter-turn directions.
 The current Client Canvas and Tools raster adapters still apply the rotation
 from their pinned restoration results.
+
+Shared scroll input converts deltas only on enabled axes. Overflow on an
+enabled axis rejects the operation, while a finite delta on a disabled axis
+cannot block movement on the enabled axis.

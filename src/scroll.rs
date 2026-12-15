@@ -130,12 +130,19 @@ impl ScrollViewport {
         view: Viewport,
         surface_delta: [f64; 2],
     ) -> Option<ScrollPosition> {
-        if !view.scale.is_finite() || view.scale <= 0.0 {
+        if !view.scale.is_finite()
+            || view.scale <= 0.0
+            || !surface_delta.into_iter().all(f64::is_finite)
+        {
             return None;
         }
         // Convert a surface wheel delta to logical offset by dividing by viewport scale.
         self.position(std::array::from_fn(|axis| {
-            position.0[axis] + surface_delta[axis] / view.scale
+            if self.axes[axis] {
+                position.0[axis] + surface_delta[axis] / view.scale
+            } else {
+                0.0
+            }
         }))
     }
 }

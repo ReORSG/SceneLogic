@@ -59,6 +59,15 @@ fn scroll_moves_content_in_scene_units_and_rejects_ambiguous_hits() {
     );
     let position = group.wheel(Default::default(), view, [25.0, 20.0]).unwrap();
     assert_eq!(position.offset(), [50.0, 0.0]);
+    assert_eq!(
+        group.wheel(Default::default(), view, [25.0, f64::MAX]),
+        Some(position)
+    );
+    assert!(
+        group
+            .wheel(Default::default(), view, [f64::MAX, 20.0])
+            .is_none()
+    );
     let content = Some(Rect {
         origin: [-50.0, -50.0],
         size: [120.0, 100.0],
