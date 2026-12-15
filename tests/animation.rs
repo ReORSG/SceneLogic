@@ -179,6 +179,23 @@ fn armature_frames_loop_or_hold_and_sample_discrete_display() {
 }
 
 #[test]
+fn animation_blend_factors_validate_integers_and_destination_limits() {
+    use scene_logic::animation::{DEFAULT_BLEND, blend_factors};
+
+    assert_eq!(blend_factors(770.0, 771.0), Some(DEFAULT_BLEND));
+    assert_eq!(blend_factors(776.0, 775.0), Some([776, 775]));
+    assert_eq!(blend_factors(0.0, 1.0), Some([0, 1]));
+    for (source, destination) in [
+        (775.0, 776.0),
+        (767.0, 0.0),
+        (770.5, 771.0),
+        (f64::NAN, 1.0),
+    ] {
+        assert_eq!(blend_factors(source, destination), None);
+    }
+}
+
+#[test]
 fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
     use scene_logic::animation::particle::{GravityEmitter, ParticleError};
     use scene_logic::geometry::Affine;

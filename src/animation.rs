@@ -163,11 +163,25 @@ pub struct DrawProperties {
     pub blend: [u16; 2],
 }
 
+/// Default source-alpha compositing factors used by Cocos Studio.
+pub const DEFAULT_BLEND: [u16; 2] = [770, 771];
+
+/// Validates an OpenGL blend pair used by a sprite or particle draw command.
+/// Source alpha saturate (776) is legal only as the source factor.
+pub fn blend_factors(source: f64, destination: f64) -> Option<[u16; 2]> {
+    fn factor(value: f64, maximum: f64) -> Option<u16> {
+        (value.fract() == 0.0
+            && (value == 0.0 || value == 1.0 || (768.0..=maximum).contains(&value)))
+        .then_some(value as u16)
+    }
+    Some([factor(source, 776.0)?, factor(destination, 775.0)?])
+}
+
 impl Default for DrawProperties {
     fn default() -> Self {
         Self {
             z: 0.0,
-            blend: [770, 771],
+            blend: DEFAULT_BLEND,
         }
     }
 }

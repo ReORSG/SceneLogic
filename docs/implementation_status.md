@@ -256,6 +256,10 @@ The common Gravity emitter can now sample directly from the visible interval
 of an Armature track (S15). It preserves the start across visible display
 changes, restarts after a hidden key, and produces no particles while hidden.
 The consumer raster paths still need to invoke the common emitter.
+The shared blend validator checks the source and destination factors
+independently. Gravity uses this validator and preserves Tools' truncation
+of authored plist values. Wiring the same validator into the consumer
+sprite adapters requires a newer SceneLogic pin (S18).
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native

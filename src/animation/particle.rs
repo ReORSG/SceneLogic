@@ -1,4 +1,4 @@
-use super::ARMATURE_FPS;
+use super::{ARMATURE_FPS, DEFAULT_BLEND, blend_factors};
 use crate::{geometry::Affine, plist::Value};
 
 const MAX_ACTIVE: u32 = 128;
@@ -93,12 +93,13 @@ impl GravityEmitter {
                 )
             })
         };
-        let factor = |key, default, cap| match n(key, default).trunc() {
-            factor if factor == 0.0 || factor == 1.0 || (768.0..=cap).contains(&factor) => {
-                Ok(factor as u16)
-            }
-            _ => Err(ParticleError::InvalidBlend),
-        };
+        let [source, destination] = DEFAULT_BLEND.map(f64::from);
+        // Preserve the authoring preview's truncation of numeric plist values.
+        let blend = blend_factors(
+            n("blendFuncSource", source).trunc(),
+            n("blendFuncDestination", destination).trunc(),
+        )
+        .ok_or(ParticleError::InvalidBlend)?;
         Ok(Self {
             count: (n("maxParticles", 0.0) as u32).min(MAX_ACTIVE),
             life: Variation(
@@ -122,10 +123,7 @@ impl GravityEmitter {
             ],
             start_color: color("start"),
             end_color: color("finish"),
-            blend: [
-                factor("blendFuncSource", 770.0, 776.0)?,
-                factor("blendFuncDestination", 771.0, 775.0)?,
-            ],
+            blend,
         })
     }
 

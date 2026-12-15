@@ -19,6 +19,15 @@ animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and
 particle drawing are separate from these checks.
 
+`animation::particle::GravityEmitter` parses the Gravity settings from a
+particle plist. `sample_visible` uses the authored display timeline to
+identify the current emission interval. Sampling returns one transform,
+RGBA tint and blend pair per live particle. The caller supplies the decoded
+texture dimensions and owner transform and draws the resulting commands.
+`animation::blend_factors` validates integer source and destination factors
+for both sprites and particles. The particle plist adapter retains the
+legacy preview's numeric truncation before validation.
+
 Use `FrameGeometry::from_plist_record` when the caller already knows the
 sprite name, such as in a batch that preserves the editor's frame labels.
 It validates the same packed rectangle, trim and source size as atlas-wide
