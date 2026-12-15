@@ -109,6 +109,41 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
 }
 
 #[test]
+fn embedded_button_transition_reads_conditions_in_wire_order() {
+    let title = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    document.asset_order.push("ui.toggle button.menu".into());
+    document.assets.ui.toggle.insert(
+        "menu".into(),
+        serde_json::json!({
+            "events": [{"type": "show", "asset": {
+                "group": "button", "name": "start", "layer": 1,
+                "critical": false, "prefetch": false, "data": {
+                    "transition": {"mode": "conditional", "routes": [
+                        {"condition": "ready", "scene": "home"},
+                        {"condition": "fallback", "scene": "setup"}
+                    ]}
+                }
+            }}]
+        }),
+    );
+    let layout = document.layout().unwrap();
+    let transitions = scene_logic::document::button_transitions(&layout).unwrap();
+    let (reference, binding) = transitions.first_key_value().unwrap();
+    assert_eq!(reference.as_str(), "ui.button.start");
+    let mut evaluated = Vec::new();
+    let destination = binding
+        .as_transition()
+        .resolve(|condition| {
+            evaluated.push(condition.to_owned());
+            Some(true)
+        })
+        .unwrap();
+    assert_eq!(destination, SceneName::new("home"));
+    assert_eq!(evaluated, ["ready"]);
+}
+
+#[test]
 fn wire_toggle_switches_exclusive_group_and_existing_assets() {
     let title = SceneName::new("title").unwrap();
     let mut document = SceneDocument::parse(SCENE, title).unwrap();

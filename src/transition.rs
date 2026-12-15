@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 const MAX_SCENE_NAME_BYTES: usize = 120;
-const MAX_ROUTES: usize = 64;
+pub(crate) const MAX_ROUTES: usize = 64;
 const MAX_CONDITION_BYTES: usize = 128;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -53,22 +53,12 @@ impl<'a> Transition<'a> {
     }
 
     pub fn conditional(routes: &'a [Route<'a>]) -> Result<Self, RouteError<'a>> {
-        if !(1..=MAX_ROUTES).contains(&routes.len()) {
-            return Err(RouteError::InvalidCount);
-        }
-        let mut seen = BTreeSet::new();
-        for route in routes {
-            let name = route.condition;
-            if !(1..=MAX_CONDITION_BYTES).contains(&name.len())
-                || !name.bytes().all(|c| c.is_ascii_alphabetic() || c == b'_')
-            {
-                return Err(RouteError::InvalidCondition(name));
-            }
-            if !seen.insert(name) {
-                return Err(RouteError::DuplicateCondition(name));
-            }
-        }
-        Ok(Self(TransitionKind::Conditional(routes)))
+        validate_routes(routes)?;
+        Ok(Self::validated_routes(routes))
+    }
+
+    pub(crate) fn validated_routes(routes: &'a [Route<'a>]) -> Self {
+        Self(TransitionKind::Conditional(routes))
     }
 
     pub fn diagnostics(
@@ -115,6 +105,25 @@ impl<'a> Transition<'a> {
             }
         }
     }
+}
+
+pub(crate) fn validate_routes<'a>(routes: &[Route<'a>]) -> Result<(), RouteError<'a>> {
+    if !(1..=MAX_ROUTES).contains(&routes.len()) {
+        return Err(RouteError::InvalidCount);
+    }
+    let mut seen = BTreeSet::new();
+    for route in routes {
+        let name = route.condition;
+        if !(1..=MAX_CONDITION_BYTES).contains(&name.len())
+            || !name.bytes().all(|c| c.is_ascii_alphabetic() || c == b'_')
+        {
+            return Err(RouteError::InvalidCondition(name));
+        }
+        if !seen.insert(name) {
+            return Err(RouteError::DuplicateCondition(name));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
