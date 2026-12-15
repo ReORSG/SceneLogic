@@ -1,0 +1,125 @@
+use super::{Assets, DocumentLayoutError, SceneDocument, layout::show_reference};
+use crate::edit::{AssetRef, EditError, Kind};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum DocumentEditError {
+    Layout(DocumentLayoutError),
+    Edit(EditError),
+    InvalidName,
+}
+
+impl SceneDocument {
+    /// Renames a registry key or an embedded asset while keeping its kind and layer.
+    pub fn rename_asset(&self, source: &AssetRef, name: &str) -> Result<Self, DocumentEditError> {
+        let (kind, old_name) = source.parts();
+        let destination = AssetRef::new(kind, name).ok_or(DocumentEditError::InvalidName)?;
+        let layout = self.layout().map_err(DocumentEditError::Layout)?;
+        let node = layout
+            .nodes
+            .get(source)
+            .ok_or_else(|| DocumentEditError::Edit(EditError::UnknownAsset(source.clone())))?;
+        if *source == destination {
+            return Ok(self.clone());
+        }
+        if layout.nodes.contains_key(&destination) {
+            return Err(DocumentEditError::Edit(EditError::NameCollision(
+                destination,
+            )));
+        }
+        let mut next = self.clone();
+        if node.owner.is_none() {
+            let registry = next.assets.registry_mut(kind);
+            let asset = registry
+                .remove(old_name)
+                .ok_or_else(|| DocumentEditError::Edit(EditError::UnknownAsset(source.clone())))?;
+            registry.insert(name.to_owned(), asset);
+        }
+        for list in [
+            &mut next.asset_order,
+            &mut next.critical,
+            &mut next.prefetch,
+        ] {
+            for reference in list {
+                if reference == source.as_str() {
+                    *reference = destination.as_str().to_owned();
+                }
+            }
+        }
+        for group in next.scroll_groups.values_mut() {
+            if let Some(members) = group.get_mut("members").and_then(Value::as_array_mut) {
+                for target in members {
+                    rename_reference(target, source, &destination);
+                }
+            }
+        }
+        for (registry_kind, registry) in next.assets.registries_mut() {
+            for asset in registry.values_mut() {
+                rename_in_asset(asset, registry_kind, source, &destination);
+            }
+        }
+        Ok(next)
+    }
+}
+
+impl Assets {
+    fn registries_mut(&mut self) -> [(Kind, &mut BTreeMap<String, Value>); 8] {
+        [
+            (Kind::Bgm, &mut self.bgm),
+            (Kind::Se, &mut self.se),
+            (Kind::Background, &mut self.background),
+            (Kind::Image, &mut self.ui.image),
+            (Kind::Button, &mut self.ui.button),
+            (Kind::Toggle, &mut self.ui.toggle),
+            (Kind::Window, &mut self.ui.window),
+            (Kind::Animation, &mut self.animation),
+        ]
+    }
+
+    fn registry_mut(&mut self, kind: Kind) -> &mut BTreeMap<String, Value> {
+        self.registries_mut()
+            .into_iter()
+            .find_map(|(candidate, registry)| (candidate == kind).then_some(registry))
+            .expect("all asset registries are included")
+    }
+}
+
+fn rename_in_asset(asset: &mut Value, kind: Kind, source: &AssetRef, destination: &AssetRef) {
+    let (source_kind, old_name) = source.parts();
+    let (_, name) = destination.parts();
+    if source_kind == Kind::Se && asset["se"] == old_name {
+        asset["se"] = Value::String(name.to_owned());
+    }
+    if kind != Kind::Toggle {
+        return;
+    }
+    let Some(events) = asset.get_mut("events").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for event in events {
+        match event["type"].as_str() {
+            Some("hide" | "show_existing") => {
+                if let Some(target) = event.get_mut("target") {
+                    rename_reference(target, source, destination);
+                }
+            }
+            Some("show") => {
+                let show = &mut event["asset"];
+                if let Some(reference) = show_reference(show) {
+                    if reference == *source {
+                        show["name"] = Value::String(name.to_owned());
+                    }
+                    rename_in_asset(&mut show["data"], reference.parts().0, source, destination);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn rename_reference(value: &mut Value, source: &AssetRef, destination: &AssetRef) {
+    if *value == source.as_str() {
+        *value = Value::String(destination.as_str().to_owned());
+    }
+}

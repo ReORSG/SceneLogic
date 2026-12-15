@@ -132,6 +132,10 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
     assert_eq!(child.as_str(), "ui.image.panel");
     assert_eq!(layout.nodes[child].owner.as_ref(), Some(owner));
     assert!(layout.nodes[child].loading.critical);
+    let renamed = document.rename_asset(child, "panel.2").unwrap();
+    let renamed_layout = renamed.layout().unwrap();
+    assert_eq!(renamed_layout.layers[0].as_str(), "ui.image.panel.2");
+    assert_eq!(renamed_layout.layers[1], *owner);
     document.critical.push("ui.image.panel".into());
     assert!(document.layout().is_err());
 }
@@ -298,6 +302,23 @@ fn wire_toggle_switches_exclusive_group_and_existing_assets() {
             .nodes
             .contains("ui.image.second")
     );
+    let source = scene_logic::edit::AssetRef::parse("ui.image.second").unwrap();
+    let renamed = document.rename_asset(&source, "second_panel").unwrap();
+    assert!(
+        renamed
+            .asset_order
+            .contains(&"ui.image.second_panel".into())
+    );
+    assert_eq!(
+        renamed.scroll_groups["panels"]["members"][1],
+        "ui.image.second_panel"
+    );
+    assert_eq!(
+        renamed.assets.ui.toggle["b"]["events"][0]["target"],
+        "ui.image.second_panel"
+    );
+    let layout = renamed.layout().unwrap();
+    assert!(renamed.visibility_graph(&layout).is_ok());
 }
 
 #[test]

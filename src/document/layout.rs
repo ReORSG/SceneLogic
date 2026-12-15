@@ -87,7 +87,7 @@ fn definition(
     })
 }
 
-fn show_fields(show: &Value) -> Option<(AssetRef, usize, LoadingFlags)> {
+pub(super) fn show_reference(show: &Value) -> Option<AssetRef> {
     let kind = match show["group"].as_str()? {
         "image" => Kind::Image,
         "button" => Kind::Button,
@@ -96,8 +96,12 @@ fn show_fields(show: &Value) -> Option<(AssetRef, usize, LoadingFlags)> {
         "animation" => Kind::Animation,
         _ => return None,
     };
+    AssetRef::new(kind, show["name"].as_str()?)
+}
+
+fn show_fields(show: &Value) -> Option<(AssetRef, usize, LoadingFlags)> {
     Some((
-        AssetRef::new(kind, show["name"].as_str()?)?,
+        show_reference(show)?,
         usize::try_from(show["layer"].as_u64()?).ok()?,
         LoadingFlags {
             critical: show["critical"].as_bool()?,
