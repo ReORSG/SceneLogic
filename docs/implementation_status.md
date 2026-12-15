@@ -265,6 +265,10 @@ same native Armature pose adapter as Scene raster requests. GPU and CPU
 preview paths receive the same evaluated transforms, tint and draw
 properties. The diagnostics reuse the composed sprites for alignment.
 Legacy preroll sampling and particle rendering still have host logic (S18).
+Tools' Scene animation framing evaluates its sampled motion frames with
+that same adapter before passing sprite quads to the shared bounds
+calculator. The authoring camera preserves its existing sample selection
+and padding (S18).
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native
