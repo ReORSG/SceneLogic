@@ -683,6 +683,12 @@ test("Client and Tools apply scroll group commands atomically", async () => {
       assert.equal(call("events", [invalid]).ok, false);
       assert.deepEqual(call("visibility", []).value.groupVisibility, after);
     }
+    const invalidGroup = structuredClone(scene);
+    invalidGroup.scroll_groups.a = {...group, scroll_x: 1};
+    assert.equal(call("initialize", [invalidGroup]).ok, false);
+    invalidGroup.scroll_groups.a = {...group, members: ["ui.image.unknown"]};
+    assert.equal(call("initialize", [invalidGroup]).ok, false);
+    assert.deepEqual(call("visibility", []).value.groupVisibility, after);
   } finally {
     view.free();
   }
