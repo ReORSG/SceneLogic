@@ -733,3 +733,7 @@ existing checks. The owned-reference input API is still awaiting pin adoption.
 When a Scene load-plan retry reports a different dependency set, SceneLogic
 recomputes inherited priority and removes orphaned files. Dependencies that
 are still reachable through another binding keep that binding's priority.
+
+Client preparation records invalidations of already-read files used by a
+pending Scene. Such a preparation fails before it can replace the active
+Scene, and the failure includes the invalidated file and binding reference.
