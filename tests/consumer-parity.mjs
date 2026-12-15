@@ -541,6 +541,11 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   const nativeParticle = JSON.parse(particleResult.stdout);
   assert.equal(nativeParticle.kind, "particle");
   assert.deepEqual(nativeParticle.document.object.textureImageData, {data:"000102ff"});
+  const brokenAtlas = dict({frames:dict({panel:dict({frame:leaf("string", "{0,0,0,2}")})})});
+  const diagnostic = runTools("check-xml-scene-atlas", records(brokenAtlas));
+  assert.equal(diagnostic.status, 1);
+  assert.match(diagnostic.stderr, /InvalidFrame\("panel"\)/);
+  assert.equal(runTools("read-xml-atlas", records(brokenAtlas)).status, 0);
   const incomplete = runTools("read-xml-atlas", records(dict({maxParticles:leaf("integer", "1")})));
   assert.equal(incomplete.status, 0, incomplete.stderr);
   assert.equal(JSON.parse(incomplete.stdout).kind, "unknown");

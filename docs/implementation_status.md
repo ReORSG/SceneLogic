@@ -812,3 +812,7 @@ The shared ExportJson dependency catalog also provides a distinct list of
 particle display references. It preserves the first occurrence and reports
 missing configured paths without folding them into the atlas list. Adapters
 can use this list after updating the shared submodule reference.
+
+Tools Scene diagnostics now validate XML and binary atlas frame geometry with
+the same shared parser as Client and report the failing frame name. The
+editor's permissive file inspection still supports malformed draft atlases.
