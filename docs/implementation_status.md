@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Tools save validation, the viewport edit dialog and saved Scene preview
+loading now use the shared width and height limits. Both adapters accept
+the inclusive 1..7680 by 1..4320 viewport dimensions (S12).
+
 Client animation startup emits its qualified SE intent from the shared
 animation clock's first sample. The browser still queues it until the Scene
 commits and handles playback. Repeated draws and foreground changes do not

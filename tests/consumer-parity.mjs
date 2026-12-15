@@ -205,6 +205,17 @@ test("Tools classifies structure and material changes with the shared asset revi
   }
 });
 
+test("Tools save validation uses the shared viewport dimension limits", async () => {
+  const sizes = [["maximum", [7680, 4320]], ["wide", [7681, 10]],
+    ["tall", [10, 4320.5]], ["tiny", [0.99, 1]], ["minimum", [1, 1]]];
+  const native = runTools("invalid-scroll-viewport-sizes", sizes);
+  assert.equal(native.status, 0, native.stderr);
+  assert.deepEqual(JSON.parse(native.stdout), ["wide", "tall", "tiny"]);
+  const preview = await loadPreview();
+  const rejected = sizes.filter(([, [width, height]]) => !preview.scroll_geometry(0, 0, width, height, 0));
+  assert.deepEqual(rejected.map(([name]) => name), JSON.parse(native.stdout));
+});
+
 test("Tools validates the SceneID prefixes used by Client publication", () => {
   const names = ["home", "unit_hub", "title"];
   const entries = names.map(name => [name, [...createHash("sha256").update(name).digest()]]);
