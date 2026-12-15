@@ -547,6 +547,35 @@ test("Client and Tools agree on SE gain and reservation capacity", async () => {
   }
 });
 
+test("Client and Tools agree on automatic and explicit BGM selection", async () => {
+  const preview = await loadPreview();
+  for (const [names, requested, expected] of [
+    [[], null, null], [["theme"], null, "theme"], [["menu", "theme"], null, null],
+    [["menu", "theme"], "theme", "theme"], [["menu"], "unknown", undefined],
+  ]) {
+    const registry = Object.fromEntries(names.map(name => [name, {}]));
+    const result = JSON.parse(client.select_scene_bgm(JSON.stringify(registry), requested ?? undefined));
+    const native = runTools("select-bgm", {names, name: requested});
+    const bytes = new TextEncoder().encode(JSON.stringify([names, requested]));
+    const ptr = preview.preview_layout_buffer(bytes.length);
+    assert.notEqual(ptr, 0);
+    new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
+    const selected = preview.preview_bgm_select();
+    if (expected === undefined) {
+      assert.equal(result.ok, false);
+      assert.equal(native.status, 1);
+      assert.equal(selected, -2);
+    } else {
+      assert.equal(result.ok, true, result.error);
+      assert.equal(native.status, 0, native.stderr);
+      assert.equal(result.value, expected === null ? null : `bgm.${expected}`);
+      const index = expected === null ? null : names.indexOf(expected);
+      assert.equal(JSON.parse(native.stdout), index);
+      assert.equal(selected, index ?? -1);
+    }
+  }
+});
+
 test("Client and Tools agree on attached text field validation", async () => {
   const preview = await loadPreview();
   const label = {

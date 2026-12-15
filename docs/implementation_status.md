@@ -79,6 +79,9 @@ Client and Tools classification and ambiguous input rejection (S17).
 Tools animation dialog frame stepping uses the same SceneLogic frame
 selection as the preview. The checked `logical_frame` API is exposed for
 Client clips with durations beyond u32; adoption requires a newer pin (S18).
+Tools BGM picker and native preview request use the same SceneLogic
+registration selection. Both entry points were compared with Client WASM
+for automatic and explicit requests (S20).
 
 | Scope | Current status |
 |---|---|
