@@ -57,6 +57,16 @@ impl<'a> Graph<'a> {
         nodes: BTreeMap<&'a str, Node<'a>>,
         scroll_groups: BTreeSet<&'a str>,
     ) -> Result<Self, GraphError<'a>> {
+        Self::with_events(nodes, scroll_groups, |_, toggle| {
+            toggle.events.iter().copied()
+        })
+    }
+
+    pub(crate) fn with_events<I: IntoIterator<Item = ToggleEvent<'a>>>(
+        nodes: BTreeMap<&'a str, Node<'a>>,
+        scroll_groups: BTreeSet<&'a str>,
+        mut events: impl FnMut(&'a str, Toggle<'a>) -> I,
+    ) -> Result<Self, GraphError<'a>> {
         let mut edges: BTreeMap<_, Edges<'_>> = BTreeMap::new();
         let mut targets = BTreeSet::new();
         let mut groups: BTreeMap<_, _> =
@@ -85,7 +95,7 @@ impl<'a> Graph<'a> {
             }
             let outgoing = edges.entry(name).or_default();
             let mut shown = BTreeSet::new();
-            for &event in toggle.events {
+            for event in events(name, toggle) {
                 match event {
                     ToggleEvent::ShowExisting(target) | ToggleEvent::Hide(target) => {
                         let existing =

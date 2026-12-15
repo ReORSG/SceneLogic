@@ -109,6 +109,43 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
 }
 
 #[test]
+fn wire_toggle_switches_exclusive_group_and_existing_assets() {
+    let title = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    for (toggle, panel, default) in [("a", "first", "on"), ("b", "second", "off")] {
+        let target = format!("ui.image.{panel}");
+        document
+            .asset_order
+            .extend([format!("ui.toggle button.{toggle}"), target.clone()]);
+        document
+            .assets
+            .ui
+            .image
+            .insert(panel.into(), serde_json::json!({}));
+        document.assets.ui.toggle.insert(
+            toggle.into(),
+            serde_json::json!({
+                "default": default,
+                "group": "tabs",
+                "events": [{"type": "show_existing", "target": target}]
+            }),
+        );
+    }
+    let layout = document.layout().unwrap();
+    let graph = document.visibility_graph(&layout).unwrap();
+    let initial = graph.initial_on();
+    let visible = graph.visibility(&initial, &Default::default());
+    assert!(visible.nodes.contains("ui.image.first"));
+    assert!(!visible.nodes.contains("ui.image.second"));
+    let next = graph
+        .propose_toggle("ui.toggle button.b", true, &initial, &visible)
+        .unwrap();
+    let visible = graph.visibility(&next, &Default::default());
+    assert!(!visible.nodes.contains("ui.image.first"));
+    assert!(visible.nodes.contains("ui.image.second"));
+}
+
+#[test]
 fn button_wire_states_keep_explicit_atlas_storage_and_validate_uv() {
     let mut button = serde_json::json!({
         "px": 12, "py": 13, "sx": 2, "sy": 1, "rotate": 0, "flip_x": true,

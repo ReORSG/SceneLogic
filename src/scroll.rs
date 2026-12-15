@@ -150,10 +150,13 @@ pub enum MemberError<'a> {
     Duplicate(&'a str),
 }
 
-pub fn membership_index<'a>(
+pub fn membership_index<'a, 'groups>(
     assets: &BTreeSet<&str>,
-    groups: impl IntoIterator<Item = (&'a str, &'a [&'a str])>,
-) -> Result<BTreeMap<&'a str, &'a str>, MemberError<'a>> {
+    groups: impl IntoIterator<Item = (&'a str, &'groups [&'a str])>,
+) -> Result<BTreeMap<&'a str, &'a str>, MemberError<'a>>
+where
+    'a: 'groups,
+{
     let mut index = BTreeMap::new();
     for (group, members) in groups {
         for &member in members {
