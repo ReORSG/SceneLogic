@@ -149,14 +149,11 @@ struct DependencyInspection<'a> {
 }
 
 fn inspect_dependencies<'a>(layout: &SceneLayout<'a, Value>) -> DependencyInspection<'a> {
-    let mut issues = Vec::new();
-    let texts = match super::attached_text(layout) {
-        Ok(texts) => texts,
-        Err(error) => {
-            issues.push(DocumentLoadError::Text(error));
-            BTreeMap::new()
-        }
-    };
+    let (texts, text_errors) = super::text::inspect_attached_text(layout);
+    let mut issues: Vec<_> = text_errors
+        .into_iter()
+        .map(DocumentLoadError::Text)
+        .collect();
     let (audio, audio_errors) = AudioBindings::inspect_layout(layout);
     issues.extend(audio_errors.into_iter().map(DocumentLoadError::Audio));
     let dependencies = layout

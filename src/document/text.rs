@@ -25,37 +25,57 @@ pub enum LabelError {
 pub fn attached_text<'a>(
     layout: &SceneLayout<'a, Value>,
 ) -> Result<BTreeMap<AssetRef, Vec<Label<'a>>>, DocumentTextError> {
+    let (labels, errors) = inspect_attached_text(layout);
+    match errors.into_iter().next() {
+        Some(error) => Err(error),
+        None => Ok(labels),
+    }
+}
+
+pub(super) fn inspect_attached_text<'a>(
+    layout: &SceneLayout<'a, Value>,
+) -> (BTreeMap<AssetRef, Vec<Label<'a>>>, Vec<DocumentTextError>) {
     let mut result = BTreeMap::new();
+    let mut errors = Vec::new();
     let mut count = 0;
     for (reference, node) in &layout.nodes {
         let Some(value) = node.data.get("texts") else {
             continue;
         };
         if matches!(reference.parts().0, Kind::Background | Kind::Bgm | Kind::Se) {
-            return Err(DocumentTextError::InvalidOwner(reference.clone()));
+            errors.push(DocumentTextError::InvalidOwner(reference.clone()));
+            continue;
         }
-        let labels = value
+        let Some(labels) = value
             .as_array()
             .filter(|labels| labels.len() <= MAX_OWNER_LABELS)
-            .ok_or_else(|| DocumentTextError::InvalidList(reference.clone()))?;
+        else {
+            errors.push(DocumentTextError::InvalidList(reference.clone()));
+            continue;
+        };
         count += labels.len();
         if count > MAX_SCENE_LABELS {
-            return Err(DocumentTextError::SceneLimit);
+            errors.push(DocumentTextError::SceneLimit);
+            break;
         }
         let labels = labels
             .iter()
             .enumerate()
-            .map(|(index, value)| {
-                label(value).map_err(|error| DocumentTextError::InvalidLabel {
-                    owner: reference.clone(),
-                    index,
-                    error,
-                })
+            .filter_map(|(index, value)| match label(value) {
+                Ok(label) => Some(label),
+                Err(error) => {
+                    errors.push(DocumentTextError::InvalidLabel {
+                        owner: reference.clone(),
+                        index,
+                        error,
+                    });
+                    None
+                }
             })
-            .collect::<Result<Vec<_>, _>>()?;
+            .collect::<Vec<_>>();
         result.insert(reference.clone(), labels);
     }
-    Ok(result)
+    (result, errors)
 }
 
 fn label(value: &Value) -> Result<Label<'_>, LabelError> {

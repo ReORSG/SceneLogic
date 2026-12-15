@@ -82,6 +82,37 @@ fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
         ),
         Err(DocumentLoadError::Audio(_))
     ));
+    let panel = document.assets.ui.image.get_mut("panel").unwrap();
+    panel["texts"] = json!([
+        {"text":"", "offset_x":0, "offset_y":0, "font":"./assets/unused.ttf", "font_size":16, "color":"#FFFFFFFF"},
+        {"text":"Label", "offset_x":0, "offset_y":0, "font":"./assets/used.ttf", "font_size":16, "color":"#FFFFFFFF"}
+    ]);
+    let layout = document.layout().unwrap();
+    let diagnostics = document
+        .diagnostic_load_plan(
+            &layout,
+            &ticket,
+            Stage::Entry,
+            &visible,
+            &BTreeSet::new(),
+            None,
+        )
+        .unwrap();
+    assert_eq!(
+        diagnostics.resources()["used.ttf"].priority(),
+        Priority::Required
+    );
+    assert!(!diagnostics.resources().contains_key("unused.ttf"));
+    assert!(matches!(
+        &diagnostics.issues[..],
+        [
+            DocumentLoadError::Text(scene_logic::document::DocumentTextError::InvalidLabel {
+                index: 0,
+                ..
+            }),
+            DocumentLoadError::Audio(_)
+        ]
+    ));
 }
 
 #[test]

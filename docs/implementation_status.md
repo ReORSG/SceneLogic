@@ -8,6 +8,8 @@ SceneLogic exposes a diagnostics-only load inspection that keeps valid
 resources when another registration is incompatible with the game.
 Runtime preparation still rejects the document on dependency errors.
 Tools needs a newer pin to use the partial inspection (S15).
+Invalid attached labels also leave other valid font dependencies visible
+in diagnostics, including valid labels on the same owner (S15/S19).
 
 Tools' Scene save checks extended button states with the same appearance
 parser as Client. The authoring path checks primary images, repeat strips
