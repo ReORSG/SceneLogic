@@ -228,6 +228,54 @@ fn converts_image_to_toggle_and_back_without_leaving_child_references() {
 }
 
 #[test]
+fn duplicate_toggle_keeps_text_and_appends_a_distinct_show_subtree() {
+    use scene_logic::edit::AssetRef;
+    let title = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    document.asset_order.push("ui.toggle button.menu".into());
+    document.assets.ui.toggle.insert(
+        "menu".into(),
+        serde_json::json!({
+            "px": 10, "py": 20, "sx": 1, "sy": 1, "rotate": 0, "group": "tabs",
+            "texts": [{"text": "Label"}],
+            "events": [{"type": "show", "asset": {
+                "group": "image", "name": "panel", "layer": 0,
+                "critical": false, "prefetch": false, "data": {}
+            }}]
+        }),
+    );
+    let root = AssetRef::parse("ui.toggle button.menu").unwrap();
+    let child = AssetRef::parse("ui.image.panel").unwrap();
+    assert!(
+        document
+            .duplicate_asset(&root, "copy", &Default::default())
+            .is_err()
+    );
+    let next = document
+        .duplicate_asset(&root, "copy", &[(child, "copy_panel".into())].into())
+        .unwrap();
+    let copy = &next.assets.ui.toggle["copy"];
+    assert!(copy.get("group").is_none());
+    assert_eq!(copy["px"].as_f64(), Some(42.0));
+    assert_eq!(copy["py"].as_f64(), Some(-12.0));
+    assert_eq!(copy["texts"], document.assets.ui.toggle["menu"]["texts"]);
+    let layout = next.layout().unwrap();
+    assert_eq!(
+        layout
+            .layers
+            .iter()
+            .map(AssetRef::as_str)
+            .collect::<Vec<_>>(),
+        [
+            "ui.image.panel",
+            "ui.toggle button.menu",
+            "ui.image.copy_panel",
+            "ui.toggle button.copy",
+        ]
+    );
+}
+
+#[test]
 fn attached_text_on_an_embedded_asset_registers_the_original_font() {
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file": "./assets/ui/tab.png", "uv": {

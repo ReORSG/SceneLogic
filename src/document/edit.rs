@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 mod conversion;
 mod deletion;
+mod duplication;
 mod window;
 pub use conversion::ImageState;
 pub use window::window_conversion_defaults;
@@ -16,6 +17,8 @@ pub enum DocumentEditError {
     InvalidName,
     InitialToggle(String),
     InvalidConversion,
+    InvalidCopy,
+    Isometric(crate::isometric::IsometricError),
     Window(super::WindowBindingError),
 }
 
