@@ -45,6 +45,27 @@ test("Tools renames validated Scene assets through the shared document", () => {
   assert.equal(JSON.parse(runTools("rename-scene-asset", request).stdout), null);
 });
 
+test("Tools deletes validated Scene assets and repairs the exclusive toggle choice", () => {
+  const selected = "ui.toggle button.selected";
+  const document = {version:2, scene:"delete_scene", assets:{bgm:{}, se:{}, background:{}, animation:{},
+    ui:{image:{keep:{}}, button:{}, window:{}, "toggle button":{
+      selected:{group:"tabs",default:"on",events:[{type:"show",asset:{group:"image",name:"child",
+        layer:1,critical:false,prefetch:false,data:{}}}]},
+      first:{group:"tabs",default:"off",events:[{type:"hide",target:selected}]},
+      preferred:{group:"tabs",default:"off"},
+    }}}, asset_order:[selected,"ui.image.keep","ui.toggle button.preferred","ui.toggle button.first"],
+    critical:[selected], prefetch:[],scroll_groups:{group:{members:[selected,"ui.image.child","ui.image.keep"]}}};
+  const result = runTools("delete-scene-assets", {document,selected:[selected],initial_choices:{tabs:"preferred"}});
+  assert.equal(result.status, 0, result.stderr);
+  const next = JSON.parse(result.stdout);
+  assert.deepEqual(next.asset_order,document.asset_order.slice(1));
+  assert.deepEqual(next.critical,[]);
+  assert.deepEqual(next.scroll_groups.group.members,["ui.image.keep"]);
+  assert.deepEqual(next.assets.ui["toggle button"],{
+    first:{group:"tabs",default:"off",events:[]},preferred:{group:"tabs",default:"on"},
+  });
+});
+
 test("Tools rasterizes Widget keyframes with shared interpolation", () => {
   const key = (frame, x, linear = true, visible = null) => ({
     frame, linear, visible,
