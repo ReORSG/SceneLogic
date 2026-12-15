@@ -757,3 +757,18 @@ test("Tools isometric adapters agree and Client renders authored positions", asy
   assert.equal(placement.ok, true, placement.error);
   assert.deepEqual(placement.value.slice(4), [19, -24]);
 });
+
+test("Client browser buffers preserve the shared structure fingerprint bytes", () => {
+  const labels = ["構造", "texture"];
+  const parts = [Uint8Array.of(0, 255, 128, 1).subarray(1, 3), new Uint8Array(0)];
+  const adapter = "アトラス";
+  const buffered = client.structure_model_digest_input(adapter, labels, parts);
+  assert.deepEqual(buffered, client.structure_model_preimage(adapter, labels, parts));
+  assert.notDeepEqual(buffered, client.structure_model_digest_input(adapter,
+    [...labels].reverse(), [...parts].reverse()));
+  for (const name of ["structure_model_digest_input", "structure_model_preimage"]) {
+    assert.throws(() => client[name](adapter, ["duplicate", "duplicate"], parts));
+    assert.throws(() => client[name](adapter, labels.slice(1), parts));
+    assert.throws(() => client[name]("", labels, parts));
+  }
+});

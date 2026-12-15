@@ -1,6 +1,6 @@
 use scene_logic::fingerprint::{
     AssetRevision, DerivedInput, DerivedKind, FingerprintError, Incompatibility, ModelIdentity,
-    RevisionImpact, StructurePart, write_structure, write_structure_parts,
+    RevisionImpact, StructurePart, structure_size, write_structure, write_structure_parts,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -61,6 +61,18 @@ fn opaque_payload_is_emitted_after_the_same_structure_headers() {
     .unwrap();
     assert_eq!(framed, expected);
     assert_eq!(payload_handles, [0, 1]);
+    assert_eq!(
+        structure_size("a", [(5, 3), (6, 1)].into_iter()),
+        Ok(framed.len())
+    );
+    assert_eq!(
+        structure_size("a", [(5, usize::MAX)].into_iter()),
+        Err(FingerprintError::TooLarge)
+    );
+    assert_eq!(
+        structure_size("a", std::iter::empty()),
+        Err(FingerprintError::MissingInput)
+    );
 }
 
 #[test]

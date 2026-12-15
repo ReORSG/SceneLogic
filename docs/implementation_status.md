@@ -69,6 +69,10 @@ plans. The viewer computes plans in batches per atlas and keeps Pillow's
 clockwise or counterclockwise pixel transpose in the adapter (S16).
 The atlas consumer test verifies XML plist embedded bytes and the external
 lookup tiers, including metadata names, basename and page groups (S16).
+SceneLogic exposes checked structure preimage sizing for browser-owned
+buffers. Client's current WASM buffer and byte-slice entry points produce the
+same bytes in the contract test. Adopting shared sizing and framing in the
+buffer entry point requires the newer submodule pin (S25).
 
 | Scope | Current status |
 |---|---|

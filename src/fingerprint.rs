@@ -33,6 +33,32 @@ pub enum StructurePart<'a, B> {
     Payload(B),
 }
 
+/// Length of the framed byte stream, before allocating a caller-owned buffer.
+pub fn structure_size(
+    adapter: &str,
+    fields: impl ExactSizeIterator<Item = (usize, usize)>,
+) -> Result<usize, FingerprintError> {
+    if adapter.is_empty() || fields.len() == 0 {
+        return Err(FingerprintError::MissingInput);
+    }
+    u32::try_from(fields.len()).map_err(|_| FingerprintError::TooLarge)?;
+    // The fixed framing consumes a u64 adapter length and a u32 count.
+    // Each input adds two u64 lengths before the raw label and payload bytes.
+    let overhead = STRUCTURE_FORMAT
+        .len()
+        .checked_add(12)
+        .and_then(|size| size.checked_add(adapter.len()));
+    fields
+        .fold(overhead, |size, (label, payload)| {
+            size.and_then(|size| {
+                size.checked_add(16)?
+                    .checked_add(label)?
+                    .checked_add(payload)
+            })
+        })
+        .ok_or(FingerprintError::TooLarge)
+}
+
 /// Frame payloads held by the caller, such as browser typed arrays.
 pub fn write_structure_parts<'a, B>(
     adapter: &str,
