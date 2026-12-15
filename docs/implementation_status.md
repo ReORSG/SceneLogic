@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Client atlas loading uses the binary and XML SceneLogic readers for both
+embedded image bytes and external lookup priorities (S16). The retired
+JSON texture selector and its parallel bounds checks were removed.
+
 Client composes animation part placement with the owning Scene transform
 and applies the shared scroll offset in one Rust call (S09/S12/S18).
 The browser supplies the resolved image handles and local part geometry.

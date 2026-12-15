@@ -294,6 +294,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   ]);
   assert.deepEqual([...nativeBytes], [0, 1, 2, 255]);
   assert.deepEqual([...bytes], [...nativeBytes]);
+  const [conflict] = client.read_xml_plist_atlas(JSON.stringify(embedded),
+    JSON.stringify({...source, texture: "external"}));
+  assert.match(JSON.parse(conflict).error, /storage disagrees/);
 
   const metadata = {realTextureFileName: "real.png", textureFileName: "fallback.png"};
   const external = dict({
@@ -311,6 +314,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     ["ui/real.png"], ["ui/fallback.png"],
     ["ui/hero.png", "ui/hero.webp", "ui/hero.jpg", "ui/hero.jpeg"], ["ui/page.png"],
   ]);
+  const [unsafe] = client.read_xml_plist_atlas(JSON.stringify(external),
+    JSON.stringify({...source, image: "../outside.png"}));
+  assert.match(JSON.parse(unsafe).error, /Unsafe external atlas reference/);
 });
 
 test("Client and Tools agree on animation dependency lookup", () => {
