@@ -32,7 +32,8 @@ fn conditional_routes_report_invalid_bindings_and_choose_the_first_true() {
         for (route, &answer) in routes.iter().zip(answers) {
             assert_eq!(evaluation.step(), RouteStep::Condition(route.condition));
             assert_eq!(evaluation.step(), RouteStep::Condition(route.condition));
-            assert!(evaluation.submit(answer));
+            assert!(!evaluation.submit_for("other_condition", !answer));
+            assert!(evaluation.submit_for(route.condition, answer));
             assert!(!evaluation.submit(!answer));
         }
         assert_eq!(evaluation.step(), RouteStep::Complete(destination));

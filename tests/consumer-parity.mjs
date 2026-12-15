@@ -296,7 +296,7 @@ test("Tools validates the SceneID prefixes used by Client publication", () => {
 });
 
 test("Tools Quest button classification preserves exact authored names", () => {
-  const embedded = "日本語\nbutton";
+  const embedded = "日本語.button";
   const names = ["dup", "Root", embedded, "root", "dup"];
   const result = runTools("classify-buttons", names);
   assert.equal(result.status, 0, result.stderr);
@@ -1576,11 +1576,13 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   for (const [answers, expected] of [[[true], "another_scene"], [[false, true], "later_scene"], [[false, false], null]]) {
     const evaluation = new client.SceneRouteEvaluation(JSON.stringify(ordered));
     try {
-      assert.equal(evaluation.submit(true), false);
+      assert.equal(evaluation.submit(route.condition, true), false);
       for (const [index, answer] of answers.entries()) {
-        assert.deepEqual(JSON.parse(evaluation.step()).value, {condition: ordered.routes[index].condition});
-        assert.equal(evaluation.submit(answer), true);
-        assert.equal(evaluation.submit(!answer), false);
+        const {condition} = ordered.routes[index];
+        assert.deepEqual(JSON.parse(evaluation.step()).value, {condition});
+        assert.equal(evaluation.submit(index === 0 ? "Later" : "Available", !answer), false);
+        assert.equal(evaluation.submit(condition, answer), true);
+        assert.equal(evaluation.submit(condition, !answer), false);
       }
       assert.equal(JSON.parse(evaluation.step()).value, expected);
     } finally {

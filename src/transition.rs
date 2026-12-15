@@ -89,6 +89,14 @@ impl RouteEvaluation {
         self.cursor += 1;
         true
     }
+
+    /// A host can echo the requested condition when submitting an asynchronous result.
+    pub fn submit_for(&mut self, condition: &str, value: bool) -> bool {
+        self.routes
+            .get(self.cursor)
+            .is_some_and(|(name, _)| name == condition)
+            && self.submit(value)
+    }
 }
 
 impl<'a> Transition<'a> {

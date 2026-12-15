@@ -749,3 +749,7 @@ before Action and Quest route resolution.
 Native transition tickets now retain their issuing controller identity. Two
 controllers loading the same Scene and distribution with identical request
 numbers cannot accept or cancel each other's tickets.
+
+Client echoes the requested condition when submitting an asynchronous Scene
+route result. The shared route evaluator also accepts a name-checked response.
+A result for another condition leaves the current request pending.
