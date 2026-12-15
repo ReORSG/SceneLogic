@@ -123,4 +123,6 @@ pub fn select_texture<'a>(
 }
 
 mod frames;
+mod texture;
 pub use frames::{FrameError, plist_frames};
+pub use texture::{AtlasTexture, ExternalTextures, TextureError, plist_texture};

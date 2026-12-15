@@ -105,3 +105,51 @@ fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
         Err(FrameError::InvalidFrame("hero".to_owned()))
     );
 }
+
+#[test]
+fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
+    use scene_logic::asset::{AssetPath, PathUse, TextureStorage};
+    use scene_logic::atlas::{AtlasTexture, TextureError, plist_texture};
+    use scene_logic::plist::{Value, xml_tree};
+
+    fn document(field: &str, tag: &str, value: &str) -> std::rc::Rc<Value> {
+        xml_tree(&serde_json::json!({"tag":"dict","children":[
+            {"tag":"key","text":"metadata","children":[]},
+            {"tag":"dict","children":[
+                {"tag":"key","text":field,"children":[]},
+                {"tag":tag,"text":value,"children":[]}
+            ]}
+        ]}))
+        .unwrap()
+    }
+    let path = AssetPath::new("./assets/ui/panel.plist", PathUse::Runtime).unwrap();
+    let embedded = document("textureImageData", "data", "AQI=");
+    let AtlasTexture::Embedded(bytes) =
+        plist_texture(&embedded, path, None, Some("explicit.png"), None).unwrap()
+    else {
+        panic!("expected embedded data");
+    };
+    assert_eq!(&*bytes, &[1, 2]);
+    assert_eq!(
+        plist_texture(&embedded, path, Some(TextureStorage::External), None, None),
+        Err(TextureError::StorageMismatch)
+    );
+    let metadata = document("realTextureFileName", "string", "textures/page.jpg");
+    let AtlasTexture::External(candidates) =
+        plist_texture(&metadata, path, None, Some("explicit.png"), None).unwrap()
+    else {
+        panic!("expected texture candidates");
+    };
+    assert_eq!(
+        candidates.select(|candidate| match candidate {
+            "./assets/ui/textures/page.jpg" => Some("registered/page.jpg"),
+            "./assets/ui/panel.png" => Some("registered/panel.png"),
+            _ => None,
+        }),
+        Ok("registered/page.jpg")
+    );
+    assert_eq!(
+        plist_texture(&metadata, path, None, Some("../escape.png"), None),
+        Err(TextureError::InvalidReference)
+    );
+}

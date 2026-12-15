@@ -81,7 +81,7 @@ fn number(text: &str) -> Result<f64, &'static str> {
         .ok_or("Invalid plist number")
 }
 
-fn base64(text: &str) -> Result<Vec<u8>, &'static str> {
+pub(crate) fn base64(text: &str) -> Result<Vec<u8>, &'static str> {
     let mut decoded = Vec::new();
     let mut accumulator = 0_u16;
     let mut bits = 0;

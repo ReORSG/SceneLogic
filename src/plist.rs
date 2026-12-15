@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 mod xml;
+pub(crate) use xml::base64;
 pub use xml::xml_tree;
 
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;

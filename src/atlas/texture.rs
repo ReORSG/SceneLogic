@@ -1,0 +1,149 @@
+use super::{AtlasError, select_texture};
+use crate::asset::{AssetPath, PathUse, TextureStorage};
+use crate::plist::{Value, base64};
+use std::borrow::Cow;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum TextureError {
+    StorageMismatch,
+    EmbeddedMissing,
+    InvalidEmbedded,
+    InvalidReference,
+    Lookup(AtlasError),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum AtlasTexture<'a> {
+    Embedded(Cow<'a, [u8]>),
+    External(ExternalTextures),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct ExternalTextures {
+    tiers: Vec<Vec<String>>,
+}
+
+impl ExternalTextures {
+    pub fn tiers(&self) -> &[Vec<String>] {
+        &self.tiers
+    }
+
+    /// The adapter returns permitted canonical paths for each logical reference.
+    /// Equal canonical paths are treated as one candidate.
+    pub fn select<'a, I>(&self, mut lookup: impl FnMut(&str) -> I) -> Result<&'a str, TextureError>
+    where
+        I: IntoIterator<Item = &'a str>,
+    {
+        for tier in &self.tiers {
+            match select_texture(tier.iter().flat_map(|candidate| lookup(candidate))) {
+                Ok(path) => return Ok(path),
+                Err(AtlasError::TextureMissing) => {}
+                Err(error) => return Err(TextureError::Lookup(error)),
+            }
+        }
+        Err(TextureError::Lookup(AtlasError::TextureMissing))
+    }
+}
+
+pub fn plist_texture<'a>(
+    plist: &'a Value,
+    path: AssetPath<'_>,
+    storage: Option<TextureStorage>,
+    explicit_image: Option<&str>,
+    page_group: Option<&str>,
+) -> Result<AtlasTexture<'a>, TextureError> {
+    let metadata = get(plist, "metadata");
+    let embedded = [metadata, Some(plist)]
+        .into_iter()
+        .flatten()
+        .find_map(|object| {
+            ["textureImageData", "textureData", "imageData"]
+                .into_iter()
+                .find_map(|key| get(object, key))
+        });
+    if let Some(embedded) = embedded {
+        if storage == Some(TextureStorage::External) {
+            return Err(TextureError::StorageMismatch);
+        }
+        return embedded_bytes(embedded).map(AtlasTexture::Embedded);
+    }
+    if storage == Some(TextureStorage::Embedded) {
+        return Err(TextureError::EmbeddedMissing);
+    }
+    let (directory, filename) = path
+        .relative()
+        .rsplit_once('/')
+        .unwrap_or(("", path.relative()));
+    let stem = filename
+        .rsplit_once('.')
+        .filter(|(_, ext)| ext.eq_ignore_ascii_case("plist"))
+        .map(|(stem, _)| stem)
+        .ok_or(TextureError::InvalidReference)?;
+    let mut tiers = Vec::new();
+    if let Some(name) = explicit_image {
+        tiers.push(vec![texture_path(directory, name)?]);
+    }
+    if let Some(metadata) = metadata {
+        for key in ["realTextureFileName", "textureFileName"] {
+            if let Some(value) = get(metadata, key) {
+                let Value::String(name) = value else {
+                    return Err(TextureError::InvalidReference);
+                };
+                tiers.push(vec![texture_path(directory, name)?]);
+            }
+        }
+    }
+    for name in std::iter::once(stem).chain(page_group) {
+        tiers.push(
+            ["png", "webp", "jpg", "jpeg"]
+                .into_iter()
+                .map(|ext| texture_path(directory, &format!("{name}.{ext}")))
+                .collect::<Result<_, _>>()?,
+        );
+    }
+    Ok(AtlasTexture::External(ExternalTextures { tiers }))
+}
+
+fn embedded_bytes(value: &Value) -> Result<Cow<'_, [u8]>, TextureError> {
+    let bytes = match value {
+        Value::Data(bytes) => Cow::Borrowed(bytes.as_slice()),
+        Value::String(text) => Cow::Owned(base64(text).map_err(|_| TextureError::InvalidEmbedded)?),
+        Value::Array(values) => Cow::Owned(
+            values
+                .iter()
+                .map(|value| match value.as_ref() {
+                    Value::Integer(byte) => {
+                        u8::try_from(*byte).map_err(|_| TextureError::InvalidEmbedded)
+                    }
+                    _ => Err(TextureError::InvalidEmbedded),
+                })
+                .collect::<Result<_, _>>()?,
+        ),
+        _ => return Err(TextureError::InvalidEmbedded),
+    };
+    if bytes.is_empty() {
+        return Err(TextureError::InvalidEmbedded);
+    }
+    Ok(bytes)
+}
+
+fn texture_path(directory: &str, name: &str) -> Result<String, TextureError> {
+    let path = if directory.is_empty() {
+        format!("./assets/{name}")
+    } else {
+        format!("./assets/{directory}/{name}")
+    };
+    let checked =
+        AssetPath::new(&path, PathUse::Authoring).map_err(|_| TextureError::InvalidReference)?;
+    if !checked.is_one_of(&["png", "webp", "jpg", "jpeg"]) {
+        return Err(TextureError::InvalidReference);
+    }
+    Ok(path)
+}
+
+fn get<'a>(parent: &'a Value, key: &str) -> Option<&'a Value> {
+    match parent {
+        Value::Object(fields) => fields.get(key).map(AsRef::as_ref),
+        _ => None,
+    }
+}
