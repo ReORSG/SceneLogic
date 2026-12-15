@@ -86,7 +86,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All twenty-one tests passed on Windows. They compare atlas restoration and bounds
+All twenty-two tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -152,6 +152,8 @@ The structure fingerprint test compares both Client WASM preimage entry
 points for multibyte labels, a typed-array slice and an empty payload.
 Input order matters, and both paths reject duplicate labels, missing payloads
 and an empty adapter name (S25).
+The ExportJson comparison confirms Armature and Widget classification, and
+rejection of ambiguous and unsupported shapes (S17).
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

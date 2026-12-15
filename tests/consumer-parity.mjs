@@ -135,6 +135,28 @@ test("Client and Tools agree on animation dependency lookup", () => {
   }
 });
 
+test("Client and Tools classify the same ExportJson families", () => {
+  for (const [document, expected] of [
+    [{armature_data: [{name: "sample", bone_data: []}]}, "armature"],
+    [{widgetTree: {}}, "widget"],
+    [{armature_data: [], widgetTree: {}}, null],
+    [{armature_data: {}, widgetTree: []}, null],
+  ]) {
+    const encoded = new TextEncoder().encode("\uFEFF" + JSON.stringify(document));
+    const result = JSON.parse(client.parse_export_json(encoded));
+    const native = runTools("classify-exportjson", {
+      armature: Array.isArray(document.armature_data),
+      widget: document.widgetTree !== undefined && !Array.isArray(document.widgetTree),
+    });
+    assert.equal(result.ok, expected !== null, result.error);
+    assert.equal(native.status, expected === null ? 1 : 0, native.stderr);
+    if (expected !== null) {
+      assert.equal(result.value.kind, expected);
+      assert.equal(JSON.parse(native.stdout), expected === "widget" ? "ui" : expected);
+    }
+  }
+});
+
 async function loadPreview() {
   const wasm = await readFile(new URL(
     "../../Tools/target/wasm32-unknown-unknown/release/scene-preview-clock.wasm",

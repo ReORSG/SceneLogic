@@ -73,6 +73,9 @@ SceneLogic exposes checked structure preimage sizing for browser-owned
 buffers. Client's current WASM buffer and byte-slice entry points produce the
 same bytes in the contract test. Adopting shared sizing and framing in the
 buffer entry point requires the newer submodule pin (S25).
+Tools viewer uses one bounded ExportJson read and the shared classification
+for both direct Armature loads and family dispatch. The comparison checks
+Client and Tools classification and ambiguous input rejection (S17).
 
 | Scope | Current status |
 |---|---|
