@@ -106,6 +106,37 @@ fn armature_frames_loop_or_hold_and_sample_discrete_display() {
     assert_eq!(timeline.sample(5).unwrap().display, Some(0));
     assert_eq!(timeline.sample(10).unwrap().display, Some(-1));
     assert!(Timeline::new(&[first, first]).is_err());
+
+    let offset = f64::from(u32::MAX) + 1.0;
+    let frames = [
+        Keyframe {
+            frame: offset,
+            ..first
+        },
+        Keyframe {
+            frame: offset + 10.0,
+            ..last
+        },
+    ];
+    let timeline = Timeline::new(&frames).unwrap();
+    let sampled = timeline.sample_at(offset + 2.5).unwrap();
+    assert_eq!(sampled.transform.position, [0.5, 0.25]);
+    assert_eq!(sampled.color, [12.5; 4]);
+    assert_eq!(sampled.display, Some(0));
+    assert_eq!(timeline.sample_at(offset + 10.0).unwrap().display, Some(-1));
+    assert_eq!(timeline.sample_at(f64::NAN), None);
+    let bones = [Bone {
+        parent: None,
+        rest: Transform::default(),
+        display: 0,
+        timeline,
+    }];
+    let sampled_pose = scene_logic::animation::pose_at(&bones, offset + 2.5).unwrap();
+    assert_eq!(sampled_pose[0].matrix.project([0.0, 0.0]), [0.5, 0.25]);
+    assert_eq!(
+        scene_logic::animation::pose_at(&bones, f64::INFINITY),
+        Err(AnimationError::InvalidTime)
+    );
 }
 
 #[test]

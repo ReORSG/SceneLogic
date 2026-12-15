@@ -170,7 +170,12 @@ impl<'a> Timeline<'a> {
         self.sample_at(f64::from(at))
     }
 
-    fn sample_at(&self, at: f64) -> Option<Keyframe> {
+    /// Samples fractional and long timelines while keeping the selected key's
+    /// discrete display and draw properties until the next authored key.
+    pub fn sample_at(&self, at: f64) -> Option<Keyframe> {
+        if !at.is_finite() {
+            return None;
+        }
         let index = self
             .0
             .partition_point(|key| key.frame <= at)
@@ -216,7 +221,11 @@ pub fn pose(bones: &[Bone<'_>], frame: u32) -> Result<Vec<BonePose>, AnimationEr
     pose_at(bones, f64::from(frame))
 }
 
-pub(crate) fn pose_at(bones: &[Bone<'_>], frame: f64) -> Result<Vec<BonePose>, AnimationError> {
+/// Evaluates the hierarchy without narrowing the authored frame to `u32`.
+pub fn pose_at(bones: &[Bone<'_>], frame: f64) -> Result<Vec<BonePose>, AnimationError> {
+    if !frame.is_finite() {
+        return Err(AnimationError::InvalidTime);
+    }
     let mut world = Vec::with_capacity(bones.len());
     let mut output = Vec::with_capacity(bones.len());
     for bone in bones {
