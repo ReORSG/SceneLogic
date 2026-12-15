@@ -697,7 +697,7 @@ test("Client and Tools agree on SE gain and reservation capacity", async () => {
   }
 });
 
-test("Client and Tools agree on automatic and explicit BGM selection", async () => {
+test("Client and Tools agree on BGM selection and track retention", async () => {
   const preview = await loadPreview();
   for (const [names, requested, expected] of [
     [[], null, null], [["theme"], null, "theme"], [["menu", "theme"], null, null],
@@ -722,6 +722,26 @@ test("Client and Tools agree on automatic and explicit BGM selection", async () 
       const index = expected === null ? null : names.indexOf(expected);
       assert.equal(JSON.parse(native.stdout), index);
       assert.equal(selected, index ?? -1);
+    }
+  }
+  const playing = "ab".repeat(32);
+  for (const [candidate, retained] of [[playing, true], ["cd".repeat(32), false]]) {
+    const native = runTools("retain-bgm", {playing, candidate});
+    assert.equal(native.status, 0, native.stderr);
+    assert.equal(JSON.parse(native.stdout), retained);
+    const mixer = new client.AudioMixerCore();
+    const call = (method, ...args) => {
+      const result = JSON.parse(mixer.call(method, JSON.stringify(args)));
+      assert.equal(result.ok, true, result.error);
+      return result.value;
+    };
+    try {
+      const {id} = call("begin", "bgm", playing, true);
+      call("volumePercent", "bgm", 25);
+      assert.deepEqual(call("transition", candidate, false), retained ? [] : [id]);
+      assert.equal(call("begin", "bgm", candidate, true).duplicate === true, retained);
+    } finally {
+      mixer.free();
     }
   }
 });

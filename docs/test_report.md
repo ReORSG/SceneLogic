@@ -162,7 +162,9 @@ the frame selected by the Tools preview and frame controls, including loop
 wrap and a finite clip's final held frame (S18).
 The BGM test compares automatic selection for zero, one and multiple tracks,
 as well as explicit valid and unknown names, through Client WASM and both
-Tools adapters (S20).
+Tools adapters (S20). It also compares retaining an identical content hash and
+replacing a changed hash through Client WASM and the Tools native bridge.
+The Client check changes the mixer volume before evaluating retention.
 The Tools save-time SceneID test checks the big-endian SHA-256 prefix and
 injects zero and colliding IDs through the native bridge (S02).
 The native Quest button classifier test covers exact case, Unicode, embedded
