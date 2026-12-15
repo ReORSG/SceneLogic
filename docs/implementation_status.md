@@ -1,9 +1,11 @@
 # SceneLogic implementation status
 
 Tools preview resolves an explicitly entered test condition through the
-same route resolver as Client (S14). It reports the selected destination
-or no match without including the test condition in the saved Scene.
-The preview canvas still needs independent destination navigation.
+same route resolver as Client (S14). It loads a matching destination
+into the preview canvas through a read-only bridge. The editor document,
+unsaved changes and Undo/Redo stay separate. A return control reconnects
+the canvas with the edited Scene, and a late response cannot replace a
+newer preview.
 
 Tools submits preview hit candidates in draw order as one WASM request
 (S09/S13). The adapter returns the frontmost candidate admitted by the
