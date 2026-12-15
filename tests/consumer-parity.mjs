@@ -682,15 +682,20 @@ test("Client and Tools agree on SE gain and reservation capacity", async () => {
     };
     const slots = Array.from({length: 5}, (_, index) => reserve(index, true));
     reserve(5, false);
+    assert.equal(preview.start_effect(slots[0][1]), 1);
+    assert.equal(preview.start_effect(slots[0][1]), 0);
 
     const [id, slot] = slots[2];
     call("stop", id);
     preview.release_effect(slot);
+    assert.equal(preview.start_effect(slot), 0);
     reserve(6, true);
     // A delayed duplicate completion cannot release the replacement slot.
     call("stop", id);
     preview.release_effect(slot);
     reserve(7, false);
+    preview.clear_effects();
+    assert.equal(preview.start_effect(slots[0][1]), 0);
   } finally {
     preview.clear_effects();
     mixer.free();
