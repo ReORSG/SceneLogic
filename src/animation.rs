@@ -2,6 +2,7 @@ use crate::geometry::Affine;
 
 mod clock;
 mod geometry;
+pub mod particle;
 pub use clock::{AnimationClock, ClockError, HiddenPlayback, PlaybackTime};
 pub use geometry::{SpriteGeometry, SpriteGeometryError, sprite_bounds};
 

@@ -140,6 +140,52 @@ fn armature_frames_loop_or_hold_and_sample_discrete_display() {
 }
 
 #[test]
+fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
+    use scene_logic::animation::particle::{GravityEmitter, ParticleError};
+    use scene_logic::geometry::Affine;
+    use scene_logic::plist::Value;
+    use std::rc::Rc;
+
+    let mut fields = [
+        ("emitterType", 0.0),
+        ("maxParticles", 2.0),
+        ("particleLifespan", 2.0),
+        ("duration", 0.8),
+        ("speed", 4.0),
+        ("gravityy", -8.0),
+        ("startParticleSize", 10.0),
+        ("finishParticleSize", 6.0),
+        ("finishColorRed", 0.0),
+        ("blendFuncDestination", 1.0),
+    ]
+    .into_iter()
+    .map(|(key, value)| (key.to_owned(), Rc::new(Value::Real(value))))
+    .collect::<std::collections::BTreeMap<_, _>>();
+    let emitter = GravityEmitter::from_plist(&Value::Object(fields.clone())).unwrap();
+    let owner = Affine([1.0, 0.0, 0.0, 1.0, 10.0, 20.0]);
+    let particles = emitter.sample(90.0, 30.0, [20, 10], owner).unwrap();
+    assert_eq!(particles.len(), 1);
+    assert_eq!(particles[0].matrix.0, [0.45, 0.0, 0.0, 0.45, 12.0, 19.0]);
+    assert_eq!(particles[0].color, [191, 255, 255, 255]);
+    assert_eq!(particles[0].blend, [770, 1]);
+    assert_eq!(
+        emitter.sample(90.0, 30.0, [20, 10], owner).unwrap(),
+        particles
+    );
+    assert!(
+        emitter
+            .sample(210.0, 30.0, [20, 10], owner)
+            .unwrap()
+            .is_empty()
+    );
+    fields.insert("emitterType".into(), Rc::new(Value::Integer(1)));
+    assert!(matches!(
+        GravityEmitter::from_plist(&Value::Object(fields)),
+        Err(ParticleError::UnsupportedMode)
+    ));
+}
+
+#[test]
 fn armature_pose_applies_parent_scale_and_frame_tint() {
     let key = Keyframe {
         frame: 0.0,

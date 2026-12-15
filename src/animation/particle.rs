@@ -1,0 +1,225 @@
+use super::ARMATURE_FPS;
+use crate::{geometry::Affine, plist::Value};
+
+const MAX_ACTIVE: u32 = 128;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParticleError {
+    InvalidSettings,
+    UnsupportedMode,
+    InvalidBlend,
+    InvalidTime,
+    InvalidTexture,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Particle {
+    pub matrix: Affine,
+    pub color: [u8; 4],
+    pub blend: [u16; 2],
+}
+
+#[derive(Clone, Copy)]
+struct Variation(f64, f64);
+
+impl Variation {
+    fn sample(self, index: u64, salt: u32) -> f64 {
+        // Authored value plus a deterministic, symmetric fraction of its variance.
+        self.0 + random(index, salt) * self.1
+    }
+}
+
+pub struct GravityEmitter {
+    count: u32,
+    life: Variation,
+    duration: f64,
+    angle: Variation,
+    speed: Variation,
+    spread: [f64; 2],
+    gravity: [f64; 2],
+    start_size: Option<f64>,
+    size_variance: f64,
+    finish_size: Variation,
+    rotation: [Variation; 2],
+    start_color: [Variation; 4],
+    end_color: [Variation; 4],
+    blend: [u16; 2],
+}
+
+impl GravityEmitter {
+    /// Same deterministic Gravity subset as the Tools animation preview.
+    pub fn from_plist(value: &Value) -> Result<Self, ParticleError> {
+        let Value::Object(fields) = value else {
+            return Err(ParticleError::InvalidSettings);
+        };
+        if !["emitterType", "maxParticles", "particleLifespan"]
+            .iter()
+            .all(|key| fields.contains_key(*key))
+        {
+            return Err(ParticleError::InvalidSettings);
+        }
+        let get = |key: &str| fields.get(key).and_then(|value| number(value));
+        let n = |key: &str, default| get(key).unwrap_or(default);
+        if n("emitterType", -1.0) != 0.0 {
+            return Err(ParticleError::UnsupportedMode);
+        }
+        let vary =
+            |key: &str, variance: &str, default| Variation(n(key, default), n(variance, 0.0));
+        let color = |prefix: &str| {
+            ["Red", "Green", "Blue", "Alpha"].map(|channel| {
+                vary(
+                    &format!("{prefix}Color{channel}"),
+                    &format!("{prefix}ColorVariance{channel}"),
+                    1.0,
+                )
+            })
+        };
+        let factor = |key, default, cap| match n(key, default).trunc() {
+            factor if factor == 0.0 || factor == 1.0 || (768.0..=cap).contains(&factor) => {
+                Ok(factor as u16)
+            }
+            _ => Err(ParticleError::InvalidBlend),
+        };
+        Ok(Self {
+            count: (n("maxParticles", 0.0) as u32).min(MAX_ACTIVE),
+            life: Variation(
+                n("particleLifespan", 1.0),
+                n("particleLifespanVariance", 0.0).abs(),
+            ),
+            duration: n("duration", -1.0),
+            angle: vary("angle", "angleVariance", 0.0),
+            speed: vary("speed", "speedVariance", 0.0),
+            spread: [
+                n("sourcePositionVariancex", 0.0),
+                n("sourcePositionVariancey", 0.0),
+            ],
+            gravity: [n("gravityx", 0.0), n("gravityy", 0.0)],
+            start_size: get("startParticleSize"),
+            size_variance: n("startParticleSizeVariance", 0.0),
+            finish_size: vary("finishParticleSize", "finishParticleSizeVariance", -1.0),
+            rotation: [
+                vary("rotationStart", "rotationStartVariance", 0.0),
+                vary("rotationEnd", "rotationEndVariance", 0.0),
+            ],
+            start_color: color("start"),
+            end_color: color("finish"),
+            blend: [
+                factor("blendFuncSource", 770.0, 776.0)?,
+                factor("blendFuncDestination", 771.0, 775.0)?,
+            ],
+        })
+    }
+
+    pub fn sample(
+        &self,
+        world_frame: f64,
+        visible_start: f64,
+        texture: [u32; 2],
+        owner: Affine,
+    ) -> Result<Vec<Particle>, ParticleError> {
+        if texture.contains(&0) {
+            return Err(ParticleError::InvalidTexture);
+        }
+        if !world_frame.is_finite() || !visible_start.is_finite() {
+            return Err(ParticleError::InvalidTime);
+        }
+        let Variation(life, variance) = self.life;
+        if self.count == 0 || life <= 0.0 {
+            return Ok(Vec::new());
+        }
+        // Birth rate = active particle count / base life. Measure age from the visible frame at 60 Hz.
+        let rate = f64::from(self.count) / life;
+        let elapsed = ((world_frame - visible_start) / ARMATURE_FPS).max(0.0);
+        let last_birth = if self.duration < 0.0 {
+            elapsed
+        } else {
+            elapsed.min(self.duration)
+        };
+        if last_birth <= 0.0 {
+            return Ok(Vec::new());
+        }
+        let first = ((((elapsed - life - variance) * rate).floor() - 1.0).max(0.0)) as u64;
+        let last = ((last_birth * rate).ceil() as u64)
+            .min(first.saturating_add(u64::from(MAX_ACTIVE) * 4));
+        Ok((first..last)
+            .filter_map(|index| {
+                // A particle is born halfway through its interval and lives for its sampled lifespan.
+                let age = elapsed - (index as f64 + 0.5) / rate;
+                let lifetime = self.life.sample(index, 17).max(0.01);
+                (age >= 0.0 && age < lifetime)
+                    .then(|| self.particle(index, age, age / lifetime, texture, owner))
+            })
+            .collect())
+    }
+
+    fn particle(
+        &self,
+        index: u64,
+        age: f64,
+        progress: f64,
+        [width, height]: [u32; 2],
+        owner: Affine,
+    ) -> Particle {
+        let angle = self.angle.sample(index, 1).to_radians();
+        let speed = self.speed.sample(index, 2);
+        // Position = sampled origin + velocity * age + gravity * age² / 2.
+        let velocity = [angle.cos() * speed, angle.sin() * speed];
+        let position = std::array::from_fn(|axis| {
+            random(index, 3 + axis as u32) * self.spread[axis]
+                + velocity[axis] * age
+                + 0.5 * self.gravity[axis] * age * age
+        });
+        let start = Variation(
+            self.start_size.unwrap_or(f64::from(width)),
+            self.size_variance,
+        )
+        .sample(index, 5)
+        .max(0.1);
+        let end = if self.finish_size.0 < 0.0 {
+            start
+        } else {
+            self.finish_size.sample(index, 6).max(0.1)
+        };
+        // Size, angle and color advance linearly over the particle's own lifespan.
+        let lerp = |start, end| start + (end - start) * progress;
+        let scale = lerp(start, end) / f64::from(width.max(height));
+        let rotation: f64 = lerp(
+            self.rotation[0].sample(index, 7),
+            self.rotation[1].sample(index, 8),
+        );
+        let local = Affine::placement(position, [scale; 2], rotation.to_radians(), [false; 2]);
+        let color = std::array::from_fn(|axis| {
+            let start = self.start_color[axis].sample(index, 19 + axis as u32);
+            let end = self.end_color[axis].sample(index, 23 + axis as u32);
+            (255.0 * lerp(start, end))
+                .round_ties_even()
+                .clamp(0.0, 255.0) as u8
+        });
+        Particle {
+            matrix: owner.compose(local),
+            color,
+            blend: self.blend,
+        }
+    }
+}
+
+fn number(value: &Value) -> Option<f64> {
+    let number = match value {
+        Value::Boolean(value) => f64::from(u8::from(*value)),
+        Value::Integer(value) => *value as f64,
+        Value::Real(value) => *value,
+        Value::String(value) => value.trim().parse().ok()?,
+        _ => return None,
+    };
+    number.is_finite().then_some(number)
+}
+
+fn random(index: u64, salt: u32) -> f64 {
+    // Mix the low 32 bits of the particle index and salt, then map the result into [-1, 1].
+    let value = (index as u32)
+        .wrapping_add(1)
+        .wrapping_mul(747_796_405)
+        .wrapping_add(salt.wrapping_add(1).wrapping_mul(2_891_336_453));
+    let value = (value ^ (value >> 16)).wrapping_mul(2_246_822_519);
+    f64::from(value ^ (value >> 13)) / f64::from(u32::MAX) * 2.0 - 1.0
+}
