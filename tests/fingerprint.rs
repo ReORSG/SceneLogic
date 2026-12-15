@@ -144,3 +144,33 @@ fn revision_comparison_distinguishes_structure_and_material_changes() {
         hash_input(DerivedKind::Pose, b"1", &new)
     );
 }
+#[test]
+fn scene_content_identity_sorts_objects_and_preserves_layer_order() {
+    use scene_logic::{document::SceneDocument, transition::SceneName};
+
+    let first = r#"{"version":2,"scene":"home","assets":{"bgm":{},"se":{},"background":{},"animation":{},
+        "ui":{"image":{"a":{"px":0,"py":1},"b":{"file":"./assets/b.png"}},"button":{},"toggle button":{},"window":{}}},
+        "asset_order":["ui.image.a","ui.image.b"],"critical":[],"prefetch":[]}"#;
+    let reordered = r#"{"scene":"home", "version":2,"assets":{"bgm":{},"se":{},"background":{},"animation":{},
+        "ui":{"image":{"b":{"file":"./assets/b.png"},"a":{"py":1,"px":0}},"button":{},"toggle button":{},"window":{}}},
+        "asset_order":["ui.image.a","ui.image.b"],"critical":[],"prefetch":[],"scroll_groups":{}}"#;
+    let canonical = |text: &str| {
+        SceneDocument::parse(text, SceneName::new("home").unwrap())
+            .unwrap()
+            .canonical_bytes()
+            .unwrap()
+    };
+    let bytes = canonical(first);
+    assert_eq!(bytes, canonical(reordered));
+    assert_ne!(
+        bytes,
+        canonical(&first.replace(
+            r#"["ui.image.a","ui.image.b"]"#,
+            r#"["ui.image.b","ui.image.a"]"#,
+        ))
+    );
+    assert_ne!(
+        bytes,
+        canonical(&first.replace("./assets/b.png", "./assets/d.png"))
+    );
+}
