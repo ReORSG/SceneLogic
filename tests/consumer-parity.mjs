@@ -570,6 +570,11 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     assert.equal(Boolean(preview.preview_sprite_hit(px, py, -10, -10, 10, 10, 1, 25, 20)),
       render("hit", shifted, viewport, origin, px, py));
   }
+  assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis)), [25, -20]);
+  assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 2), 1);
+  assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis) + 0), [0, -20]);
+  assert.equal(preview.preview_sprite_hit(560, 290, -10, -10, 10, 10, 1, 25, 20), 1);
+  assert.equal(preview.preview_sprite_hit(585, 290, -10, -10, 10, 10, 1, 25, 20), 0);
   const outside = {...node, clip: {...clip, x: 1000}};
   assert.equal(render("clip", outside, viewport), null);
   assert.equal(render("hit", outside, viewport, origin, 640, 360), false);
