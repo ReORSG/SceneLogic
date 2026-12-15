@@ -48,6 +48,18 @@ test("Tools Quest button classification preserves exact authored names", () => {
   const invalid = runTools("classify-buttons", [" "]);
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /EmptyKey/);
+  const wire = {version: 2, scene: "quest_select", assets: {ui: {
+    button: {[embedded]: {}, dup: {}}, "toggle button": {menu: {events: [
+      {type: "show_existing", target: "ui.button." + embedded},
+      {type: "show", asset: {group: "button", name: "dup", data: {}}},
+      {type: "show", asset: {group: "toggle button", name: "nested", data: {events: [
+        {type: "show", asset: {group: "button", name: "Root", data: {}}},
+      ]}}},
+    ]}},
+  }}};
+  const wireNames = runTools("quest-scene-buttons", wire);
+  assert.equal(wireNames.status, 0, wireNames.stderr);
+  assert.deepEqual(JSON.parse(wireNames.stdout), [["Root", embedded], ["dup"]]);
   const routes = runTools("validate-quest-routes", [
     [[embedded, 17], ["Root", 17], ["root", 17], ["dup", 31]],
     [embedded, "Root", "dup", "dup"], [17],
