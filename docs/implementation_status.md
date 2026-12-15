@@ -767,3 +767,7 @@ from their pinned restoration results.
 Shared scroll input converts deltas only on enabled axes. Overflow on an
 enabled axis rejects the operation, while a finite delta on a disabled axis
 cannot block movement on the enabled axis.
+
+Client BGM playback also checks that its prepared resource still belongs to
+the current Scene audio binding when a decode is replaced. The previous track
+remains selected when a pending replacement is invalidated.
