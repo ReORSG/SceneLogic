@@ -1,8 +1,9 @@
 use scene_logic::asset::{AssetPath, ImageSource, PathUse};
 use scene_logic::edit::AssetRef;
 use scene_logic::layout::Definition;
+use scene_logic::loading::{Priority, Role, Stage};
 use scene_logic::scene::{Asset, Placement, Scene, SceneError, Source};
-use scene_logic::transition::SceneName;
+use scene_logic::transition::{Controller, Identity, SceneName};
 use scene_logic::visibility::{Toggle, ToggleEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,7 +29,7 @@ fn prepared_scene_joins_layout_geometry_and_initial_visibility() {
             },
         },
         labels: &[],
-        se: None,
+        se: Some("click"),
     };
     let panel = Asset {
         placement,
@@ -38,6 +39,12 @@ fn prepared_scene_joins_layout_geometry_and_initial_visibility() {
     };
     let left = AssetRef::parse("ui.toggle button.tab").unwrap();
     let right = AssetRef::parse("ui.image.panel").unwrap();
+    let sound = Asset {
+        placement: None,
+        source: Source::Se(AssetPath::new("./assets/audio/click.hca", PathUse::Runtime).unwrap()),
+        labels: &[],
+        se: None,
+    };
     let roots = [
         Definition {
             reference: left.clone(),
@@ -47,6 +54,11 @@ fn prepared_scene_joins_layout_geometry_and_initial_visibility() {
         Definition {
             reference: right.clone(),
             data: &panel,
+            shows: &[],
+        },
+        Definition {
+            reference: AssetRef::parse("se.click").unwrap(),
+            data: &sound,
             shows: &[],
         },
     ];
@@ -64,6 +76,28 @@ fn prepared_scene_joins_layout_geometry_and_initial_visibility() {
     assert_eq!(result.layout.layers, order);
     assert_eq!(result.matrices[&right].project([0.0; 2]), [21.0, 14.0]);
     assert_eq!(result.visible, BTreeSet::from([left.as_str().to_owned()]));
+    let mut controller = Controller::default();
+    let ticket = controller
+        .begin(
+            scene.name,
+            Identity {
+                build: "test",
+                dictionary_generation: 1,
+            },
+        )
+        .unwrap();
+    let visible = result.visible.iter().map(String::as_str).collect();
+    let plan = result
+        .load_plan(ticket, Stage::Visible, &visible, &BTreeSet::new(), None)
+        .unwrap();
+    let texture = &plan.resources()["images/sprite.png"];
+    assert_eq!(texture.priority(), Priority::Required);
+    assert!(texture.uses.iter().any(|usage| usage.role == Role::On));
+    assert!(texture.uses.iter().any(|usage| usage.role == Role::Off));
+    assert_eq!(
+        plan.resources()["audio/click.hca"].priority(),
+        Priority::Required
+    );
     assert!(matches!(
         Scene {
             version: 1,

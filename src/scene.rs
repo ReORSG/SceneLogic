@@ -1,11 +1,13 @@
 use crate::asset::{AssetPath, ImageSource};
+use crate::bindings::{Control, Controls, InteractiveKind};
 use crate::edit::{AssetRef, Kind};
 use crate::geometry::Affine;
 use crate::layout::{Definition, LayoutError, SceneLayout};
+use crate::loading::{Binding, Dependency, Plan, PlanError, Priority, Role, Stage};
 use crate::migration::CURRENT_SCENE_VERSION;
 use crate::scroll::{ScrollViewport, membership_index};
 use crate::text::{Label, MAX_OWNER_LABELS, MAX_SCENE_LABELS};
-use crate::transition::{SceneName, Transition};
+use crate::transition::{SceneName, Ticket, Transition};
 use crate::visibility::{Graph, Node, Toggle};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -122,10 +124,126 @@ pub enum SceneError {
 }
 
 pub struct Prepared<'a> {
+    pub name: SceneName<'a>,
     pub layout: SceneLayout<'a, Asset<'a>>,
     pub matrices: BTreeMap<AssetRef, Affine>,
     pub visible: BTreeSet<String>,
     pub visible_groups: BTreeMap<String, bool>,
+}
+
+impl Prepared<'_> {
+    pub fn controls(&self) -> Controls<'_> {
+        Controls::new(self.layout.nodes.iter().filter_map(|(reference, node)| {
+            let (kind, has_transition) = match node.data.source {
+                Source::Button { transition, .. } => {
+                    (InteractiveKind::Button, transition.is_some())
+                }
+                Source::Toggle { .. } => (InteractiveKind::Toggle, false),
+                _ => return None,
+            };
+            Some(Control {
+                name: reference.parts().1,
+                kind,
+                root: node.owner.is_none(),
+                has_transition,
+            })
+        }))
+    }
+
+    pub fn load_plan<'p>(
+        &'p self,
+        ticket: Ticket<'p>,
+        stage: Stage,
+        visible: &BTreeSet<&'p str>,
+        previously_visible: &BTreeSet<&'p str>,
+        bgm: Option<&'p str>,
+    ) -> Result<Plan<'p>, PlanError<'p>> {
+        if ticket.scene() != self.name {
+            return Err(PlanError::StaleTicket);
+        }
+        let dependencies: BTreeMap<_, _> = self
+            .layout
+            .nodes
+            .iter()
+            .map(|(reference, node)| {
+                let mut inputs = node.data.dependencies();
+                if let Some(sound) = node.data.se.and_then(|name| AssetRef::new(Kind::Se, name))
+                    && let Some(sound) = self.layout.nodes.get(&sound)
+                    && let Source::Se(path) = sound.data.source
+                {
+                    inputs.push(Dependency {
+                        path: path.relative(),
+                        role: Role::Se,
+                    });
+                }
+                (reference.as_str(), inputs)
+            })
+            .collect();
+        let root_critical = self
+            .layout
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.owner.is_none() && node.loading.critical)
+            .map(|(reference, _)| reference.as_str())
+            .collect();
+        let bindings = self
+            .layout
+            .nodes
+            .iter()
+            .map(|(reference, node)| {
+                let priority = if node.loading.critical {
+                    Priority::Required
+                } else if node.loading.prefetch {
+                    Priority::Prefetch
+                } else {
+                    Priority::OnDemand
+                };
+                (
+                    reference.as_str(),
+                    Binding {
+                        priority,
+                        dependencies: &dependencies[reference.as_str()],
+                    },
+                )
+            })
+            .collect();
+        Plan::prepare(
+            ticket,
+            stage,
+            &root_critical,
+            visible,
+            previously_visible,
+            bgm,
+            &bindings,
+        )
+    }
+}
+
+impl<'a> Asset<'a> {
+    pub fn dependencies(&self) -> Vec<Dependency<'a>> {
+        let file = |path: AssetPath<'a>, role| Dependency {
+            path: path.relative(),
+            role,
+        };
+        let visual = |image: ImageSource<'a>, role| file(image.dependency(), role);
+        let mut result = match self.source {
+            Source::Image(image) => vec![visual(image, Role::Image)],
+            Source::Button { idle, pressed, .. } => {
+                vec![visual(idle, Role::Idle), visual(pressed, Role::Pressed)]
+            }
+            Source::Toggle { off, on, .. } => vec![visual(off, Role::Off), visual(on, Role::On)],
+            Source::Window { image, .. } => vec![file(image, Role::Image)],
+            Source::Animation { export, .. } => vec![file(export, Role::Animation)],
+            Source::Background(path) => vec![file(path, Role::Background)],
+            Source::Bgm(path) => vec![file(path, Role::Bgm)],
+            Source::Se(path) => vec![file(path, Role::Se)],
+        };
+        result.extend(self.labels.iter().map(|label| Dependency {
+            path: label.font().relative(),
+            role: Role::Font,
+        }));
+        result
+    }
 }
 
 impl<'a> Scene<'a> {
@@ -198,6 +316,7 @@ impl<'a> Scene<'a> {
             .map(|(name, visible)| (name.to_owned(), visible))
             .collect();
         Ok(Prepared {
+            name: self.name,
             layout,
             matrices,
             visible,

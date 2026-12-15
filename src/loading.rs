@@ -32,9 +32,9 @@ pub struct Dependency<'a> {
     pub role: Role,
 }
 
-pub struct Binding<'a> {
+pub struct Binding<'a, 'b> {
     pub priority: Priority,
-    pub dependencies: &'a [Dependency<'a>],
+    pub dependencies: &'b [Dependency<'a>],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,7 +96,7 @@ impl<'a> Plan<'a> {
         visible: &BTreeSet<&'a str>,
         previously_visible: &BTreeSet<&'a str>,
         bgm: Option<&'a str>,
-        bindings: &BTreeMap<&'a str, Binding<'a>>,
+        bindings: &BTreeMap<&'a str, Binding<'a, '_>>,
     ) -> Result<Self, PlanError<'a>> {
         for &reference in root_critical.iter().chain(visible).chain(bgm.iter()) {
             if !bindings.contains_key(reference) {

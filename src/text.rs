@@ -38,6 +38,10 @@ impl<'a> FontRef<'a> {
         self.0
     }
 
+    pub fn relative(self) -> &'a str {
+        &self.0["./assets/".len()..]
+    }
+
     pub fn face(self) -> u32 {
         0
     }
