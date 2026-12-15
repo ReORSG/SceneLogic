@@ -1187,6 +1187,21 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   assert.equal(JSON.parse(client.resolve_transition(conditional, '{"Available":false}')).value, null);
   assert.match(JSON.parse(client.resolve_transition(conditional, '{}')).error, /unbound condition: Available/);
   assert.equal(JSON.parse(client.resolve_transition('{"mode":"normal","scene":"a","scene":"b"}', '{}')).ok, false);
+  const runtime = new client.SceneRuntimeCore();
+  try {
+    for (const [name, valid] of [["Ready_", true], ["A".repeat(128), true],
+      ["A".repeat(129), false], ["Ready2", false], ["", false]]) {
+      const binding = JSON.parse(runtime.call("condition", JSON.stringify([name, true])));
+      assert.equal(binding.ok, valid);
+      button.transition = {mode: "conditional", routes: [{scene: "another_scene", condition: name}]};
+      const result = runTools("scene-load-checks", scene);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(JSON.parse(result.stdout).transition_issue === null, valid);
+    }
+    assert.equal(JSON.parse(runtime.call("condition", '["Ready_",false]')).ok, false);
+  } finally {
+    runtime.free();
+  }
 });
 
 test("Tools resource checks preserve Client critical and prefetch priorities", () => {

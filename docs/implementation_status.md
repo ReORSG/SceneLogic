@@ -26,6 +26,8 @@ serializes the validated tracks in authored order for the existing browser model
 Client Armature import uses the shared skeleton to validate parents and
 compute the evaluation order. Authored bone indices and display metadata
 remain available in the browser model (S17/S18).
+Client runtime condition registration uses the same name validation as
+authored Scene route validation in Client and Tools (S14).
 The common Gravity emitter can now sample directly from the visible interval
 of an Armature track (S15). It preserves the start across visible display
 changes, restarts after a hidden key, and produces no particles while hidden.
