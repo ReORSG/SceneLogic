@@ -61,6 +61,9 @@ segments in the same order, skipping clipped entries.
 Tools derives its persistent sprite-sheet key from the same captured
 content digests as the in-memory job (S25). The worker compares the
 current source signature with the captured signature before publishing.
+Tools also keys its shared ExportJson family results by the digest of the
+exact bytes passed to the parser, including replacements with unchanged
+timestamps and sizes.
 
 Tools generated-source migration reuses the frame geometry from its
 SceneLogic pre-scan when opening a relevant atlas (S16/S23).
