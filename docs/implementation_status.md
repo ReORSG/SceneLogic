@@ -41,6 +41,8 @@ as the viewer, including grouped page names. This check needs no raster decode.
 For ExportJson files, the native bridge enumerates declared Armature and
 Widget dependencies through SceneLogic. Tools checks whether each resolves
 inside the project assets and includes missing references in the warning.
+Tools motion asset inspection also uses the native ExportDocument reader
+and its declared dependency list, with the existing 24 MiB authoring bound.
 Client now enumerates dependency fields via the same ExportDocument API,
 retaining its existing default atlas and explicit image acquisition behavior.
 Client animation loading and display-model preparation derive dependencies
