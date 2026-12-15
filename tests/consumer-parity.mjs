@@ -551,6 +551,10 @@ test("Client and Tools project and hit the same transformed image", async () => 
       assert.equal(Boolean(preview.sprite_hit(...screen, ...bounds)), expected);
       assert.equal(value(render("hit", [node, viewport, origin, ...screen])), expected);
     }
+    const inside = [[0, 0], [30, 20]].map(project);
+    assert.equal(value(render("hitPath", [node, viewport, origin, inside])), true);
+    assert.equal(value(render("hitPath", [node, viewport, origin,
+      [inside[0], project([51, 0]), inside[1]]])), false);
     const idleEdge = project([49, -39]);
     const idleCorner = project(corners[0]);
     const center = project([0, 0]);
