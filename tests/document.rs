@@ -37,6 +37,105 @@ fn scene_envelope_round_trips_and_checks_identity() {
 }
 
 #[test]
+fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
+    use scene_logic::document::{FrameAsset, FrameState};
+    use scene_logic::drawing::{DrawPatch, Rect, Surface};
+    use scene_logic::geometry::Viewport;
+    use scene_logic::input::{Context, HitSelection, Input, Target};
+    use scene_logic::window::OutputLimits;
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let source = serde_json::json!({"file":"./assets/ui/button.png",
+        "uv":{"u0":0,"v0":0,"u1":1,"v1":1}});
+    for name in ["back", "front"] {
+        document.asset_order.push(format!("ui.button.{name}"));
+        document.assets.ui.button.insert(
+            name.into(),
+            serde_json::json!({
+                "px":0,"py":0,"sx":1,"sy":1,"rotate":0,"press_scale":0.5,
+                "state":{"idle":source,"on push":source}
+            }),
+        );
+    }
+    document.scroll_groups.insert(
+        "clip".into(),
+        serde_json::json!({
+            "px":0,"py":0,"width":20,"height":20,"scroll_x":false,"scroll_y":false,
+            "members":["ui.button.front"]
+        }),
+    );
+    let prepared = document
+        .prepare(OutputLimits {
+            max_side: 8192,
+            max_pixels: 16_777_216,
+        })
+        .unwrap();
+    let bounds = Rect {
+        origin: [-20.0, -20.0],
+        size: [40.0, 40.0],
+    };
+    let patches = [DrawPatch {
+        texture: 1,
+        local: bounds,
+        uv: UvRect::FULL,
+        flip_x: false,
+        repeat: None,
+    }];
+    let assets = prepared
+        .layout
+        .layers
+        .iter()
+        .cloned()
+        .map(|reference| {
+            (
+                reference,
+                FrameAsset {
+                    local_bounds: bounds,
+                    patches: &patches,
+                    enabled: true,
+                },
+            )
+        })
+        .collect();
+    let frame = prepared.frame(
+        &assets,
+        &FrameState {
+            visible: &prepared.initial_visible,
+            scroll_positions: &Default::default(),
+            pressed: prepared.layout.layers.last(),
+        },
+    );
+    let view = Viewport::show_all([1280.0, 720.0], [0.0; 4]).unwrap();
+    let drawn = frame.draw(
+        view,
+        Surface {
+            css: [1280.0, 720.0],
+            framebuffer: [1280, 720],
+        },
+    );
+    assert_eq!(drawn[1].0.as_str(), "ui.button.front");
+    assert_eq!(drawn[1].1.scissor, [630.0, 350.0, 20.0, 20.0]);
+    let overlap = frame.hits(view, [640.0, 360.0]);
+    let context = Context {
+        scene_instance: 1,
+        layout_revision: 1,
+    };
+    let mut input = Input::default();
+    assert!(
+        input
+            .press(context, 0, &overlap, None, HitSelection::Unique)
+            .is_none()
+    );
+    let press = input
+        .press(context, 0, &overlap, None, HitSelection::Frontmost)
+        .unwrap();
+    assert_eq!(press.target, Target::Button(drawn[1].0));
+    assert_eq!(
+        frame.hits(view, [655.0, 360.0])[0].target,
+        Target::Button(drawn[0].0)
+    );
+}
+
+#[test]
 fn repeat_button_wire_state_composes_independent_right_edge() {
     let state = serde_json::json!({
         "file": "./assets/ui/left.png",

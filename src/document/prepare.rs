@@ -1,7 +1,8 @@
 use super::{
     DocumentLayoutError, DocumentLoadError, DocumentVisibilityError, SceneDocument,
-    TransitionBinding, TransitionBindingError, VisualError, WindowBinding, WindowBindingError,
-    asset_dependencies, button_transitions, loading::plan_for_layout, placement,
+    ScrollGroupBinding, TransitionBinding, TransitionBindingError, VisualError, WindowBinding,
+    WindowBindingError, asset_dependencies, button_transitions, loading::plan_for_layout,
+    placement,
 };
 use crate::asset::PathUse;
 use crate::edit::{AssetRef, Kind};
@@ -35,6 +36,7 @@ pub struct PreparedDocument<'a> {
     pub initial_visible: BTreeSet<String>,
     pub initial_groups: BTreeMap<String, bool>,
     pub initial_on: BTreeSet<String>,
+    pub scroll_groups: BTreeMap<&'a str, ScrollGroupBinding<'a>>,
     dependencies: BTreeMap<AssetRef, Vec<Dependency<'a>>>,
 }
 
@@ -91,6 +93,9 @@ impl SceneDocument {
             .map(|(name, shown)| (name.to_owned(), shown))
             .collect();
         let initial_on = on.into_iter().map(str::to_owned).collect();
+        let scroll_groups = self
+            .scroll_group_bindings()
+            .map_err(|error| DocumentPrepareError::Visibility(format!("{error:?}")))?;
         let transitions = button_transitions(&layout)
             .map_err(|(reference, error)| DocumentPrepareError::Transition(reference, error))?;
         let dependencies = asset_dependencies(&layout).map_err(DocumentPrepareError::Dependency)?;
@@ -103,6 +108,7 @@ impl SceneDocument {
             initial_visible,
             initial_groups,
             initial_on,
+            scroll_groups,
             dependencies,
         })
     }
