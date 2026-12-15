@@ -87,6 +87,28 @@ async function loadPreview() {
   return instance.exports;
 }
 
+test("Client and Tools use the same centered background crop", async () => {
+  const preview = await loadPreview();
+  for (const [width, height, expected] of [
+    [1024, 576, [0, 0, 1024, 576]],
+    [1024, 768, [0, 96, 1024, 576]],
+    [1536, 432, [384, 0, 768, 432]],
+  ]) {
+    const result = JSON.parse(client.scene_geometry("backgroundGeometry", JSON.stringify([{width, height}])));
+    assert.equal(result.ok, true, result.error);
+    const [patch] = result.value.patches;
+    assert.deepEqual([patch.width, patch.height], [1280, 720]);
+    // Convert the Client UV origin and span to the Tools source pixel rectangle.
+    const crop = [patch.u0 * width, patch.v0 * height,
+      (patch.u1 - patch.u0) * width, (patch.v1 - patch.v0) * height];
+    assert.equal(preview.backdrop_geometry(width, height), 1);
+    assert.deepEqual(crop, expected);
+    assert.deepEqual(crop, expected.map((_, index) => preview.backdrop_source(index)));
+  }
+  assert.equal(preview.backdrop_geometry(0, 576), 0);
+  assert.equal(JSON.parse(client.scene_geometry("backgroundGeometry", '[{"width":0,"height":576}]')).ok, false);
+});
+
 test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
   const preview = await loadPreview();
   const input = new client.SceneInputCore();
