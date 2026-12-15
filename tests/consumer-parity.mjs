@@ -1209,6 +1209,19 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
     assert.notEqual(ptr, 0);
     new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
     assert.equal(preview.preview_transition_validate(), previewCode);
+    const request = new TextEncoder().encode(JSON.stringify([transition, "Available"]));
+    const requestPtr = preview.preview_layout_buffer(request.length);
+    assert.notEqual(requestPtr, 0);
+    new Uint8Array(preview.memory.buffer, requestPtr, request.length).set(request);
+    const length = preview.preview_transition_resolve();
+    if (previewCode !== 0) {
+      assert.equal(length, -previewCode);
+    } else {
+      assert.ok(length > 0);
+      const destination = preview.preview_transition_destination();
+      assert.equal(new TextDecoder().decode(new Uint8Array(preview.memory.buffer, destination, length)),
+        resolution.value);
+    }
   };
   verify({mode: "normal", scene: "another_scene"}, null, 0);
   verify({mode: "normal", scene: "another_scene", extra: true}, {

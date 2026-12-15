@@ -18,6 +18,8 @@ read failure leaves the last preview visible.
 Before returning a destination, the native bridge validates its Scene envelope,
 draw layout and normal button routes, including embedded buttons, through
 SceneLogic. Legacy destinations are upgraded in memory.
+Tools preview validates and resolves each requested route in one WASM call,
+returning the validation reason or selected destination before navigation.
 Client startup and runtime reference diagnostics collect normal and embedded
 button routes from the same shared draw layout (S03/S14).
 Client startup uses that layout to validate root order and loading flags.
