@@ -44,7 +44,8 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
         "edge_layout": {"mode": "separate", "right": {"file": "./assets/ui/right.png"}}
     });
     let mut wire = serde_json::json!({
-        "repeat_width": 20, "press_scale": 0.8, "state": {"idle": state, "on push": state}
+        "repeat_width": 20, "press_scale": 0.8, "state": {"idle": state, "on push": state},
+        "px": 12, "py": 13, "sx": 1, "sy": 1, "rotate": 0
     });
     let appearance = button_appearance(&wire, PathUse::Runtime).unwrap();
     assert_eq!(appearance.press_scale, Some(0.8));
@@ -77,7 +78,15 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
         .insert("start".into(), wire.clone());
     document.asset_order.push("ui.button.start".into());
     document.critical.push("ui.button.start".into());
-    let layout = document.layout().unwrap();
+    let prepared = document
+        .prepare(scene_logic::window::OutputLimits {
+            max_side: 8192,
+            max_pixels: 16_777_216,
+        })
+        .unwrap();
+    let start = scene_logic::edit::AssetRef::parse("ui.button.start").unwrap();
+    assert_eq!(prepared.matrices[&start].project([0.0, 0.0]), [12.0, 13.0]);
+    assert!(prepared.initial_visible.contains(start.as_str()));
     let ticket = Controller::default()
         .begin(
             title,
@@ -88,8 +97,8 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
         )
         .unwrap();
     let empty = Default::default();
-    let plan = document
-        .load_plan(&layout, ticket, Stage::Entry, &empty, &empty, None)
+    let plan = prepared
+        .load_plan(ticket, Stage::Entry, &empty, &empty, None)
         .unwrap();
     assert_eq!(plan.resources().len(), 3);
     for path in ["ui/left.png", "ui/tile.png", "ui/right.png"] {

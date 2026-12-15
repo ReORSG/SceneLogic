@@ -2,7 +2,7 @@
 
 | Scope | Current status |
 |---|---|
-| S01 | Scene v2 wire envelopes can be parsed and serialized with duplicate-key rejection and the Client input size limit. A typed preparation entry point connects layout, asset kinds, transforms, labels, scroll membership and visibility. Conversion from wire asset payloads to preparation inputs and remaining appearance fields are pending. |
+| S01 | Scene v2 wire envelopes can be parsed and serialized with duplicate-key rejection and the Client input size limit. Wire preparation assembles layout, transform matrices, slice windows, initial visibility, button transitions and resource planning. End-to-end consumer validation and remaining appearance fields are pending. |
 | S02 | Typed SceneID, sorted index construction and verification, index JSON, and qualified asset references are implemented. SHA-256 adapter wiring and cross-consumer naming parity remain pending. |
 | S03 | Typed and wire Scene definitions share the layout that flattens nested show definitions, validates references and flags, and merges absolute child layers with root order. Consumer integration remains pending. |
 | S04 | Logical paths, filename-only ASCII folding, direct images, plist sprite sources, and shared font path checks are implemented. Wire decoding covers primary image, button and toggle sources, including UV and explicit atlas storage. Prepared Scene dependencies include typed image states, audio, animation and font references. Remaining nested appearance fields and consumer parity are pending. |

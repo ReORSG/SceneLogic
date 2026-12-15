@@ -2,6 +2,7 @@
 
 | Module | Entry points |
 |---|---|
+| document | SceneDocument::parse reads the v2 wire format. SceneDocument::prepare validates and prepares its layout, matrices, initial visibility, transitions and dependencies. PreparedDocument::load_plan produces a ticket-scoped plan. |
 | scene, layout | Scene::prepare validates a typed definition. SceneLayout::build merges root order and absolute child layers. Prepared::controls and Prepared::load_plan expose indexes from the prepared Scene. |
 | index, edit | SceneIndex::build and verify use an injected SHA-256 function. AssetRef::parse preserves qualified references. Document::rename and delete return edited copies. |
 | asset, text, migration | AssetPath::new validates original logical paths. Label::new validates attached text. Raster::from_measured_bounds consumes font engine metrics. SceneHeader::upgrade and choose_source handle typed migration inputs. |
@@ -14,5 +15,5 @@
 | audio, fingerprint, isometric | Audio selects playback intents. write_structure emits Client-compatible fingerprint framing. Isometric converts authoring coordinates in either direction. |
 
 The interfaces consume typed data and finite geometry values at their
-documented validation boundaries. Raw JSON, XML plist, and ExportJson decoding
-are pending and are tracked in [implementation status](implementation_status.md).
+documented validation boundaries. XML plist and ExportJson decoding work is
+tracked in [implementation status](implementation_status.md).

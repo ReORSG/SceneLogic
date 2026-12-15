@@ -8,6 +8,7 @@ mod button;
 mod edit;
 mod layout;
 mod loading;
+mod prepare;
 mod scroll;
 mod text;
 mod transition;
@@ -19,6 +20,7 @@ pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use layout::DocumentLayoutError;
 pub use loading::{DocumentLoadError, asset_dependencies};
+pub use prepare::{DocumentPrepareError, PreparedDocument};
 pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};
 pub use text::{DocumentTextError, LabelError, attached_text};
 pub use transition::{TransitionBinding, TransitionBindingError, button_transitions};

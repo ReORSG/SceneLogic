@@ -33,43 +33,63 @@ impl SceneDocument {
             return Err(DocumentLoadError::Plan(PlanError::StaleTicket));
         }
         let dependencies = asset_dependencies(layout)?;
-        let root_critical = layout
-            .nodes
-            .iter()
-            .filter(|(_, node)| node.owner.is_none() && node.loading.critical)
-            .map(|(reference, _)| reference.as_str())
-            .collect();
-        let bindings = layout
-            .nodes
-            .iter()
-            .map(|(reference, node)| {
-                let priority = if node.loading.critical {
-                    Priority::Required
-                } else if node.loading.prefetch {
-                    Priority::Prefetch
-                } else {
-                    Priority::OnDemand
-                };
-                (
-                    reference.as_str(),
-                    Binding {
-                        priority,
-                        dependencies: &dependencies[reference],
-                    },
-                )
-            })
-            .collect();
-        Plan::prepare(
+        plan_for_layout(
+            layout,
+            &dependencies,
             ticket,
             stage,
-            &root_critical,
             visible,
             previously_visible,
             bgm,
-            &bindings,
         )
-        .map_err(DocumentLoadError::Plan)
     }
+}
+
+pub(super) fn plan_for_layout<'a>(
+    layout: &'a SceneLayout<'a, Value>,
+    dependencies: &BTreeMap<AssetRef, Vec<Dependency<'a>>>,
+    ticket: Ticket<'a>,
+    stage: Stage,
+    visible: &BTreeSet<&'a str>,
+    previously_visible: &BTreeSet<&'a str>,
+    bgm: Option<&'a str>,
+) -> Result<Plan<'a>, DocumentLoadError<'a>> {
+    let root_critical = layout
+        .nodes
+        .iter()
+        .filter(|(_, node)| node.owner.is_none() && node.loading.critical)
+        .map(|(reference, _)| reference.as_str())
+        .collect();
+    let bindings = layout
+        .nodes
+        .iter()
+        .map(|(reference, node)| {
+            let priority = if node.loading.critical {
+                Priority::Required
+            } else if node.loading.prefetch {
+                Priority::Prefetch
+            } else {
+                Priority::OnDemand
+            };
+            (
+                reference.as_str(),
+                Binding {
+                    priority,
+                    dependencies: &dependencies[reference],
+                },
+            )
+        })
+        .collect();
+    Plan::prepare(
+        ticket,
+        stage,
+        &root_critical,
+        visible,
+        previously_visible,
+        bgm,
+        &bindings,
+    )
+    .map_err(DocumentLoadError::Plan)
 }
 
 pub fn asset_dependencies<'a>(
