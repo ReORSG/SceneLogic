@@ -782,3 +782,7 @@ dictionary path predicate before completing required load-plan resources.
 Shared Armature sampling returns the selected key unchanged at and before
 its timestamp. Pre-roll and repeated timestamps therefore keep their authored
 pose without evaluating interpolation at a zero-length progress boundary.
+
+The Tools Armature raster bridge observes the same key boundary using its
+current pin. Shared consumer coverage checks a negative-zero input frame
+through the native bridge, alongside fractional and repeated timestamps.

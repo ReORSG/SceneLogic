@@ -146,7 +146,7 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     frame, transform: components(x), tween, color, display, z, blend,
   });
   const white = [255, 255, 255, 255];
-  const result = runTools("animation-bone-draws", {
+  const request = {
     parents: [null, 0],
     frames: [0, 2, 4, 6],
     tracks: [
@@ -160,7 +160,8 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
         key(6, 4, null, white, 0, 0, [770, 771]),
       ]},
     ],
-  });
+  };
+  const result = runTools("animation-bone-draws", request);
   assert.equal(result.status, 0, result.stderr);
   const draws = JSON.parse(result.stdout);
   assert.deepEqual(draws.map(pose => pose.map(([matrix]) => matrix[4])),
@@ -173,6 +174,12 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     [[770, 1], [770, 1], null, [770, 771]]);
   assert.deepEqual(draws.map(([[, , , , , sprite]]) => sprite?.map(value => value + 0) ?? null),
     [[-2, 0, 0, 3, 14, 5], [-2, 0, 0, 3, 18, 5], null, null]);
+  const negativeZero = spawnSync(tools, ["animation-bone-draws"], {
+    input: JSON.stringify({...request, frames:[0]}).replace('"frames":[0]', '"frames":[-0.0]'),
+    encoding:"utf8",
+  });
+  assert.equal(negativeZero.status, 0, negativeZero.stderr);
+  assert.deepEqual(JSON.parse(negativeZero.stdout), draws.slice(0,1));
 });
 
 test("Tools samples fractional Armature frames without advancing discrete keys", () => {
