@@ -45,8 +45,8 @@ test("Tools rasterizes Widget keyframes with shared interpolation", () => {
 
 test("Tools rasterizes Armature bone tracks with shared easing, tint and inheritance", () => {
   const components = x => [x, 0, 1, 1, 0, 0];
-  const key = (frame, x, tween, color, display, z) => ({
-    frame, transform: components(x), tween, color, display, z,
+  const key = (frame, x, tween, color, display, z, blend) => ({
+    frame, transform: components(x), tween, color, display, z, blend,
   });
   const white = [255, 255, 255, 255];
   const result = runTools("animation-bone-draws", {
@@ -54,12 +54,12 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     frames: [0, 2, 4, 6],
     tracks: [
       {rest: components(10), display: 0, keys: [
-        key(0, 0, 4, [0, 0, 12, 255], 1, 3),
-        key(4, 16, null, [2, 6, 12, 255], -1, -2),
-        key(6, 24, null, white, 0, 4),
+        key(0, 0, 4, [0, 0, 12, 255], 1, 3, [770, 1]),
+        key(4, 16, null, [2, 6, 12, 255], -1, -2, null),
+        key(6, 24, null, white, 0, 4, [770, 771]),
       ]},
       {rest: components(2), display: 0, legacy_samples: [1, 2, 3, 4].map(x => ({
-        transform: components(x), color: white, display: 0, z: 0,
+        transform: components(x), color: white, display: 0, z: 0, blend: [770, 771],
       }))},
     ],
   });
@@ -71,6 +71,8 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     [[0, 0, 12, 255], [0, 2, 12, 255], [2, 6, 12, 255], white]);
   assert.deepEqual(draws.map(([[, , display, z]]) => [display, z]),
     [[1, 3], [1, 3], [null, -2], [0, 4]]);
+  assert.deepEqual(draws.map(([[, , , , blend]]) => blend),
+    [[770, 1], [770, 1], null, [770, 771]]);
 });
 
 test("Tools validates the SceneID prefixes used by Client publication", () => {
