@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `20fe121` keeps valid Scene audio rename and deletion in the Rust edit
+transaction (S20/S22). Its bridge covers nested background button sound
+references while the installed pin predates the corresponding shared fix.
+The native edit contract verifies both that field and normal button sound
+references, including prefetch changes. Native build, Clippy and 85 combined
+Node tests passed.
+
 Client `cc15c208` keeps prefetch bindings in the shared Entry plan when a
 startup preview also requires its initially visible bindings (S15).
 The native test verifies that a prefetched SE is scheduled and that its

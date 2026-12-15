@@ -66,6 +66,32 @@ test("Tools deletes validated Scene assets and repairs the exclusive toggle choi
   });
 });
 
+test("Tools updates background button sounds during typed Scene audio edits", () => {
+  const document = {
+    version: 2, scene: "home",
+    assets: {
+      bgm: {}, se: {tap: {file: "./assets/tap.wav"}},
+      background: {main: {button: {se: "tap"}}}, animation: {},
+      ui: {image: {}, button: {start: {se: "tap"}}, window: {}, "toggle button": {}},
+    },
+    asset_order: ["ui.button.start"], critical: [], prefetch: ["se.tap"],
+  };
+  const renamed = runTools("rename-scene-asset", {document, source:"se.tap", name:"confirm"});
+  assert.equal(renamed.status, 0, renamed.stderr);
+  const next = JSON.parse(renamed.stdout);
+  assert.equal(next.assets.background.main.button.se, "confirm");
+  assert.equal(next.assets.ui.button.start.se, "confirm");
+  assert.deepEqual(next.prefetch, ["se.confirm"]);
+  const deleted = runTools("delete-scene-assets", {
+    document: next, selected: ["se.confirm"], initial_choices: {},
+  });
+  assert.equal(deleted.status, 0, deleted.stderr);
+  const after = JSON.parse(deleted.stdout);
+  assert.deepEqual(after.assets.background.main.button, {});
+  assert.deepEqual(after.assets.ui.button.start, {});
+  assert.deepEqual(after.prefetch, []);
+});
+
 test("Tools rewrites a validated scroll group and its button commands together", () => {
   const settings = {px:0,py:0,width:320,height:240,scroll_x:false,scroll_y:true,members:["ui.image.cell"]};
   const document = {version:2, scene:"scroll_scene", assets:{bgm:{}, se:{}, background:{}, animation:{},
