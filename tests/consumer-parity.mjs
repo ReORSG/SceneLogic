@@ -219,14 +219,16 @@ test("Client and Tools agree on animation dependency lookup", () => {
   }
 });
 
-test("Client and Tools classify the same ExportJson families", () => {
+test("Client and Tools parse and classify the same ExportJson families", () => {
+  const nativeRead = (operation, raw) => spawnSync(tools, [operation], {input: raw, encoding: "utf8"});
   for (const [document, expected] of [
     [{armature_data: [{name: "sample", bone_data: []}]}, "armature"],
     [{widgetTree: {}}, "widget"],
     [{armature_data: [], widgetTree: {}}, null],
     [{armature_data: {}, widgetTree: []}, null],
   ]) {
-    const encoded = new TextEncoder().encode("\uFEFF" + JSON.stringify(document));
+    const raw = "\uFEFF" + JSON.stringify(document);
+    const encoded = new TextEncoder().encode(raw);
     const result = JSON.parse(client.parse_export_json(encoded));
     const native = runTools("classify-exportjson", {
       armature: Array.isArray(document.armature_data),
@@ -234,11 +236,20 @@ test("Client and Tools classify the same ExportJson families", () => {
     });
     assert.equal(result.ok, expected !== null, result.error);
     assert.equal(native.status, expected === null ? 1 : 0, native.stderr);
+    const read = nativeRead("read-exportjson", raw);
+    assert.equal(read.status, expected === null ? 1 : 0, read.stderr);
     if (expected !== null) {
       assert.equal(result.value.kind, expected);
       assert.equal(JSON.parse(native.stdout), expected === "widget" ? "ui" : expected);
+      assert.deepEqual(JSON.parse(read.stdout), result.value.raw);
+      const kind = nativeRead("read-exportjson-kind", raw);
+      assert.equal(kind.status, 0, kind.stderr);
+      assert.equal(JSON.parse(kind.stdout), expected === "widget" ? "ui" : expected);
     }
   }
+  const duplicate = '{"widgetTree":{},"animation":{"actionlist":[],"actionlist":[]}}';
+  assert.equal(nativeRead("read-exportjson", duplicate).status, 1);
+  assert.equal(JSON.parse(client.parse_export_json(new TextEncoder().encode(duplicate))).ok, false);
 });
 
 async function loadPreview() {
