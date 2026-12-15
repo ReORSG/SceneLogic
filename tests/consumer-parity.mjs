@@ -161,7 +161,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     visit({tag: "plist", children: [tree]});
     return result;
   };
-  const frame = dict({frame: leaf("string", "{2,3,4,8}")});
+  const frame = dict({frameRect: leaf("string", "{2,3,4,8}"),
+    rotated: leaf("true", ""), sourceSize: leaf("string", "{12,10}"),
+    offset: leaf("string", "{1,-2}")});
   const source = {type: "plist_sprite", plist: "./assets/ui/hero.plist", sprite: "hero"};
   const embedded = dict({
     frames: dict({hero: frame}),
@@ -171,7 +173,13 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.equal(decoded.status, 0, decoded.stderr);
   const nativeBytes = Buffer.from(JSON.parse(decoded.stdout).embedded, "hex");
   const [embeddedPlan, bytes] = client.read_xml_plist_atlas(JSON.stringify(embedded), JSON.stringify(source));
-  assert.equal(JSON.parse(embeddedPlan).ok, true);
+  const atlas = JSON.parse(embeddedPlan);
+  assert.equal(atlas.ok, true, atlas.error);
+  assert.deepEqual(atlas.value.extent, [6, 11]);
+  assert.deepEqual(atlas.value.frames, [["hero", {
+    x: 2, y: 3, sw: 4, sh: 8, tw: 8, th: 4, width: 12, height: 10,
+    ox: 3, oy: 5, rotated: true,
+  }]]);
   assert.deepEqual([...nativeBytes], [0, 1, 2, 255]);
   assert.deepEqual([...bytes], [...nativeBytes]);
 
