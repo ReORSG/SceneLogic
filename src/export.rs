@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod armature;
 mod dependencies;
+mod display;
 mod document;
 mod widget;
 pub use armature::{
@@ -10,6 +11,7 @@ pub use armature::{
     Skeleton,
 };
 pub use dependencies::{ExportDependencies, ExportDependency, ExportDependencyError};
+pub use display::{DisplayAsset, DisplayBinding, DisplayError, DisplayResolver};
 pub use document::{ExportDocument, ExportDocumentError};
 pub use widget::{WidgetAction, WidgetBinding, WidgetModel, WidgetSourceError};
 

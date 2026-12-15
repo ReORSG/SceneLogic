@@ -180,6 +180,64 @@ fn export_wire_dependencies_keep_missing_explicit_paths_and_scope_defaults() {
 }
 
 #[test]
+fn display_resolver_applies_metadata_scope_and_never_hides_missing_frames() {
+    use scene_logic::export::{DisplayAsset, DisplayError, Sprite, SpriteIndex};
+    use scene_logic::uv::TextureSize;
+    let export = path("./assets/units/hero.ExportJson");
+    let atlas = path("./assets/units/atlas.plist");
+    let other = path("./assets/units/other.plist");
+    let image = path("./assets/units/standalone.png");
+    let catalog = Catalog::new(export, [atlas, other, image]).unwrap();
+    let sprites = SpriteIndex::new([
+        Sprite {
+            atlas,
+            frame: "facing.png",
+        },
+        Sprite {
+            atlas: other,
+            frame: "facing.png",
+        },
+    ]);
+    let fixture = br#"{"armature_data":[],"texture_data":[
+        {"name":"facing.jpg","plistFile":"atlas.plist","pX":0.25,"width":16}
+    ]}"#;
+    let document = ExportDocument::parse(fixture, 4096).unwrap();
+    let resolver = document.display_resolver().unwrap();
+    let binding = resolver
+        .resolve("facing", None, &catalog, &sprites, PathUse::Runtime)
+        .unwrap();
+    assert_eq!(
+        binding.asset,
+        DisplayAsset::Atlas(Sprite {
+            atlas,
+            frame: "facing.png"
+        })
+    );
+    assert_eq!(binding.pivot, [0.25, 0.5]);
+    assert_eq!(
+        binding.validate_extent(TextureSize::new(15, 32).unwrap()),
+        Err(DisplayError::DimensionMismatch)
+    );
+    assert_eq!(
+        resolver
+            .resolve("standalone", None, &catalog, &sprites, PathUse::Runtime)
+            .unwrap()
+            .asset,
+        DisplayAsset::File(image)
+    );
+    assert_eq!(
+        resolver.resolve(
+            "standalone",
+            Some("atlas.plist"),
+            &catalog,
+            &sprites,
+            PathUse::Runtime
+        ),
+        Err(DisplayError::Reference(ExportError::MissingSprite))
+    );
+}
+
+#[test]
 fn motion_lookup_uses_structure_and_accepts_an_explicit_armature() {
     assert_eq!(classify(true, false), Ok(Kind::Armature));
     assert_eq!(classify(true, true), Err(ExportError::AmbiguousKind));
