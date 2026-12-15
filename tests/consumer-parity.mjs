@@ -53,7 +53,7 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     parents: [null, 0],
     frames: [0, 2, 4, 6],
     tracks: [
-      {rest: components(10), display: 0, keys: [
+      {rest: components(10), display: 0, skins: [null, [4, 5, -2, 3, 0, 0]], keys: [
         key(0, 0, 4, [0, 0, 12, 255], 1, 3, [770, 1]),
         key(4, 16, null, [2, 6, 12, 255], -1, -2, null),
         key(6, 24, null, white, 0, 4, [770, 771]),
@@ -73,6 +73,8 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     [[1, 3], [1, 3], [null, -2], [0, 4]]);
   assert.deepEqual(draws.map(([[, , , , blend]]) => blend),
     [[770, 1], [770, 1], null, [770, 771]]);
+  assert.deepEqual(draws.map(([[, , , , , sprite]]) => sprite?.map(value => value + 0) ?? null),
+    [[-2, 0, 0, 3, 14, 5], [-2, 0, 0, 3, 18, 5], null, null]);
 });
 
 test("Tools validates the SceneID prefixes used by Client publication", () => {
