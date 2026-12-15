@@ -4,6 +4,9 @@ Client animation startup emits its qualified SE intent from the shared
 animation clock's first sample. The browser still queues it until the Scene
 commits and handles playback. Repeated draws and foreground changes do not
 re-emit the startup intent (S18/S20).
+For accepted pointers, Client also resolves the sound reference from the
+Rust Scene view using the same qualified-name API. The browser forwards
+that intent only after the shared input machine accepts the release (S20).
 
 Tools' Armature and Widget model caches use shared revision comparison
 when dependency metadata differs. A file timestamp change with identical

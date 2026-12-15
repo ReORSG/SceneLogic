@@ -1113,6 +1113,8 @@ test("Client and Tools exclude background time from animation playback", async (
       },
       asset_order: [reference], critical: [], prefetch: [],
     }]);
+    assert.equal(call("effectReference", [reference]), "se.start");
+    assert.equal(call("effectReference", ["start_game"]), null);
     preview.preview_seek(1000, 0);
     check(1000, 0, 0, true);
     check(1249, 0.249, 14);
