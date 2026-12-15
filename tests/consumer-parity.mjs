@@ -54,6 +54,55 @@ test("Client and Tools agree on atlas restoration and packed bounds", () => {
   }
 });
 
+test("Client and Tools agree on embedded atlas bytes and external texture priority", () => {
+  const leaf = (tag, text) => ({tag, text, children: []});
+  const dict = fields => ({tag: "dict", children: Object.entries(fields).flatMap(
+    ([key, value]) => [leaf("key", key), value],
+  )});
+  const records = tree => {
+    const result = [];
+    const visit = node => {
+      const index = result.length;
+      const row = [node.tag, node.text ?? "", []];
+      result.push(row);
+      row[2] = node.children.map(visit);
+      return index;
+    };
+    visit({tag: "plist", children: [tree]});
+    return result;
+  };
+  const frame = dict({frame: leaf("string", "{2,3,4,8}")});
+  const source = {type: "plist_sprite", plist: "./assets/ui/hero.plist", sprite: "hero"};
+  const embedded = dict({
+    frames: dict({hero: frame}),
+    metadata: dict({textureImageData: leaf("data", "AAEC/w==")}),
+  });
+  const decoded = runTools("read-xml-atlas", records(embedded));
+  assert.equal(decoded.status, 0, decoded.stderr);
+  const nativeBytes = Buffer.from(JSON.parse(decoded.stdout).embedded, "hex");
+  const [embeddedPlan, bytes] = client.read_xml_plist_atlas(JSON.stringify(embedded), JSON.stringify(source));
+  assert.equal(JSON.parse(embeddedPlan).ok, true);
+  assert.deepEqual([...nativeBytes], [0, 1, 2, 255]);
+  assert.deepEqual([...bytes], [...nativeBytes]);
+
+  const metadata = {realTextureFileName: "real.png", textureFileName: "fallback.png"};
+  const external = dict({
+    frames: dict({"page.png": dict({hero: frame})}),
+    metadata: dict(Object.fromEntries(Object.entries(metadata).map(([key, value]) => [key, leaf("string", value)]))),
+  });
+  const native = runTools("atlas-texture-candidates", {filename: "ui/hero.plist", metadata, pages: ["page.png"]});
+  assert.equal(native.status, 0, native.stderr);
+  const [externalPlan] = client.read_xml_plist_atlas(JSON.stringify(external), JSON.stringify(source));
+  const outcome = JSON.parse(externalPlan);
+  assert.equal(outcome.ok, true, outcome.error);
+  const tiers = outcome.value.texture.tiers.map(tier => tier.map(path => path.replace(/^\.\/assets\//, "")));
+  assert.deepEqual(tiers, JSON.parse(native.stdout));
+  assert.deepEqual(tiers, [
+    ["ui/real.png"], ["ui/fallback.png"],
+    ["ui/hero.png", "ui/hero.webp", "ui/hero.jpg", "ui/hero.jpeg"], ["ui/page.png"],
+  ]);
+});
+
 test("Client and Tools agree on animation dependency lookup", () => {
   const root = "./assets/materials/unit";
   const base = `${root}/animation/model.ExportJson`;

@@ -67,6 +67,8 @@ shared scroll clamp to those bounds (S12/S19).
 Tools viewer, animation and viewer PNG export use shared atlas restoration
 plans. The viewer computes plans in batches per atlas and keeps Pillow's
 clockwise or counterclockwise pixel transpose in the adapter (S16).
+The atlas consumer test verifies XML plist embedded bytes and the external
+lookup tiers, including metadata names, basename and page groups (S16).
 
 | Scope | Current status |
 |---|---|

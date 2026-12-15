@@ -86,7 +86,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All nineteen tests passed on Windows. They compare atlas restoration and bounds
+All twenty tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -144,6 +144,10 @@ duplicate targets through the Client and Tools WASM adapters (S11/S12).
 The overlapping-viewport test checks the shared hit bounds and documents the
 different target policies: Tools selects the last visible authored group,
 while Client requires exactly one visible group at the pointer (S12).
+The atlas source test compares embedded XML plist bytes and external lookup
+tiers through the Client WASM and Tools native entry points. Both prioritize
+the real metadata name, the fallback metadata name, matching basename and
+page group in that order (S16).
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
