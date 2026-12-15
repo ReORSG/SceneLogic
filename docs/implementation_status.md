@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Client `9fedeaef` resolves external particle textures in animation file
+probes (S04/S15/S18). A particle display reads its declared plist through
+the shared parser, treats `textureFileName` as relative to that plist and
+checks the resulting file through the existing asset resolver. The tests
+cover presence, missing files and invalid parent-relative references. The
+release WASM build, Clippy and 125 combined Node tests passed. Runtime
+particle drawing remains open.
+
 Client `5d172781` extracts declared embedded particle textures through the
 shared plist parser and decodes them during animation preparation (S15/S18).
 Successful bitmaps belong to the animation's resource lifecycle. File-only
