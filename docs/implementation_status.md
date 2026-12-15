@@ -64,6 +64,9 @@ The overlap test covers its last-visible policy and Client's unique-target
 policy (S12).
 Tools accumulates sprite and attached text corners in Rust/WASM and applies the
 shared scroll clamp to those bounds (S12/S19).
+Tools viewer, animation and viewer PNG export use shared atlas restoration
+plans. The viewer computes plans in batches per atlas and keeps Pillow's
+clockwise or counterclockwise pixel transpose in the adapter (S16).
 
 | Scope | Current status |
 |---|---|

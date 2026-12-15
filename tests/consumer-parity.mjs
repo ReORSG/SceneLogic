@@ -43,6 +43,14 @@ test("Client and Tools agree on atlas restoration and packed bounds", () => {
     assert.match(rejected.stderr, /Invalid packed atlas bounds/);
     const invalidFrame = {...frame, x: 30};
     assert.equal(JSON.parse(client.animation("restoreAtlasFrame", JSON.stringify([invalidFrame, 32, 32]))).ok, false);
+    const batch = runTools("atlas-restore-batch", [
+      input, {...input, packed_origin: [30, 7]}, {...input, rotation: rotated ? "ccw" : "none"},
+    ]);
+    assert.equal(batch.status, 0, batch.stderr);
+    const plan = JSON.parse(result.stdout);
+    assert.deepEqual(JSON.parse(batch.stdout), [
+      {plan}, {error: "Invalid packed atlas bounds"}, {plan},
+    ]);
   }
 });
 

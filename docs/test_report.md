@@ -69,6 +69,9 @@ unrotated and clockwise-packed atlas frames using their actual WASM/native
 entry points. Client's Node test also checks the Canvas calls and rejects an
 out-of-bounds crop before allocating a canvas. Tools Pillow pixel execution was
 unavailable in this environment.
+The native batch restoration check verifies that invalid frames produce
+individual diagnostics and that full-frame crop geometry stays the same for
+both packed rotation directions.
 
 The reproducible consumer comparison uses the Client WASM bindings and the
 Tools native bridge from sibling checkouts. Run `npm run pretest` in Client
