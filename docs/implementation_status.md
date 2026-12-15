@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client batches content invalidations for the active Scene. A visual with
+multiple changed dependencies reloads once per batch, unrelated visuals
+remain loaded, and the audio adapter invalidates each affected binding
+once before replacing the selected BGM (S25).
+
 Tools checks the shared load plan when opening a saved Scene in preview.
 Missing or invalid game resources are shown in the preview diagnostics
 without rejecting an otherwise valid preview. Superseded requests cannot
