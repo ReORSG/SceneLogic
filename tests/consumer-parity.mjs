@@ -171,6 +171,51 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   assert.equal(render("hit", outside, viewport, origin, 640, 360), false);
 });
 
+test("Client and Tools merge root order with nested absolute layers", async () => {
+  const preview = await loadPreview();
+  const view = new client.SceneViewCore();
+  const place = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0};
+  const show = (group, name, layer, data) => ({
+    type: "show", asset: {group, name, layer, data, critical: false, prefetch: false},
+  });
+  const inner = show("image", "inner", 0, place);
+  const child = show("toggle button", "child", 3, {...place, default: "on", events: [inner]});
+  const parent = {...place, default: "on", events: [child]};
+  const scene = {
+    version: 2, scene: "home",
+    assets: {
+      ui: {image: {base: place}, button: {}, window: {}, "toggle button": {parent}},
+      animation: {}, background: {}, bgm: {}, se: {},
+    },
+    asset_order: ["ui.image.base", "ui.toggle button.parent"],
+    critical: [], prefetch: [],
+  };
+  const references = [...scene.asset_order, "ui.toggle button.child", "ui.image.inner"];
+  const toolsLayout = () => {
+    preview.preview_layout_start();
+    preview.preview_layout_add(-1, -1, 0);
+    preview.preview_layout_add(-1, -1, 1);
+    preview.preview_layout_add(1, child.asset.layer, 1);
+    preview.preview_layout_add(2, inner.asset.layer, 0);
+    return preview.preview_layout_run() === 1
+      ? references.map((_, index) => references[preview.preview_layout_at(index)])
+      : null;
+  };
+  const initialize = () => JSON.parse(view.call("initialize", JSON.stringify([scene])));
+  try {
+    const result = initialize();
+    assert.equal(result.ok, true, result.error);
+    assert.deepEqual(result.value.order, [references[3], references[0], references[1], references[2]]);
+    assert.deepEqual(toolsLayout(), result.value.order);
+
+    inner.asset.layer = child.asset.layer;
+    assert.equal(initialize().ok, false);
+    assert.equal(toolsLayout(), null);
+  } finally {
+    view.free();
+  }
+});
+
 test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
   const preview = await loadPreview();
   const input = new client.SceneInputCore();
