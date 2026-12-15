@@ -56,6 +56,9 @@ or inverse projection (S21).
 Tools normalizes browser wheel input in Rust/WASM before applying shared
 scroll bounds. Its editor-specific step size and axis policy remain as
 documented in the specification differences (S12).
+Tools preview applies normal-button scroll group commands through the shared
+atomic command API. The WASM comparison covers valid and duplicate-target batches
+with the same initial group visibility (S11/S12).
 
 | Scope | Current status |
 |---|---|

@@ -83,7 +83,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All seventeen tests passed on Windows. They compare atlas restoration and bounds
+All eighteen tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -134,6 +134,8 @@ projection and snap behavior in Tools. It verifies that Client placement uses
 the authored pixel position even when the isometric metadata differs.
 The Tools wheel test covers pixel, line and page units, axis selection,
 invalid deltas, the step limit and clamping against measured content (S12).
+The command-batch test compares group visibility changes and rejection of
+duplicate targets through the Client and Tools WASM adapters (S11/S12).
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

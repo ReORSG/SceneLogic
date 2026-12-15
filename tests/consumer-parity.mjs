@@ -194,6 +194,46 @@ test("Tools normalizes wheel input before applying shared scroll bounds", async 
   assert.equal(preview.scroll_clamp(0, -dy, 1), -20);
 });
 
+test("Client and Tools apply scroll group commands atomically", async () => {
+  const preview = await loadPreview();
+  const view = new client.SceneViewCore();
+  const group = {px: 0, py: 0, width: 100, height: 80, scroll_x: true, scroll_y: true, members: []};
+  const scene = {
+    version: 2, scene: "home",
+    assets: {ui: {image: {}, button: {}, window: {}, "toggle button": {}},
+      animation: {}, background: {}, bgm: {}, se: {}},
+    asset_order: [], critical: [], prefetch: [], scroll_groups: {a: group, b: group, c: group},
+  };
+  const call = (method, args) => JSON.parse(view.call(method, JSON.stringify(args)));
+  const submit = (groups, events) => {
+    const bytes = new TextEncoder().encode(JSON.stringify([groups, null, events]));
+    const ptr = preview.preview_layout_buffer(bytes.length);
+    assert.notEqual(ptr, 0);
+    new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
+    return preview.scroll_apply_commands();
+  };
+  try {
+    assert.equal(call("initialize", [scene]).ok, true);
+    const before = call("visibility", []).value.groupVisibility;
+    const events = [{type: "hide_scroll_group", group: "a"}, {type: "toggle_scroll_group", group: "c"}];
+    assert.equal(submit(before, events), 1);
+    assert.equal(call("events", [events]).ok, true);
+    const after = before.map(([name, open], index) => {
+      const override = preview.scroll_group_override(index);
+      return [name, override < 0 ? open : Boolean(override)];
+    });
+    assert.deepEqual(after, [["a", false], ["b", true], ["c", false]]);
+    assert.deepEqual(call("visibility", []).value.groupVisibility, after);
+    const duplicate = [{type: "show_scroll_group", group: "a"}, ...events];
+    assert.equal(submit(after, duplicate), 0);
+    assert.equal(preview.scroll_group_override(0), -1);
+    assert.equal(call("events", [duplicate]).ok, false);
+    assert.deepEqual(call("visibility", []).value.groupVisibility, after);
+  } finally {
+    view.free();
+  }
+});
+
 test("Client and Tools merge root order with nested absolute layers", async () => {
   const preview = await loadPreview();
   const view = new client.SceneViewCore();
