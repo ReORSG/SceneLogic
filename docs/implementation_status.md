@@ -15,8 +15,9 @@
 | S16 | Atlas frame restoration plans validate packed and original bounds, trim, rotation and UV applied in restored coordinates. Raw plist parsing, frame enumeration and consumer wiring are pending. |
 | S18 | Armature frame selection, easing, keyframe interpolation, and ordered bone poses are implemented. Widget sampling and poses now include sparse keys, anchors, inherited opacity and loading bars. Scene-level animation clocks, ExportJson integration and consumer wiring remain pending. |
 | S19 | Label and font-reference validation, measured raster bounds, and parent-relative placement are implemented. Font engine selection, font publication, and consumer integration remain open. |
-| S01–S04, S17, S20–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S20 | BGM selection, generation checks, permission waits, and the shared effect reservation limit are implemented. Scene audio registry parsing, transition policy parity, and consumer playback wiring remain pending. |
+| S01–S04, S17, S21–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (27), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (29), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
