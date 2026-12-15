@@ -1,0 +1,198 @@
+use crate::transition::Ticket;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Role {
+    Background,
+    Image,
+    Idle,
+    Pressed,
+    Off,
+    On,
+    Repeat,
+    RightEdge,
+    Plist,
+    Texture,
+    Animation,
+    Font,
+    Bgm,
+    Se,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Priority {
+    OnDemand,
+    Prefetch,
+    Required,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Dependency<'a> {
+    pub path: &'a str,
+    pub role: Role,
+}
+
+pub struct Binding<'a> {
+    pub priority: Priority,
+    pub dependencies: &'a [Dependency<'a>],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Entry,
+    Visible,
+    Toggle,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Usage<'a> {
+    pub reference: &'a str,
+    pub role: Role,
+    pub priority: Priority,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Readiness {
+    #[default]
+    Pending,
+    Ready,
+    Failed,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Resource<'a> {
+    pub uses: BTreeSet<Usage<'a>>,
+    pub readiness: Readiness,
+    dependencies: BTreeSet<Dependency<'a>>,
+}
+
+impl Resource<'_> {
+    pub fn priority(&self) -> Priority {
+        self.uses
+            .iter()
+            .map(|usage| usage.priority)
+            .max()
+            .unwrap_or(Priority::OnDemand)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlanError<'a> {
+    UnknownReference(&'a str),
+    UnknownResource(&'a str),
+    StaleTicket,
+}
+
+pub struct Plan<'a> {
+    ticket: Ticket<'a>,
+    resources: BTreeMap<&'a str, Resource<'a>>,
+}
+
+impl<'a> Plan<'a> {
+    pub fn prepare(
+        ticket: Ticket<'a>,
+        stage: Stage,
+        root_critical: &BTreeSet<&'a str>,
+        visible: &BTreeSet<&'a str>,
+        previously_visible: &BTreeSet<&'a str>,
+        bgm: Option<&'a str>,
+        bindings: &BTreeMap<&'a str, Binding<'a>>,
+    ) -> Result<Self, PlanError<'a>> {
+        for &reference in root_critical.iter().chain(visible).chain(bgm.iter()) {
+            if !bindings.contains_key(reference) {
+                return Err(PlanError::UnknownReference(reference));
+            }
+        }
+        let mut plan = Self {
+            ticket,
+            resources: BTreeMap::new(),
+        };
+        for (&reference, binding) in bindings {
+            let priority = match stage {
+                Stage::Entry if root_critical.contains(reference) || bgm == Some(reference) => {
+                    Priority::Required
+                }
+                Stage::Visible
+                    if root_critical.contains(reference)
+                        || visible.contains(reference)
+                        || bgm == Some(reference) =>
+                {
+                    Priority::Required
+                }
+                Stage::Toggle
+                    if visible.contains(reference)
+                        && !previously_visible.contains(reference)
+                        && binding.priority == Priority::Required =>
+                {
+                    Priority::Required
+                }
+                Stage::Entry if binding.priority == Priority::Prefetch => Priority::Prefetch,
+                _ => Priority::OnDemand,
+            };
+            for dependency in binding.dependencies {
+                plan.resources
+                    .entry(dependency.path)
+                    .or_default()
+                    .uses
+                    .insert(Usage {
+                        reference,
+                        role: dependency.role,
+                        priority,
+                    });
+            }
+        }
+        Ok(plan)
+    }
+
+    pub fn resources(&self) -> &BTreeMap<&'a str, Resource<'a>> {
+        &self.resources
+    }
+
+    pub fn complete(
+        &mut self,
+        ticket: Ticket<'a>,
+        path: &'a str,
+        result: Result<&[Dependency<'a>], ()>,
+    ) -> Result<(), PlanError<'a>> {
+        if self.ticket != ticket {
+            return Err(PlanError::StaleTicket);
+        }
+        let resource = self
+            .resources
+            .get_mut(path)
+            .ok_or(PlanError::UnknownResource(path))?;
+        let dependencies = match result {
+            Ok(dependencies) => dependencies,
+            Err(()) => {
+                resource.readiness = Readiness::Failed;
+                return Ok(());
+            }
+        };
+        resource.readiness = Readiness::Ready;
+        resource.dependencies.extend(dependencies.iter().copied());
+        let mut pending = vec![path];
+        while let Some(path) = pending.pop() {
+            let resource = &self.resources[path];
+            let origins = resource.uses.clone();
+            let out = resource.dependencies.clone();
+            for dependency in out {
+                let target = self.resources.entry(dependency.path).or_default();
+                let previous = target.uses.len();
+                target.uses.extend(origins.iter().map(|usage| Usage {
+                    role: dependency.role,
+                    ..*usage
+                }));
+                if target.uses.len() != previous {
+                    pending.push(dependency.path);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn critical_ready(&self) -> bool {
+        self.resources.values().all(|resource| {
+            resource.priority() != Priority::Required || resource.readiness == Readiness::Ready
+        })
+    }
+}

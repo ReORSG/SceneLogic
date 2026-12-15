@@ -1,0 +1,140 @@
+use scene_logic::loading::{Binding, Dependency, Plan, PlanError, Priority, Role, Stage};
+use scene_logic::transition::{Controller, Identity, SceneName};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[test]
+fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
+    let mut controller = Controller::default();
+    let scene = SceneName::new("home").unwrap();
+    let identity = Identity {
+        build: "client",
+        dictionary_generation: 2,
+    };
+    let stale = controller.begin(scene, identity).unwrap();
+    controller.fail(stale);
+    let ticket = controller.begin(scene, identity).unwrap();
+    let bindings = BTreeMap::from([
+        (
+            "ui.button.play",
+            Binding {
+                priority: Priority::Required,
+                dependencies: &[
+                    Dependency {
+                        path: "main.plist",
+                        role: Role::Plist,
+                    },
+                    Dependency {
+                        path: "click.hca",
+                        role: Role::Se,
+                    },
+                ],
+            },
+        ),
+        (
+            "ui.image.preview",
+            Binding {
+                priority: Priority::Prefetch,
+                dependencies: &[Dependency {
+                    path: "shared.plist",
+                    role: Role::Plist,
+                }],
+            },
+        ),
+    ]);
+    let empty = BTreeSet::new();
+    let mut plan = Plan::prepare(
+        ticket,
+        Stage::Entry,
+        &BTreeSet::from(["ui.button.play"]),
+        &empty,
+        &empty,
+        None,
+        &bindings,
+    )
+    .unwrap();
+    assert_eq!(
+        plan.complete(stale, "main.plist", Ok(&[])),
+        Err(PlanError::StaleTicket)
+    );
+    plan.complete(
+        ticket,
+        "shared.plist",
+        Ok(&[Dependency {
+            path: "shared.png",
+            role: Role::Texture,
+        }]),
+    )
+    .unwrap();
+    assert_eq!(
+        plan.resources()["shared.png"].priority(),
+        Priority::Prefetch
+    );
+    plan.complete(
+        ticket,
+        "main.plist",
+        Ok(&[Dependency {
+            path: "shared.plist",
+            role: Role::Plist,
+        }]),
+    )
+    .unwrap();
+    plan.complete(ticket, "click.hca", Ok(&[])).unwrap();
+    assert_eq!(
+        plan.resources()["shared.png"].priority(),
+        Priority::Required
+    );
+    assert_eq!(plan.resources()["shared.png"].uses.len(), 2);
+    assert!(!plan.critical_ready());
+    plan.complete(ticket, "shared.png", Err(())).unwrap();
+    assert!(!plan.critical_ready());
+    plan.complete(ticket, "shared.png", Ok(&[])).unwrap();
+    assert!(plan.critical_ready());
+}
+
+#[test]
+fn toggling_requires_only_newly_visible_critical_assets() {
+    let mut controller = Controller::default();
+    let ticket = controller
+        .begin(
+            SceneName::new("home").unwrap(),
+            Identity {
+                build: "client",
+                dictionary_generation: 1,
+            },
+        )
+        .unwrap();
+    let bindings = BTreeMap::from([
+        (
+            "old",
+            Binding {
+                priority: Priority::Required,
+                dependencies: &[Dependency {
+                    path: "old.png",
+                    role: Role::Image,
+                }],
+            },
+        ),
+        (
+            "new",
+            Binding {
+                priority: Priority::Required,
+                dependencies: &[Dependency {
+                    path: "new.png",
+                    role: Role::Image,
+                }],
+            },
+        ),
+    ]);
+    let plan = Plan::prepare(
+        ticket,
+        Stage::Toggle,
+        &BTreeSet::new(),
+        &BTreeSet::from(["old", "new"]),
+        &BTreeSet::from(["old"]),
+        None,
+        &bindings,
+    )
+    .unwrap();
+    assert_eq!(plan.resources()["old.png"].priority(), Priority::OnDemand);
+    assert_eq!(plan.resources()["new.png"].priority(), Priority::Required);
+}
