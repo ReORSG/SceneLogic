@@ -43,6 +43,22 @@ test("Tools rasterizes Widget keyframes with shared interpolation", () => {
   assert.deepEqual(translated, [[0], [10], [20], [30], [30], [], []]);
 });
 
+test("Tools rasterizes Armature bone tracks with shared easing and inheritance", () => {
+  const components = x => [x, 0, 1, 1, 0, 0];
+  const key = (frame, x, tween) => ({frame, transform: components(x), tween});
+  const result = runTools("animation-bone-matrices", {
+    parents: [null, 0],
+    frames: [0, 2, 4, 6],
+    tracks: [
+      {rest: components(10), keys: [key(0, 0, 4), key(4, 16, null), key(6, 24, null)]},
+      {rest: components(2), legacy_samples: [1, 2, 3, 4].map(components)},
+    ],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).map(pose => pose.map(matrix => matrix[4])),
+    [[10, 13], [14, 18], [26, 31], [34, 40]]);
+});
+
 test("Tools validates the SceneID prefixes used by Client publication", () => {
   const names = ["home", "unit_hub", "title"];
   const entries = names.map(name => [name, [...createHash("sha256").update(name).digest()]]);
