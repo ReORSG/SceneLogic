@@ -246,5 +246,8 @@ An isolated Client `986904a6` copy with SceneLogic `43f8029` and the Client's
 GameLogic `3187ae2` passed native library checking, contract WASM compilation
 and Node bindings generation. GameLogic's tracked Quest fixture was included
 for the contract build. The test runner summary was lost to a console encoding
-error, so this result verifies compilation only. Client's live SceneLogic
-submodule remains at `043e8c8`.
+error on the first run. A paired rerun used the same SceneLogic `43f8029`
+under both Client `986904a6` and Tools `6473260`, with the generated Node
+bindings marked CommonJS. The Client Scene runtime and shared comparison
+suites passed all 100 tests in the isolated environment. Both live SceneLogic
+submodules remain at `043e8c8`.
