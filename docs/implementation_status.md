@@ -32,6 +32,8 @@ applies only changed toggle flags after the required resources are ready.
 Normal button scroll commands read the registered button and its group from
 the Rust view. They use the shared visibility result and command validation
 before applying any changes (S12).
+Tools native validation and preview WASM use the same scroll command adapter.
+A malformed event list stops the button before sound and transition execution.
 Client Scene parsing validates BGM and SE registrations through the same
 runtime audio bindings as the Tools load-plan diagnostic (S20).
 The shared load plan resolves authored SE names against those bindings and
