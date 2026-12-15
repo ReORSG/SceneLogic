@@ -38,6 +38,8 @@ through its shared readers. Warnings identify the affected file, referencing
 assets and whether it is needed for initial display or prefetch (S15–S17).
 Atlas checks also resolve external textures through the same candidate order
 as the viewer, including grouped page names. This check needs no raster decode.
+Tools motion asset inspection uses that texture selection. Its diagnostic
+sprite extractor also uses the viewer's shared frame and restoration plans.
 For ExportJson files, the native bridge enumerates declared Armature and
 Widget dependencies through SceneLogic. Tools checks whether each resolves
 inside the project assets and includes missing references in the warning.
