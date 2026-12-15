@@ -207,8 +207,9 @@ impl Controller {
         Ok(ticket)
     }
 
-    pub fn commit(
-        &mut self,
+    /// Checks a prepared view before the host publishes it, without taking the ticket.
+    pub fn verify_prepared(
+        &self,
         ticket: &Ticket,
         current_identity: Identity<'_>,
         prepared_scene: SceneName<'_>,
@@ -220,6 +221,17 @@ impl Controller {
         if ticket.scene() != prepared_scene || !critical_ready {
             return Err(LoadError::NotReady);
         }
+        Ok(())
+    }
+
+    pub fn commit(
+        &mut self,
+        ticket: &Ticket,
+        current_identity: Identity<'_>,
+        prepared_scene: SceneName<'_>,
+        critical_ready: bool,
+    ) -> Result<(), LoadError> {
+        self.verify_prepared(ticket, current_identity, prepared_scene, critical_ready)?;
         self.active = self.pending.take();
         Ok(())
     }

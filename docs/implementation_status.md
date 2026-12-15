@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+The shared transition controller exposes the same ticket, distribution and
+readiness checks for host preflight and commit (S14). A successful preflight
+leaves both the active and pending tickets intact. Client preflight still
+uses the adapter's local checks at the pinned revision.
+
 The shared initial load stage combines initially visible requirements and
 entry prefetches in one file-level plan (S15). Visible references promote
 their dependencies to required while hidden prefetches remain optional.

@@ -1,5 +1,5 @@
 use scene_logic::transition::{
-    Controller, Identity, LoadError, Route, RouteError, SceneName, Transition, valid_condition_name,
+    valid_condition_name, Controller, Identity, LoadError, Route, RouteError, SceneName, Transition,
 };
 
 #[test]
@@ -75,6 +75,16 @@ fn commit_rejects_stale_results_and_keeps_the_old_scene_until_ready() {
     controller.commit(&old, identity, home, true).unwrap();
     let next = controller.begin(quest, identity).unwrap();
     assert_eq!(controller.begin(home, identity), Err(LoadError::Busy));
+    assert_eq!(
+        controller.verify_prepared(&next, identity, home, true),
+        Err(LoadError::NotReady)
+    );
+    assert_eq!(
+        controller.verify_prepared(&next, identity, quest, true),
+        Ok(())
+    );
+    assert_eq!(controller.active(), Some(&old));
+    assert_eq!(controller.pending(), Some(&next));
     assert_eq!(
         controller.commit(&next, changed, quest, true),
         Err(LoadError::Stale)
