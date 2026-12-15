@@ -256,7 +256,13 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
     );
     let frames = xml_tree(&serde_json::json!({"tag":"dict","children":[
         {"tag":"key","text":"page.png","children":[]},
-        {"tag":"dict","children":[]},
+        {"tag":"dict","children":[
+            {"tag":"key","text":"x","children":[]},
+            {"tag":"dict","children":[
+                {"tag":"key","text":"frame","children":[]},
+                {"tag":"string","text":"{0,0,1,1}","children":[]}
+            ]}
+        ]},
         {"tag":"key","text":"other.JPG","children":[]},
         {"tag":"dict","children":[]},
         {"tag":"key","text":"sprite.png","children":[]},
@@ -266,6 +272,8 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
         ]}
     ]}))
     .unwrap();
+    let parsed = scene_logic::atlas::frame_geometry(&frames).unwrap();
+    assert!(parsed.contains_key("page.png/x"));
     let candidates = candidates
         .with_page_names(path, atlas_page_names(&frames))
         .unwrap();

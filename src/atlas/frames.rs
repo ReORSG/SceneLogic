@@ -89,19 +89,11 @@ pub fn atlas_page_names(frames: &Value) -> impl Iterator<Item = &str> {
         _ => None,
     };
     groups.into_iter().flatten().filter_map(|(name, group)| {
-        let Value::Object(fields) = group.as_ref() else {
-            return None;
-        };
         let extension = name.rsplit_once('.')?.1.to_ascii_lowercase();
-        let has_rect = RECT_KEYS.iter().any(|key| fields.contains_key(*key))
-            || fields.contains_key("x")
-            || ["position", "size"].iter().all(|key| {
-                fields
-                    .get(*key)
-                    .is_some_and(|value| !matches!(value.as_ref(), Value::Null))
-            });
-        (["png", "webp", "jpg", "jpeg"].contains(&extension.as_str()) && !has_rect)
-            .then_some(name.as_str())
+        (matches!(group.as_ref(), Value::Object(_))
+            && ["png", "webp", "jpg", "jpeg"].contains(&extension.as_str())
+            && !has_rect(group))
+        .then_some(name.as_str())
     })
 }
 
@@ -114,10 +106,7 @@ pub fn frame_geometry(frames: &Value) -> Result<BTreeMap<String, FrameGeometry>,
             return Err(FrameError::Limit);
         }
         remaining = remaining.checked_sub(1).ok_or(FrameError::Limit)?;
-        if RECT_KEYS.iter().any(|key| get(value, key).is_some())
-            || get(value, "x").is_some()
-            || get(value, "position").is_some()
-        {
+        if has_rect(value) {
             let name = match get(value, "name") {
                 Some(Value::String(name)) => name.as_str(),
                 None => &path,
@@ -166,6 +155,19 @@ pub fn frame_geometry(frames: &Value) -> Result<BTreeMap<String, FrameGeometry>,
     Ok(result)
 }
 
+fn has_rect(value: &Value) -> bool {
+    first(value, RECT_KEYS).is_some()
+        || has_scalar_rect(value)
+        || (get(value, "position").is_some() && get(value, "size").is_some())
+}
+
+fn has_scalar_rect(value: &Value) -> bool {
+    get(value, "x").is_some()
+        && get(value, "y").is_some()
+        && first(value, &["w", "width"]).is_some()
+        && first(value, &["h", "height"]).is_some()
+}
+
 fn read_frame(value: &Value) -> Option<FrameGeometry> {
     let rotated = match first(value, &["textureRotated", "rotated"]) {
         None | Some(Value::Boolean(false)) => false,
@@ -175,7 +177,7 @@ fn read_frame(value: &Value) -> Option<FrameGeometry> {
     let ([x, y, width, height], packed_rect) =
         if let Some(key) = RECT_KEYS.iter().find(|key| get(value, key).is_some()) {
             (rect(get(value, key)?)?, rotated && *key == "frameRect")
-        } else if get(value, "x").is_some() {
+        } else if has_scalar_rect(value) {
             (rect(value)?, false)
         } else {
             let [x, y] = pair(get(value, "position")?)?;
