@@ -30,6 +30,9 @@ Title filtering gets the original draw order from the shared layout before
 reindexing the surviving embedded assets (S03/S22).
 Client startup enumerates files, atlas sources, animation sources and unresolved
 sound registrations in one pass through shared layout nodes (S03/S04/S15).
+Client dictionary compatibility derives ordered critical bindings from the
+validated Scene and resolves remaining sources through the same layout nodes
+as view preparation (S15/S25).
 Tools validation checks the structure of planned ExportJson and plist files
 through its shared readers. Warnings identify the affected file, referencing
 assets and whether it is needed for initial display or prefetch (S15–S17).
