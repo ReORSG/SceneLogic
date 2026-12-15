@@ -1,0 +1,17 @@
+﻿# API reference
+
+| Module | Entry points |
+|---|---|
+| scene, layout | Scene::prepare validates a typed definition. SceneLayout::build merges root order and absolute child layers. Prepared::controls and Prepared::load_plan expose indexes from the prepared Scene. |
+| index, edit | SceneIndex::build and verify use an injected SHA-256 function. AssetRef::parse preserves qualified references. Document::rename and delete return edited copies. |
+| asset, text, migration | AssetPath::new validates original logical paths. Label::new validates attached text. Raster::from_measured_bounds consumes font engine metrics. SceneHeader::upgrade and choose_source handle typed migration inputs. |
+| geometry, uv, drawing | Affine and Viewport project points. UvRect converts image coordinates. Placement produces drawing quads, scissor, and hit results. |
+| button, window | ButtonGeometry::compose and Window::geometry produce source and output patches. pressed_transform applies a draw-only scale. |
+| visibility, scroll, input | Graph::visibility resolves show, hide, and scroll groups. apply_group_commands applies a validated batch. Input tracks pointer ownership and release. |
+| transition, loading, bindings | Transition resolves destinations with caller-supplied conditions. Controller guards async completion. Plan tracks dependency readiness. Controls validates action and external mappings. |
+| atlas, export, animation, widget | Frame::restore computes rotated and trimmed atlas copies. Catalog and MotionIndex resolve parsed ExportJson references. animation::pose and widget::pose compute normalized poses. |
+| audio, fingerprint, isometric | Audio selects playback intents. write_structure emits Client-compatible fingerprint framing. Isometric converts authoring coordinates in either direction. |
+
+The interfaces consume typed data and finite geometry values at their
+documented validation boundaries. Raw JSON, plist, and ExportJson decoding
+are pending and are tracked in [implementation status](implementation_status.md).

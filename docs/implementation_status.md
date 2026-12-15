@@ -27,6 +27,6 @@
 | S25 | Client-compatible fingerprint framing, derived resource key framing, and material revision comparison are implemented. Canonical Scene inputs, hashing adapters and consumer integration remain pending. |
 | S17 | ExportJson structure classification, scoped dependency lookup, default atlas naming, and motion and sprite indexes are implemented. Raw ExportJson loading, model normalization, and adapter comparison remain pending. |
 
-The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
+The Client and Tools submodules, consumer parity tests, and consumer setup documentation are pending. This repository has an [architecture overview](architecture.md), [Scene contract](scene_contract.md), [API reference](api_reference.md), [migration record](migration.md) and [test report](test_report.md).
 
 Native tests (50), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
