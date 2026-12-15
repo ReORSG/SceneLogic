@@ -720,3 +720,8 @@ the editor retains its existing traversal to display individual event errors.
 The Tools preview clock uses shared logical-frame sampling for elapsed 60 Hz
 ticks and keeps the editor's fractional seek position as an offset. The
 consumer test covers both sides of a tick after a fractional seek.
+
+Tools uses the shared revision comparison when finalizing animation bounds
+and cached models, as well as when publishing raster sheets. A metadata-only
+change to a file preserves its revision. Resolved content changes and search
+directory changes still invalidate the result.
