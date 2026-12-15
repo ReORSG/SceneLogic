@@ -1,5 +1,5 @@
 use super::PreparedDocument;
-use crate::button::pressed_transform;
+use crate::button::ButtonVisual;
 use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface};
 use crate::edit::{AssetRef, Kind};
 use crate::geometry::Viewport;
@@ -65,15 +65,16 @@ impl PreparedDocument<'_> {
                     }
                     clip
                 });
-                let draw =
-                    if state.pressed == Some(reference) && reference.parts().0 == Kind::Button {
-                        self.layout.nodes[reference].data["press_scale"]
-                            .as_f64()
-                            .and_then(|scale| pressed_transform(transform, scale))
-                            .unwrap_or(transform)
-                    } else {
-                        transform
-                    };
+                let draw = if reference.parts().0 == Kind::Button {
+                    ButtonVisual::select(
+                        state.pressed == Some(reference),
+                        self.layout.nodes[reference].data["press_scale"].as_f64(),
+                    )
+                    .draw_transform(transform)
+                    .unwrap_or(transform)
+                } else {
+                    transform
+                };
                 Some(Entry {
                     reference,
                     placement: Placement {

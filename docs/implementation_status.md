@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+The shared frame planner selects idle, pressed image or scaled idle through
+the common button appearance API (S07/S09). Press scaling affects the draw
+transform only. Client and Tools require the newer pin to use this selector.
+
 SceneLogic now resolves the image source for a particle plist (S15/S18).
 It prefers declared embedded bytes, then a supplied relative image, then
 the authored textureFileName. Paths are checked before host I/O.

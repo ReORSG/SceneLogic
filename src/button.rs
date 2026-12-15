@@ -151,6 +151,31 @@ fn slice(texture: TextureSize, origin: [u32; 2], size: [u32; 2]) -> Result<UvRec
         .ok_or(ButtonError::Crop)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ButtonVisual {
+    Idle,
+    PressedImage,
+    ScaledIdle(f64),
+}
+
+impl ButtonVisual {
+    /// Select the appearance for a button whose authored press scale was validated.
+    pub fn select(pressed: bool, scale: Option<f64>) -> Self {
+        match (pressed, scale) {
+            (false, _) => Self::Idle,
+            (true, None) => Self::PressedImage,
+            (true, Some(scale)) => Self::ScaledIdle(scale),
+        }
+    }
+
+    pub fn draw_transform(self, idle: Affine) -> Option<Affine> {
+        match self {
+            Self::ScaledIdle(scale) => pressed_transform(idle, scale),
+            Self::Idle | Self::PressedImage => Some(idle),
+        }
+    }
+}
+
 /// Apply to the draw transform only. Input continues to use the idle transform.
 pub fn pressed_transform(idle: Affine, scale: f64) -> Option<Affine> {
     if !(0.02..=1.0).contains(&scale) {
