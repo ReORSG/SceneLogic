@@ -22,6 +22,27 @@ function runTools(operation, input) {
   return result;
 }
 
+test("Tools rasterizes Widget keyframes with shared interpolation", () => {
+  const key = (frame, x, linear = true, visible = null) => ({
+    frame, linear, visible,
+    values: [x, null, null, null, null, null],
+    present: [true, false, false, false, false, false],
+  });
+  const result = runTools("animation-widget-matrices", {
+    layout: [20, 20],
+    geometry: [{size: [10, 10], anchor: [0.5, 0.5], children: []}],
+    frames: [0, 2, 4, 6, 8, 10, 12],
+    tracks: [{
+      base: [0, 0, 1, 1, 0, 255],
+      visible: true,
+      keys: [key(2, 10), key(2, 20), key(6, 40, false), key(10, 80, true, false)],
+    }],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const translated = JSON.parse(result.stdout).map(draws => draws.map(([, matrix]) => matrix[4]));
+  assert.deepEqual(translated, [[0], [10], [20], [30], [30], [], []]);
+});
+
 test("Tools validates the SceneID prefixes used by Client publication", () => {
   const names = ["home", "unit_hub", "title"];
   const entries = names.map(name => [name, [...createHash("sha256").update(name).digest()]]);
