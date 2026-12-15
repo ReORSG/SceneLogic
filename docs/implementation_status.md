@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client now submits the frame's ordered sprites and animation parts in
+one WASM call (S09/S18). SceneLogic plans geometry and clipping for each
+entry. The WebGL adapter retains image handles and uploads the vertex
+segments in the same order, skipping clipped entries.
+
 Tools derives its persistent sprite-sheet key from the same captured
 content digests as the in-memory job (S25). The worker compares the
 current source signature with the captured signature before publishing.
