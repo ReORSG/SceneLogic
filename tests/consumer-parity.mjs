@@ -711,6 +711,9 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
     assert.deepEqual(issue, expected);
     const validation = JSON.parse(client.validate_scene(JSON.stringify(scene), scene.scene));
     assert.equal(validation.ok, expected === null, validation.error);
+    const resolution = JSON.parse(client.resolve_transition(JSON.stringify(transition), '{"Available":true}'));
+    assert.equal(resolution.ok, expected === null, resolution.error);
+    if (resolution.ok) assert.equal(resolution.value, "another_scene");
     const bytes = new TextEncoder().encode(JSON.stringify(transition));
     const ptr = preview.preview_layout_buffer(bytes.length);
     assert.notEqual(ptr, 0);
@@ -720,9 +723,14 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   verify({mode: "normal", scene: "another_scene"}, null, 0);
   verify({mode: "normal", scene: "a".repeat(121)}, {reference: "ui.button.start", reason: "Scene"}, 2);
   const route = {scene: "another_scene", condition: "Available"};
+  verify({mode: "conditional", routes: [route, {scene: "later_scene", condition: "Later"}]}, null, 0);
   verify({mode: "conditional", routes: [route, route]}, {
     reference: "ui.button.start", reason: 'Routes(DuplicateCondition("Available"))',
   }, 3);
+  const conditional = JSON.stringify({mode: "conditional", routes: [route]});
+  assert.equal(JSON.parse(client.resolve_transition(conditional, '{"Available":false}')).value, null);
+  assert.match(JSON.parse(client.resolve_transition(conditional, '{}')).error, /unbound condition: Available/);
+  assert.equal(JSON.parse(client.resolve_transition('{"mode":"normal","scene":"a","scene":"b"}', '{}')).ok, false);
 });
 
 test("Tools resource checks preserve Client critical and prefetch priorities", () => {
