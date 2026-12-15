@@ -17,6 +17,7 @@ pub mod isometric;
 pub mod layout;
 pub mod loading;
 pub mod migration;
+pub mod plist;
 pub mod scene;
 pub mod scroll;
 pub mod text;
