@@ -1,6 +1,50 @@
 use scene_logic::animation::{
-    ARMATURE_FPS, AnimationError, Bone, Keyframe, Timeline, Transform, frame_at, pose,
+    ARMATURE_FPS, AnimationClock, AnimationError, Bone, ClockError, HiddenPlayback, Keyframe,
+    PlaybackTime, Timeline, Transform, frame_at, pose,
 };
+
+#[test]
+fn scene_animation_clock_distinguishes_hidden_policies_and_foreground_pause() {
+    for (policy, seconds) in [
+        (HiddenPlayback::Continue, 0.75),
+        (HiddenPlayback::Pause, 0.25),
+        (HiddenPlayback::Restart, 0.0),
+    ] {
+        let mut clock = AnimationClock::new(policy);
+        clock.set_visible("hero", true, 100.0).unwrap();
+        assert_eq!(
+            clock.sample("hero", 100.0),
+            Ok(Some(PlaybackTime {
+                first: true,
+                seconds: 0.0
+            }))
+        );
+        clock.set_visible("hero", false, 350.0).unwrap();
+        assert_eq!(clock.sample("hero", 500.0), Ok(None));
+        clock.set_visible("hero", true, 850.0).unwrap();
+        assert_eq!(
+            clock.sample("hero", 850.0),
+            Ok(Some(PlaybackTime {
+                first: policy == HiddenPlayback::Restart,
+                seconds
+            }))
+        );
+        clock.set_foreground(false, 850.0).unwrap();
+        clock.set_foreground(true, 1850.0).unwrap();
+        assert_eq!(
+            clock.sample("hero", 1850.0).unwrap().unwrap().seconds,
+            seconds
+        );
+        assert_eq!(clock.sample("hero", 1800.0), Err(ClockError::Reversed));
+        clock.set_playing("hero", false, 1850.0).unwrap();
+        assert_eq!(
+            clock.sample("hero", 2000.0).unwrap().unwrap().seconds,
+            seconds
+        );
+        clock.reset();
+        assert_eq!(clock.sample("hero", 0.0), Ok(None));
+    }
+}
 
 #[test]
 fn armature_frames_loop_or_hold_and_sample_discrete_display() {

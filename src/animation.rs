@@ -1,5 +1,8 @@
 use crate::geometry::Affine;
 
+mod clock;
+pub use clock::{AnimationClock, ClockError, HiddenPlayback, PlaybackTime};
+
 pub const ARMATURE_FPS: f64 = 60.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
