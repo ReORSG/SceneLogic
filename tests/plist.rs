@@ -1,4 +1,4 @@
-use scene_logic::plist::{Value, binary};
+use scene_logic::plist::{Value, binary, xml_tree};
 use std::rc::Rc;
 
 fn document(objects: &[&[u8]]) -> Vec<u8> {
@@ -36,6 +36,15 @@ fn binary_plist_preserves_scalars_and_shared_references() {
     assert_eq!(fields["a"].as_ref(), &Value::Data(vec![1, 255]));
     assert_eq!(fields["b"].as_ref(), &Value::Real(1.5));
     assert!(Rc::ptr_eq(&fields["a"], &fields["c"]));
+    let leaf = |tag, text| serde_json::json!({"tag":tag,"text":text,"children":[]});
+    let mut xml = serde_json::json!({"tag":"dict","children":[
+        leaf("key", "a"), leaf("data", "Af8=\n"),
+        leaf("key", "b"), leaf("real", "1.5"),
+        leaf("key", "c"), leaf("data", "Af8=")
+    ]});
+    assert_eq!(xml_tree(&xml).unwrap(), value);
+    xml["children"][4]["text"] = "a".into();
+    assert_eq!(xml_tree(&xml), Err("Invalid plist key"));
     let negative = document(&[&[0x13, 255, 255, 255, 255, 255, 255, 255, 255]]);
     assert_eq!(binary(&negative).unwrap().as_ref(), &Value::Integer(-1));
     let wide = document(&[&[0x61, 0x30, 0x42]]);
