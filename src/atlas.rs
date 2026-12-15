@@ -53,7 +53,7 @@ impl Frame {
             Rotation::None => [packed_width, packed_height],
             _ => [packed_height, packed_width],
         };
-        let origin = self.trim_origin(trimmed)?;
+        let origin = trim_origin(self.original, self.trim, trimmed)?;
         PixelRect::new(origin, trimmed, self.original).ok_or(AtlasError::InvalidTrim)?;
         let crop = crop.pixels(self.original).ok_or(AtlasError::InvalidCrop)?;
         let mut plan = SpritePlan {
@@ -88,24 +88,29 @@ impl Frame {
         });
         Ok(plan)
     }
+}
 
-    fn trim_origin(self, trimmed: [u32; 2]) -> Result<[u32; 2], AtlasError> {
-        match self.trim {
-            Trim::TopLeft(origin) => Ok(origin),
-            Trim::CenterOffset([x, y]) => {
-                let [width, height] = self.original.extent();
-                // Trim is centered in the original image. Positive Scene Y moves up in the bitmap.
-                let origin = [
-                    (width - f64::from(trimmed[0])) / 2.0 + x,
-                    (height - f64::from(trimmed[1])) / 2.0 - y,
-                ];
-                if origin.iter().any(|&value| {
-                    !(0.0..=f64::from(u32::MAX)).contains(&value) || value.fract() != 0.0
-                }) {
-                    return Err(AtlasError::InvalidTrim);
-                }
-                Ok(origin.map(|axis| axis as u32))
+fn trim_origin(
+    original: TextureSize,
+    trim: Trim,
+    trimmed: [u32; 2],
+) -> Result<[u32; 2], AtlasError> {
+    match trim {
+        Trim::TopLeft(origin) => Ok(origin),
+        Trim::CenterOffset([x, y]) => {
+            let [width, height] = original.extent();
+            // Trim is centered in the original image. Positive Scene Y moves up in the bitmap.
+            let origin = [
+                (width - f64::from(trimmed[0])) / 2.0 + x,
+                (height - f64::from(trimmed[1])) / 2.0 - y,
+            ];
+            if origin
+                .iter()
+                .any(|&value| !(0.0..=f64::from(u32::MAX)).contains(&value) || value.fract() != 0.0)
+            {
+                return Err(AtlasError::InvalidTrim);
             }
+            Ok(origin.map(|axis| axis as u32))
         }
     }
 }
@@ -124,5 +129,5 @@ pub fn select_texture<'a>(
 
 mod frames;
 mod texture;
-pub use frames::{FrameError, plist_frames};
+pub use frames::{FrameError, FrameGeometry, frame_geometry, plist_frame_geometry, plist_frames};
 pub use texture::{AtlasTexture, ExternalTextures, TextureError, plist_texture};

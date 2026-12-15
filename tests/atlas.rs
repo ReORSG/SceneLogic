@@ -63,7 +63,7 @@ fn invalid_frame_bounds_and_ambiguous_textures_are_distinct() {
 
 #[test]
 fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
-    use scene_logic::atlas::{FrameError, plist_frames};
+    use scene_logic::atlas::{FrameError, plist_frame_geometry, plist_frames};
     use scene_logic::plist::Value;
     use std::rc::Rc;
 
@@ -100,8 +100,27 @@ fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
     let plan = packed.restore(atlas, UvRect::FULL).unwrap();
     assert_eq!(plan.output, [10, 12]);
     assert_eq!(plan.copy.unwrap().origin, [4, 4]);
+    let declared_trim = plist("textureRect", "{{10,20},{5,8}}", "{4,8}");
     assert_eq!(
-        plist_frames(&plist("textureRect", "{{10,20},{5,8}}", "{4,8}"), atlas),
+        plist_frames(&declared_trim, atlas).unwrap()["hero"],
+        logical
+    );
+    let geometry = plist_frame_geometry(&declared_trim).unwrap()["hero"];
+    assert_eq!(geometry.packed_origin(), [10, 20]);
+    assert_eq!(geometry.packed_size(), [8, 4]);
+    assert_eq!(geometry.packed_extent(), [18, 24]);
+    assert_eq!(geometry.original(), TextureSize::new(10, 12).unwrap());
+    assert_eq!(geometry.rotation(), Rotation::Clockwise);
+    assert_eq!(geometry.trim_origin(), [4, 4]);
+    assert_eq!(geometry.bind(atlas).unwrap(), logical);
+    let too_small = TextureSize::new(17, 24).unwrap();
+    assert_eq!(geometry.bind(too_small), Err(AtlasError::InvalidPackedRect));
+    assert_eq!(
+        plist_frames(&declared_trim, too_small),
+        Err(FrameError::InvalidFrame("hero".to_owned()))
+    );
+    assert_eq!(
+        plist_frame_geometry(&plist("textureRect", "{{10,20},{0,8}}", "{4,8}")),
         Err(FrameError::InvalidFrame("hero".to_owned()))
     );
 }

@@ -1,6 +1,6 @@
-use super::{Frame, Rotation, Trim};
+use super::{AtlasError, Frame, Rotation, Trim, trim_origin};
 use crate::plist::Value;
-use crate::uv::{PixelRect, TextureSize, UvRect};
+use crate::uv::{PixelRect, TextureSize};
 use std::collections::BTreeMap;
 
 const RECT_KEYS: &[&str] = &["textureRect", "frame", "rect", "frameRect"];
@@ -15,11 +15,74 @@ pub enum FrameError {
     Limit,
 }
 
+/// Parsed frame geometry before the image decoder supplies the actual texture size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FrameGeometry {
+    packed_origin: [u32; 2],
+    packed_size: [u32; 2],
+    original: TextureSize,
+    rotation: Rotation,
+    trim: Trim,
+    trim_origin: [u32; 2],
+}
+
+impl FrameGeometry {
+    pub fn packed_origin(self) -> [u32; 2] {
+        self.packed_origin
+    }
+
+    pub fn packed_size(self) -> [u32; 2] {
+        self.packed_size
+    }
+
+    pub fn packed_extent(self) -> [u32; 2] {
+        std::array::from_fn(|axis| self.packed_origin[axis] + self.packed_size[axis])
+    }
+
+    pub fn original(self) -> TextureSize {
+        self.original
+    }
+
+    pub fn rotation(self) -> Rotation {
+        self.rotation
+    }
+
+    pub fn trim_origin(self) -> [u32; 2] {
+        self.trim_origin
+    }
+
+    pub fn bind(self, texture: TextureSize) -> Result<Frame, AtlasError> {
+        Ok(Frame {
+            packed: PixelRect::new(self.packed_origin, self.packed_size, texture)
+                .ok_or(AtlasError::InvalidPackedRect)?,
+            rotation: self.rotation,
+            original: self.original,
+            trim: self.trim,
+        })
+    }
+}
+
 pub fn plist_frames(
     plist: &Value,
     texture: TextureSize,
 ) -> Result<BTreeMap<String, Frame>, FrameError> {
+    plist_frame_geometry(plist)?
+        .into_iter()
+        .map(|(name, geometry)| {
+            let frame = geometry
+                .bind(texture)
+                .map_err(|_| FrameError::InvalidFrame(name.clone()))?;
+            Ok((name, frame))
+        })
+        .collect()
+}
+
+pub fn plist_frame_geometry(plist: &Value) -> Result<BTreeMap<String, FrameGeometry>, FrameError> {
     let frames = get(plist, "frames").ok_or(FrameError::MissingFrames)?;
+    frame_geometry(frames)
+}
+
+pub fn frame_geometry(frames: &Value) -> Result<BTreeMap<String, FrameGeometry>, FrameError> {
     let mut pending = vec![(String::new(), frames, 0)];
     let mut remaining = MAX_FRAME_ENTRIES;
     let mut result = BTreeMap::new();
@@ -40,8 +103,8 @@ pub fn plist_frames(
             if name.is_empty() {
                 return Err(FrameError::InvalidFrame(path));
             }
-            let frame = read_frame(value, texture)
-                .ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))?;
+            let frame =
+                read_frame(value).ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))?;
             if result.insert(name.to_owned(), frame).is_some() {
                 return Err(FrameError::DuplicateFrame(name.to_owned()));
             }
@@ -80,7 +143,7 @@ pub fn plist_frames(
     Ok(result)
 }
 
-fn read_frame(value: &Value, texture: TextureSize) -> Option<Frame> {
+fn read_frame(value: &Value) -> Option<FrameGeometry> {
     let rotated = match first(value, &["textureRotated", "rotated"]) {
         None | Some(Value::Boolean(false)) => false,
         Some(Value::Boolean(true)) => true,
@@ -96,25 +159,24 @@ fn read_frame(value: &Value, texture: TextureSize) -> Option<Frame> {
             let [width, height] = pair(get(value, "size")?)?;
             ([x, y, width, height], false)
         };
+    if integer(width)? == 0 || integer(height)? == 0 {
+        return None;
+    }
     let authored_trim = if packed_rect {
         [height, width]
     } else {
         [width, height]
     };
-    let trimmed = match get(value, "spriteSize") {
-        Some(size) if pair(size)? != authored_trim => return None,
-        _ => authored_trim,
-    };
+    let trimmed = get(value, "spriteSize").map_or(Some(authored_trim), pair)?;
+    let trimmed_pixels = [integer(trimmed[0])?, integer(trimmed[1])?];
     let packed_size = if rotated {
-        [trimmed[1], trimmed[0]]
+        [trimmed_pixels[1], trimmed_pixels[0]]
     } else {
-        trimmed
+        trimmed_pixels
     };
-    let packed = PixelRect::new(
-        [integer(x)?, integer(y)?],
-        [integer(packed_size[0])?, integer(packed_size[1])?],
-        texture,
-    )?;
+    let packed_origin = [integer(x)?, integer(y)?];
+    packed_origin[0].checked_add(packed_size[0])?;
+    packed_origin[1].checked_add(packed_size[1])?;
     let [width, height] = if let Some(size) = first(value, &["spriteSourceSize", "sourceSize"]) {
         pair(size)?
     } else if let Some(width) = get(value, "originalWidth") {
@@ -132,14 +194,16 @@ fn read_frame(value: &Value, texture: TextureSize) -> Option<Frame> {
     } else {
         Rotation::None
     };
-    let frame = Frame {
-        packed,
+    let trim_origin = trim_origin(original, trim, trimmed_pixels).ok()?;
+    PixelRect::new(trim_origin, trimmed_pixels, original)?;
+    Some(FrameGeometry {
+        packed_origin,
+        packed_size,
         rotation,
         original,
         trim,
-    };
-    frame.restore(texture, UvRect::FULL).ok()?;
-    Some(frame)
+        trim_origin,
+    })
 }
 
 fn read_trim(value: &Value, trimmed: [f64; 2]) -> Option<Trim> {

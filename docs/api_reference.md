@@ -11,7 +11,7 @@
 | visibility, scroll, input | Graph::visibility resolves show, hide, and scroll groups. apply_group_commands applies a validated batch. Input tracks pointer ownership and release. |
 | transition, loading, bindings | Transition resolves destinations with caller-supplied conditions. Controller issues owned tickets so request buffers may be dropped before async completion. Its ticket exposes the serial, Scene name and distribution identity to adapters. Plan tracks dependency readiness and retains its own ticket. Controls validates action and external mappings. |
 | plist | binary decodes bplist00 scalars, arrays and dictionaries into typed values while preserving shared references. |
-| atlas, export, animation, widget | Frame::restore computes rotated and trimmed atlas copies. Catalog and MotionIndex resolve parsed ExportJson references. animation::pose and widget::pose compute normalized poses. |
+| atlas, export, animation, widget | frame_geometry reads atlas frames before the texture is decoded. FrameGeometry::bind checks the actual texture bounds, and Frame::restore computes rotated and trimmed atlas copies. Catalog and MotionIndex resolve parsed ExportJson references. animation::pose and widget::pose compute normalized poses. |
 | audio, fingerprint, isometric | Audio selects playback intents. write_structure emits Client-compatible fingerprint framing. Isometric converts authoring coordinates in either direction. |
 
 The interfaces consume typed data and finite geometry values at their
