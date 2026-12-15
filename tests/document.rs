@@ -137,6 +137,43 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
 }
 
 #[test]
+fn attached_text_on_an_embedded_asset_registers_the_original_font() {
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let source = serde_json::json!({"file": "./assets/ui/tab.png", "uv": {
+        "u0": 0, "v0": 0, "u1": 1, "v1": 1
+    }});
+    document.asset_order.push("ui.toggle button.menu".into());
+    document.assets.ui.toggle.insert(
+        "menu".into(),
+        serde_json::json!({
+            "state": {"off": source, "on": source},
+            "events": [{"type": "show", "asset": {
+                "group": "image", "name": "panel", "layer": 1,
+                "critical": true, "prefetch": false, "data": {
+                    "file": "./assets/ui/panel.png",
+                    "texts": [{
+                        "text": "First\nSecond", "offset_x": 12, "offset_y": 4,
+                        "font": "./assets/font/ui.ttf", "font_size": 24, "color": "#9933FF80"
+                    }]
+                }
+            }}]
+        }),
+    );
+    let layout = document.layout().unwrap();
+    let labels = scene_logic::document::attached_text(&layout).unwrap();
+    let panel = scene_logic::edit::AssetRef::parse("ui.image.panel").unwrap();
+    assert_eq!(labels[&panel][0].line_spacing(), 4);
+    assert_eq!(labels[&panel][0].rgba(), [153, 51, 255, 128]);
+    let dependencies = scene_logic::document::asset_dependencies(&layout).unwrap();
+    assert!(
+        dependencies[&panel].contains(&scene_logic::loading::Dependency {
+            path: "font/ui.ttf",
+            role: scene_logic::loading::Role::Font,
+        })
+    );
+}
+
+#[test]
 fn embedded_button_transition_reads_conditions_in_wire_order() {
     let title = SceneName::new("title").unwrap();
     let mut document = SceneDocument::parse(SCENE, title).unwrap();

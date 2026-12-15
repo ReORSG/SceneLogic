@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub enum DocumentLoadError<'a> {
     Asset(AssetRef, VisualError),
     Sound(AssetRef),
+    Text(super::DocumentTextError),
     Plan(PlanError<'a>),
 }
 
@@ -72,6 +73,7 @@ impl SceneDocument {
 pub fn asset_dependencies<'a>(
     layout: &SceneLayout<'a, Value>,
 ) -> Result<BTreeMap<AssetRef, Vec<Dependency<'a>>>, DocumentLoadError<'a>> {
+    let texts = super::attached_text(layout).map_err(DocumentLoadError::Text)?;
     layout
         .nodes
         .iter()
@@ -87,6 +89,12 @@ pub fn asset_dependencies<'a>(
                     file(sound.data, &["hca"], Role::Se)
                         .map_err(|error| DocumentLoadError::Asset(reference.clone(), error))?,
                 );
+            }
+            if let Some(labels) = texts.get(reference) {
+                dependencies.extend(labels.iter().map(|label| Dependency {
+                    path: label.font().relative(),
+                    role: Role::Font,
+                }));
             }
             Ok((reference.clone(), dependencies))
         })

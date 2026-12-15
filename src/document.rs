@@ -7,6 +7,7 @@ mod button;
 mod layout;
 mod loading;
 mod scroll;
+mod text;
 mod transition;
 mod visibility;
 mod visual;
@@ -15,6 +16,7 @@ pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button
 pub use layout::DocumentLayoutError;
 pub use loading::{DocumentLoadError, asset_dependencies};
 pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};
+pub use text::{DocumentTextError, LabelError, attached_text};
 pub use transition::{TransitionBinding, TransitionBindingError, button_transitions};
 pub use visibility::DocumentVisibilityError;
 pub use visual::{VisualError, VisualSources, image_source, placement, visual_sources};
