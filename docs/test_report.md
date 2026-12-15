@@ -24,6 +24,10 @@ Client's full native suite passed after switching Scene geometry, index and
 route handling to the pinned shared crate (`f607ff1`). The same revision passed
 the Client WASM compile check and native Clippy.
 
+After the Client input, toggle and BGM integrations, the WASM contract build
+and all 255 Node tests in the Client test script passed. These exercise the
+browser adapters in the Node harness; device and WebView checks remain separate.
+
 The Tools Python migration entry point invoked the shared Rust bridge in a
 local smoke test, preserving the implicit draw order and existing v1 fields.
 The smoke test also covered invalid input and a repeated call on the v2
