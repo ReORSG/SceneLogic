@@ -1137,6 +1137,14 @@ test("Client pose sampling and Tools clip selection agree at loop and hold bound
   assert.equal(pose.value.draw[0].matrix[4], 8);
   assert.equal(pose.value.draw[0].z, 3);
   assert.equal(pose.value.finished, false);
+
+  const fractional = {...long, duration: 7.5, loop: true};
+  const wrapped = JSON.parse(client.animation("pose", JSON.stringify([armature, fractional, 10.25 / 60])));
+  assert.equal(wrapped.ok, true, wrapped.error);
+  assert.equal(wrapped.value.draw[0].matrix[4], 2.5 ** 2 / 8);
+  assert.equal(wrapped.value.draw[0].tint[0], (2 * 2.5 ** 2) / 255);
+  assert.equal(wrapped.value.draw[0].z, 2);
+  assert.equal(wrapped.value.loopCompleted, true);
 });
 
 test("Client imports Armature bones with the shared parent-first order", () => {
