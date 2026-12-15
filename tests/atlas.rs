@@ -137,7 +137,9 @@ fn invalid_frame_bounds_and_ambiguous_textures_are_distinct() {
 
 #[test]
 fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
-    use scene_logic::atlas::{FrameError, plist_frame_geometry, plist_frames};
+    use scene_logic::atlas::{
+        FrameError, atlas_coordinate_values, plist_frame_geometry, plist_frames,
+    };
     use scene_logic::plist::Value;
     use std::rc::Rc;
 
@@ -150,6 +152,13 @@ fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
         )
     };
     let string = |text: &str| Value::String(text.to_owned());
+    assert_eq!(
+        atlas_coordinate_values(&string("{{10, 20}, {4, 8}}")),
+        Some([10.0, 20.0, 4.0, 8.0])
+    );
+    for invalid in ["{{1 0,20},{4,8}}", "{{1}0,20},{4,8}}", "{{10,,20},{4,8}}"] {
+        assert_eq!(atlas_coordinate_values::<4>(&string(invalid)), None);
+    }
     let plist = |rect_key: &str, rect: &str, trim: &str| {
         object(vec![(
             "frames",

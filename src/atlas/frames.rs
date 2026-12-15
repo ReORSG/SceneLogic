@@ -285,7 +285,7 @@ fn pair(value: &Value) -> Option<[f64; 2]> {
             number(first(value, &["y", "h", "height"])?)?,
         ])
     } else {
-        numbers(value)
+        atlas_coordinate_values(value)
     }
 }
 
@@ -304,20 +304,24 @@ fn rect(value: &Value) -> Option<[f64; 4]> {
             ])
         }
     } else {
-        numbers(value)
+        atlas_coordinate_values(value)
     }
 }
 
-fn numbers<const N: usize>(value: &Value) -> Option<[f64; N]> {
+/// Reads finite coordinates expressed as a comma-separated plist rectangle or
+/// point string, or as a bounded nested array of numbers.
+pub fn atlas_coordinate_values<const N: usize>(value: &Value) -> Option<[f64; N]> {
     let mut result = [0.0; N];
     if let Value::String(text) = value {
-        let normalized: String = text
-            .chars()
-            .filter(|c| !matches!(c, '{' | '}' | '\u{feff}') && !c.is_whitespace())
-            .collect();
-        let mut parts = normalized.split(',');
+        let mut parts = text.trim_start_matches('\u{feff}').split(',');
         for field in &mut result {
-            *field = parts.next()?.parse().ok()?;
+            // Trim tuple delimiters only at component boundaries. Removing
+            // them inside a numeric token would reinterpret malformed data.
+            *field = parts
+                .next()?
+                .trim_matches(|c: char| matches!(c, '{' | '}') || c.is_whitespace())
+                .parse()
+                .ok()?;
         }
         return (parts.next().is_none() && result.iter().all(|part: &f64| part.is_finite()))
             .then_some(result);

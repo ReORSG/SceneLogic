@@ -40,6 +40,9 @@ Atlas checks also resolve external textures through the same candidate order
 as the viewer, including grouped page names. This check needs no raster decode.
 Tools motion asset inspection uses that texture selection. Its diagnostic
 sprite extractor also uses the viewer's shared frame and restoration plans.
+SceneLogic exposes its plist coordinate parser separately. It accepts spaces
+around numeric components and rejects spaces or braces inside a number.
+Tools still uses its current legacy numeric adapter at the pinned revision.
 For ExportJson files, the native bridge enumerates declared Armature and
 Widget dependencies through SceneLogic. Tools checks whether each resolves
 inside the project assets and includes missing references in the warning.
