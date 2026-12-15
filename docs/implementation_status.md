@@ -692,3 +692,9 @@ A command-line Cargo override verified both current consumers against
 SceneLogic `ebc2798`. Client native Scene tests, both WASM builds, the Tools
 native bridge, and 125 Node animation, runtime and parity tests passed.
 Updating and validating the committed submodule references remains pending.
+
+Tools Scene diagnostics now follow ExportJson references into plist files and
+report which plist has a missing texture. Tools particle preview, dependency
+inspection and Scene diagnostics use the same SceneLogic authoring path check
+for `textureFileName`. The filesystem adapter verifies that the resolved file
+stays under the plist directory. Client particle rendering remains pending.
