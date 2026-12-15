@@ -39,6 +39,9 @@ It reports Client compatibility warnings alongside missing-resource findings
 and retains the editor's save-time name policy (S14).
 Tools button preview checks the same binding through WASM before reporting
 the transition request. Condition evaluation remains with the game (S14).
+The consumer test verifies entry and visible model priorities against the
+deduplicated Tools physical resource diagnostics for a shared-path fixture
+with critical, prefetch and on-demand uses (S15).
 
 | Scope | Current status |
 |---|---|

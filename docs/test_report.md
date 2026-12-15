@@ -83,7 +83,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All eleven tests passed on Windows. They compare atlas restoration and bounds
+All twelve tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -116,6 +116,10 @@ The transition test (S14) checks a valid route, a destination exceeding the
 Client name limit, and duplicate conditions. Tools continues to return the
 resource plan alongside the transition compatibility issue. The Tools
 preview WASM binding is checked against the same cases.
+The load-plan comparison (S15) checks Client entry and visible model
+priorities against the Tools native resource diagnostics for a common fixture.
+Tools reports a shared file once at the higher priority, retains both model
+references, and excludes an on-demand child of an OFF toggle.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

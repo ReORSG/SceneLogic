@@ -417,3 +417,50 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
     reference: "ui.button.start", reason: 'Routes(DuplicateCondition("Available"))',
   }, 3);
 });
+
+test("Tools resource checks preserve Client critical and prefetch priorities", () => {
+  const place = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0};
+  const image = file => ({...place, file: `./assets/ui/${file}.png`});
+  const state = {...image("toggle"), uv: {u0: 0, v0: 0, u1: 1, v1: 1}};
+  const show = (name, layer, file, prefetch) => ({
+    type: "show", asset: {group: "image", name, layer, data: image(file), critical: false, prefetch},
+  });
+  const scene = {
+    version: 2, scene: "home",
+    assets: {
+      ui: {image: {base: image("shared")}, button: {}, window: {}, "toggle button": {
+        owner: {...place, default: "off", state: {off: state, on: state}, events: [
+          show("shared", 2, "shared", true), show("warm", 3, "warm", true),
+          show("deferred", 4, "deferred", false),
+        ]},
+      }},
+      animation: {}, background: {}, bgm: {}, se: {},
+    },
+    asset_order: ["ui.image.base", "ui.toggle button.owner"], critical: ["ui.image.base"], prefetch: [],
+  };
+  const view = new client.SceneViewCore();
+  const call = (method, args) => {
+    const result = JSON.parse(view.call(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  try {
+    call("initialize", [scene]);
+    const entry = call("loadPlan", [scene, null, false, false]);
+    const visible = call("loadPlan", [scene, null, false, true]);
+    assert.deepEqual(entry.required, ["ui.image.base"]);
+    assert.deepEqual(entry.models, ["ui.image.base", "ui.image.shared", "ui.image.warm"]);
+    assert.deepEqual(visible.required, scene.asset_order);
+
+    const native = runTools("scene-load-checks", scene);
+    assert.equal(native.status, 0, native.stderr);
+    const {resources} = JSON.parse(native.stdout);
+    assert.deepEqual(resources, [
+      {path: "ui/shared.png", required: true, references: ["ui.image.base", "ui.image.shared"]},
+      {path: "ui/toggle.png", required: true, references: ["ui.toggle button.owner"]},
+      {path: "ui/warm.png", required: false, references: ["ui.image.warm"]},
+    ]);
+  } finally {
+    view.free();
+  }
+});
