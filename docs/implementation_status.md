@@ -803,3 +803,7 @@ Tools Armature preview passes explicitly referenced particle plists to the
 shared dependency resolver even when `config_file_path` omits them. Render
 bindings use the authored reference, so two resolved emitters with the same
 filename in different folders retain separate bindings.
+
+Tools Scene diagnostics also inspect particle display declarations that are
+absent from `config_file_path`. The preview follows Client's convention of
+using the display name as the plist reference when `plist` is absent.

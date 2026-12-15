@@ -200,6 +200,17 @@ test("Tools samples fractional Armature frames without advancing discrete keys",
     [[10, 0], [16, 0], [22, null], [22, null]]);
 });
 
+test("Tools preflight includes particle displays outside the ExportJson config list", () => {
+  const result = runTools("read-exportjson-references", {
+    config_file_path:["defined.plist"], armature_data:[{bone_data:[{display_data:[
+      {displayType:2, plist:"defined.plist"}, {displayType:2, name:"additional.plist"},
+      {displayType:0, name:"sprite.png"},
+    ]}]}],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), ["defined.plist", "additional.plist"]);
+});
+
 test("Tools extracts validated text labels from a shared Scene layout", () => {
   const label = {text: "日本語\nlabel", offset_x: 12, offset_y: -3,
     font: "./assets/fonts/ui.ttc", font_size: 24, color: "#33669980"};
