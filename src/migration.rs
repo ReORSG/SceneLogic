@@ -2,7 +2,9 @@ use crate::edit::AssetRef;
 use crate::uv::{TextureSize, UvRect};
 
 mod document;
+mod sources;
 pub use document::{DocumentUpgradeError, upgrade_document};
+pub use sources::{SourceRewriteError, SourceRewriteIssue, rewrite_generated_sources};
 
 pub const CURRENT_SCENE_VERSION: u32 = 2;
 

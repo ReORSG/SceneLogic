@@ -1,7 +1,7 @@
 use scene_logic::edit::{AssetRef, Kind};
 use scene_logic::migration::{
-    Candidate, Identity, MigrationError, SceneHeader, Source, choose_source, source_identity,
-    upgrade_document,
+    Candidate, Identity, MigrationError, SceneHeader, Source, SourceRewriteIssue, choose_source,
+    rewrite_generated_sources, source_identity, upgrade_document,
 };
 use scene_logic::uv::{TextureSize, UvRect};
 
@@ -28,6 +28,46 @@ fn upgrades_only_v1_missing_arrays_and_keeps_explicit_order() {
         header.upgrade(|| panic!("v2 needs no migration")),
         Ok(false)
     );
+}
+
+#[test]
+fn rewrites_nested_button_parts_and_blocks_unsupported_legacy_references() {
+    let file = "./assets/.scene_generated/01010101010101010101010101010101.png";
+    let mut document = serde_json::json!({"assets": {"ui": {
+        "toggle button": {"menu": {"events": [{"type": "show", "asset": {
+            "group": "button", "data": {"state": {"idle": {
+                "repeat": {"file": file, "uv": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}}
+            }}}
+        }}]}}
+    }}});
+    let key = "/assets/ui/toggle button/menu/events/0/asset/data/state/idle/repeat";
+    let candidate = Source {
+        plist: "./assets/ui/atlas.plist",
+        sprite: "tile.png",
+        embedded: true,
+    };
+    let resolve = |pointer: &str, input: &str, uv| {
+        assert_eq!(pointer, key);
+        assert_eq!(input, file);
+        assert_eq!(
+            source_identity(input, uv, None)?,
+            Identity::LegacyFilename([1; 16])
+        );
+        Ok(candidate)
+    };
+    let rewritten = rewrite_generated_sources(&document, resolve).unwrap();
+    assert_eq!(document.pointer(key).unwrap()["file"], file);
+    assert_eq!(
+        rewritten.pointer(key).unwrap(),
+        &serde_json::json!({"source": {
+            "type": "plist_sprite", "plist": candidate.plist, "sprite": candidate.sprite,
+            "texture": "embedded"
+        }})
+    );
+    document["assets"]["ui"]["window"] = serde_json::json!({"legacy": {"file": file}});
+    let error = rewrite_generated_sources(&document, resolve).unwrap_err();
+    assert_eq!(error.issue, SourceRewriteIssue::Unconverted);
+    assert_eq!(error.pointer, "/assets/ui/window/legacy/file");
 }
 
 #[test]

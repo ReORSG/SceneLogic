@@ -92,7 +92,7 @@ fn path<'a>(
         .map_err(VisualError::Path)
 }
 
-fn uv_rect(value: &Value) -> Result<UvRect, VisualError> {
+pub(crate) fn uv_rect(value: &Value) -> Result<UvRect, VisualError> {
     let invalid = VisualError::Field("uv");
     if value.as_object().is_none_or(|entries| entries.len() != 4) {
         return Err(invalid);

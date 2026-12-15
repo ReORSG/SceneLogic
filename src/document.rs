@@ -21,6 +21,7 @@ pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};
 pub use text::{DocumentTextError, LabelError, attached_text};
 pub use transition::{TransitionBinding, TransitionBindingError, button_transitions};
 pub use visibility::DocumentVisibilityError;
+pub(crate) use visual::uv_rect;
 pub use visual::{VisualError, VisualSources, image_source, placement, visual_sources};
 pub use window::{WindowBinding, WindowBindingError};
 
