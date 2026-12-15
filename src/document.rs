@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod activation;
 mod audio;
 mod button;
 mod edit;
@@ -16,6 +17,7 @@ mod transition;
 mod visibility;
 mod visual;
 mod window;
+pub use activation::{ActionOutcome, BoundActions, ButtonIntent, ControlIntent, IntentError};
 pub use audio::{AudioBindings, AudioRegistration, AudioSelection, AudioWireError};
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};

@@ -136,6 +136,94 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
 }
 
 #[test]
+fn released_button_applies_scroll_then_resolves_allowed_transition() {
+    use scene_logic::bindings::{Handler, InteractiveKind};
+    use scene_logic::document::{ActionOutcome, ControlIntent};
+    use scene_logic::input::{Context, Press, Release, Target};
+    use scene_logic::window::OutputLimits;
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let source = serde_json::json!({"file":"./assets/ui/button.png",
+        "uv":{"u0":0,"v0":0,"u1":1,"v1":1}});
+    document.asset_order.push("ui.button.start".into());
+    document.assets.ui.button.insert(
+        "start".into(),
+        serde_json::json!({
+            "px":0,"py":0,"sx":1,"sy":1,"rotate":0,
+            "state":{"idle":source,"on push":source},
+            "events":[{"type":"hide_scroll_group","group":"panel"}],
+            "transition":{"mode":"conditional","routes":[{"condition":"ready","scene":"home"}]}
+        }),
+    );
+    document.scroll_groups.insert(
+        "panel".into(),
+        serde_json::json!({
+            "px":0,"py":0,"width":20,"height":20,"scroll_x":false,"scroll_y":false,"members":[]
+        }),
+    );
+    let prepared = document
+        .prepare(OutputLimits {
+            max_side: 8192,
+            max_pixels: 16_777_216,
+        })
+        .unwrap();
+    let handlers = [(
+        "start_action",
+        Handler {
+            kind: InteractiveKind::Button,
+            scenes: None,
+            executable: true,
+            same_scene: false,
+        },
+    )]
+    .into();
+    let bindings = prepared
+        .bind_actions([("start", "start_action")], &handlers)
+        .unwrap();
+    let press = Press {
+        pointer: 1,
+        target: Target::Button(&prepared.layout.layers[0]),
+        context: Context {
+            scene_instance: 1,
+            layout_revision: 1,
+        },
+    };
+    assert!(
+        bindings
+            .intent(Release {
+                press,
+                activate: false
+            })
+            .unwrap()
+            .is_none()
+    );
+    let Some(ControlIntent::Button(intent)) = bindings
+        .intent(Release {
+            press,
+            activate: true,
+        })
+        .unwrap()
+    else {
+        panic!("expected a button intent")
+    };
+    let mut overrides = Default::default();
+    intent
+        .apply_scroll(&[("panel", true)].into(), &mut overrides)
+        .unwrap();
+    assert_eq!(overrides.get("panel"), Some(&false));
+    assert_eq!(intent.action, Some("start_action"));
+    assert_eq!(
+        intent.next_scene(ActionOutcome::PreventTransition, |_| panic!()),
+        Ok(None)
+    );
+    assert_eq!(
+        intent.next_scene(ActionOutcome::AllowTransition, |condition| Some(
+            condition == "ready"
+        )),
+        Ok(SceneName::new("home"))
+    );
+}
+
+#[test]
 fn repeat_button_wire_state_composes_independent_right_edge() {
     let state = serde_json::json!({
         "file": "./assets/ui/left.png",
