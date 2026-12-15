@@ -40,8 +40,10 @@ Widget dependencies through SceneLogic. Tools checks whether each resolves
 inside the project assets and includes missing references in the warning.
 Client now enumerates dependency fields via the same ExportDocument API,
 retaining its existing default atlas and explicit image acquisition behavior.
-SceneLogic can take ownership of already validated JSON at that boundary,
-avoiding a full serialization and parse cycle after Client adopts the newer pin.
+Client animation loading and display-model preparation derive dependencies
+from the first parsed ExportDocument, without reserializing the model back to
+Rust. SceneLogic also accepts already validated JSON for adapters that receive
+an owned document value.
 SceneLogic uses one scroll event decoder for command execution and reference
 updates. It exposes affected event slots for Tools draft edits (S12/S22).
 The Tools adapter still projects slots into a Scene at its current pin.
