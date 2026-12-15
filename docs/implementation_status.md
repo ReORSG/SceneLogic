@@ -5,6 +5,11 @@ from a verified all-zero identifier (S23). Missing digests remain usable
 for exact RGBA matching. Tools uses a bridge guard for the installed pin;
 the current crate models absence directly. The native Tools build, Clippy
 and 86 combined Node tests passed.
+Tools `52da068` constructs the legacy digest using the shared field's
+type, so moving from the current array field to the optional field needs
+no manual conversion. The Tools build, Clippy and all 47 consumer contract
+tests passed at the installed pin. The newer pin is still unverified in
+the consumers.
 
 Tools `6077707` uses its Scene save path rules when opening a saved Scene
 in preview (S02/S14). A direct Python probe read a valid v2 file through
