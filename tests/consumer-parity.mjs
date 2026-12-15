@@ -443,6 +443,8 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   const outside = {...node, clip: {...clip, x: 1000}};
   assert.equal(render("clip", outside, viewport), null);
   assert.equal(render("hit", outside, viewport, origin, 640, 360), false);
+  assert.deepEqual(render("hits", [outside, node, {...node, visible: false}, node],
+    viewport, origin, 640, 295), [1, 3]);
 });
 
 test("Tools normalizes wheel input before applying shared scroll bounds", async () => {
