@@ -10,9 +10,8 @@ moving both gitlinks to that revision and running their compatibility tests.
 ## Current integration state
 
 Client and Tools use local `SceneLogic` path dependencies. The two working
-trees have staged gitlinks at `f607ff1`; the registration is not in the
-consumer commits yet. Git operations inside the installed submodules were
-denied by the local ownership check.
+trees have staged gitlinks at `043e8c8`; the registration is not in the
+consumer commits yet. Both path dependencies build against that revision.
 
 ## Candidate revision check
 
@@ -38,7 +37,8 @@ texture validators with `document::embedded_particle_plists` and
 Client resolver. Client's contract WASM and both Tools bridges built against
 `be33eb0`. The Client animation, audio and Scene runtime suites passed all 84
 tests, and the cross-consumer suite passed all 28 tests against those builds.
-Neither consumer checkout has adopted this revision yet. Browser/WebView
+The ticket call-site changes were subsequently applied in the consumer
+repositories when both working trees advanced to `043e8c8`. Browser/WebView
 playback with existing assets and the remaining new API integrations still
 need verification.
 
