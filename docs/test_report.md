@@ -225,5 +225,12 @@ parent of `6cafd9b0`, using the same currently built contract WASM for both.
 This rules out the coalesced pointer JavaScript change as the cause. It does
 not establish the first failing Rust revision.
 
+After updating the Client test fixtures for OPFS fallback, active Build
+identity, incomplete publication diagnostics and committed economy recovery,
+all 261 Client Node tests passed on Windows at `a2bc6cfb`. The tests still
+exercise the missing-manifest and missing-dictionary failures, prevent
+adoption of incomplete publication, and check retry and loss of the
+authoritative economy record.
+
 Native Tools WebView and decoded atlas pixels were not verified. The Python
 environment lacks pywebview, Playwright, Pillow and pytest.
