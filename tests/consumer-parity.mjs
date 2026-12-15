@@ -814,6 +814,8 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   assert.equal(pick([[585, 290], [586, 290]]), hits.at(-1));
   assert.equal(pick([[535, 290]]), -1);
   assert.equal(pick([[585, 290], [535, 290], [586, 290]]), -1);
+  candidates.splice(1, 0, [[null, 70, 1, 1, 0], [false, false], [-10, -10, 10, 10], null]);
+  assert.equal(pick([[585, 290], [586, 290]]), 2);
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis)), [25, -20]);
   assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 2), 1);
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis) + 0), [0, -20]);

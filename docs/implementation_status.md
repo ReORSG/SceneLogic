@@ -5,6 +5,10 @@ alongside Client's interactive hit list (S09/S13). The frame test covers an
 inclusive clip edge, a path that crosses another visual and returns, and an
 image overlapping a button. Tools still needs to adopt the shared path
 with a newer pin. The 21 document tests, WASM check and Clippy passed.
+Tools `d39e34e` preserves valid preview hits and their original layer indices
+when another draft placement has invalid geometry. The existing overlapping
+clip contract now covers a malformed placement in the middle of the batch.
+The Tools WASM build, Clippy and combined 84 Node tests passed.
 
 Client `5feb0bb1` delegates duplicate Scene names to the shared index
 verifier (S02). Browser preflight and runtime registration use the same
