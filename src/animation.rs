@@ -245,13 +245,14 @@ impl<'a> Timeline<'a> {
             .partition_point(|key| key.frame <= at)
             .saturating_sub(1);
         let mut result = *self.0.get(index)?;
+        // At an authored timestamp (or before the first one), keep the selected
+        // key exactly. Even finite neighboring values can overflow subtraction.
+        if at <= result.frame {
+            return Some(result);
+        }
         let (Some(code), Some(next)) = (result.tween, self.0.get(index + 1)) else {
             return Some(result);
         };
-        if next.frame == result.frame {
-            // Before the first timestamp, hold the first key even when it is repeated.
-            return Some(result);
-        }
         // Progress is measured between authored keyframes. Interpolate skew directly.
         let ratio = easing(
             code,

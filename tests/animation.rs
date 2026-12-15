@@ -127,6 +127,10 @@ fn legacy_armature_timeline_samples_preroll_and_repeated_keys() {
     assert_eq!(track.sample(2), Some(frames[3]));
     assert!(Timeline::from_legacy_export(&[frames[2], frames[0]]).is_err());
     assert!(Timeline::from_legacy_export(&[key(f64::NAN, 0.0, 0)]).is_err());
+    let extremes = [key(1.0, f64::MAX, 0), key(2.0, -f64::MAX, 1)];
+    let track = Timeline::new(&extremes).unwrap();
+    assert_eq!(track.sample_at(0.5), Some(extremes[0]));
+    assert_eq!(track.sample_at(1.0), Some(extremes[0]));
 }
 
 #[test]

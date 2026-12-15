@@ -778,3 +778,7 @@ prefetch is discarded and can be loaded again without rejecting the transition.
 
 Client validates reported physical readiness files with the shared runtime
 dictionary path predicate before completing required load-plan resources.
+
+Shared Armature sampling returns the selected key unchanged at and before
+its timestamp. Pre-roll and repeated timestamps therefore keep their authored
+pose without evaluating interpolation at a zero-length progress boundary.
