@@ -1302,8 +1302,10 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
   const preview = await loadPreview();
   const view = new client.SceneViewCore();
   const place = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0};
-  const [a, b, panel, child] = ["ui.toggle button.a", "ui.toggle button.b", "ui.image.panel", "ui.image.child"];
-  const references = [a, b, panel, child];
+  const [a, b, panel, child, mask] = [
+    "ui.toggle button.a", "ui.toggle button.b", "ui.image.panel", "ui.image.child", "ui.toggle button.mask",
+  ];
+  const references = [a, b, panel, child, mask];
   const scene = {
     version: 2, scene: "home",
     assets: {
@@ -1313,10 +1315,11 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
           {type: "show", asset: {group: "image", name: "child", layer: 3,
             data: place, critical: false, prefetch: false}},
         ]},
+        mask: {...place, default: "off", events: [{type: "hide", target: panel}]},
       }},
       animation: {}, background: {}, bgm: {}, se: {},
     },
-    asset_order: [a, b, panel], critical: [], prefetch: [],
+    asset_order: [a, b, panel, mask], critical: [], prefetch: [],
     scroll_groups: {
       list: {px: 0, py: 0, width: 100, height: 80, scroll_x: true, scroll_y: true, members: [child]},
     },
@@ -1331,15 +1334,21 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
     preview.toggle_start();
     preview.toggle_member(1);
     preview.toggle_member(0);
-    for (const [selected, expected] of [[null, panel], [1, child], [1, child], [0, panel]]) {
-      if (selected !== null) {
+    const events = new Map([[a, [{type:"show_existing", target:panel}]], [mask, [{type:"hide", target:panel}]]]);
+    let masked = false;
+    for (const [selected, expected] of [[null, panel], [4, null], [4, panel], [1, child], [1, child], [0, panel]]) {
+      if (selected === 4) {
+        call("toggle", [mask]);
+        masked = !masked;
+      } else if (selected !== null) {
         call("toggle", [references[selected]]);
         assert.equal(preview.toggle_propose(selected, 1), 1);
       }
       const on = [0, 1].map(index => preview.toggle_value(index));
       assert.deepEqual(on.map(Boolean), [a, b].map(ref => call("sprite", [ref, null]).key === "on"));
       const entries = references.map((reference, index) => [reference, index === 3 ? 1 : null,
-        index < 2, false, Boolean(on[index]), index === 0 ? [{type:"show_existing", target:panel}] : []]);
+        index < 2 || reference === mask, false, reference === mask ? masked : Boolean(on[index]),
+        events.get(reference) ?? []]);
       const groups = [["list", null, [child]]];
       const bytes = new TextEncoder().encode(JSON.stringify([entries, groups]));
       const ptr = preview.preview_layout_buffer(bytes.length);
@@ -1348,7 +1357,7 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
       assert.equal(preview.reach_run(), 1);
       const clientVisible = new Map(call("visibility", []).visible);
       const visible = references.filter(ref => clientVisible.get(ref));
-      assert.deepEqual(visible, [a, b, expected]);
+      assert.deepEqual(visible, expected === null ? [a, b, mask] : [a, b, expected, mask]);
       assert.deepEqual(references.filter((_, index) => preview.reach_visible(index)), visible);
       const clientModels = new Map(call("snapshot", []).models);
       assert.deepEqual(references.map((reference, index) => groups[preview.reach_group(index)]?.[0]),

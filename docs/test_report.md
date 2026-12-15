@@ -136,8 +136,10 @@ Tools reports a shared file once at the higher priority, retains both model
 references, and excludes an on-demand child of an OFF toggle.
 The toggle test (S10/S11) checks initial selection, repeated selection and
 switching between two exclusive members. It compares the reflected state and
-visibility of both a referenced root and an embedded child. It also covers the
-Tools draft fallback for incomplete exclusive groups.
+visibility of both a referenced root and an embedded child. An independent
+toggle hides the referenced root while its show request remains active, then
+restores it when switched off. It also covers the Tools draft fallback for
+incomplete exclusive groups.
 The repeat-button test (S07) compares cap selection, horizontal mirroring,
 crop bounds and center span in all four edge modes. The slice test (S08)
 compares output extent, source crop and repetition in nine-slice, horizontal
