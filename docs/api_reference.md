@@ -19,6 +19,11 @@ in one edit. Visual roots append to `asset_order`. Embedded records
 supplied with the new root keep their explicit layers, which must be
 valid in the resulting Scene layout.
 
+`SceneDocument::diagnostic_load_plan` returns the resources it can
+identify and a list of dependency issues. Editors can report a valid
+image dependency even when, for example, a BGM is incompatible. Use
+`SceneDocument::load_plan` for transition readiness.
+
 `document::embedded_particle_plists` validates the declared paths on an
 animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and

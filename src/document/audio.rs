@@ -50,7 +50,17 @@ pub struct AudioBindings<'r, 'a> {
 
 impl<'r, 'a> AudioBindings<'r, 'a> {
     pub fn from_layout(layout: &'r SceneLayout<'a, Value>) -> Result<Self, AudioWireError> {
+        let (bindings, errors) = Self::inspect_layout(layout);
+        match errors.into_iter().next() {
+            Some(error) => Err(error),
+            None => Ok(bindings),
+        }
+    }
+
+    /// Collects valid registrations and diagnostics for editor inspection.
+    pub fn inspect_layout(layout: &'r SceneLayout<'a, Value>) -> (Self, Vec<AudioWireError>) {
         let mut bindings = Self::default();
+        let mut errors = Vec::new();
         for (reference, node) in &layout.nodes {
             let (kind, name) = reference.parts();
             let registry = match kind {
@@ -58,10 +68,16 @@ impl<'r, 'a> AudioBindings<'r, 'a> {
                 Kind::Se => &mut bindings.se,
                 _ => continue,
             };
-            let path = sound_path(node.data).map_err(|error| AudioWireError {
-                reference: reference.clone(),
-                error,
-            })?;
+            let path = match sound_path(node.data) {
+                Ok(path) => path,
+                Err(error) => {
+                    errors.push(AudioWireError {
+                        reference: reference.clone(),
+                        error,
+                    });
+                    continue;
+                }
+            };
             registry.insert(
                 name,
                 AudioRegistration {
@@ -71,7 +87,7 @@ impl<'r, 'a> AudioBindings<'r, 'a> {
                 },
             );
         }
-        Ok(bindings)
+        (bindings, errors)
     }
 
     pub fn select_bgm(

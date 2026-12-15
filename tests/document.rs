@@ -23,6 +23,68 @@ const SCENE: &str = r#"{
 }"#;
 
 #[test]
+fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
+    use scene_logic::document::DocumentLoadError;
+    use scene_logic::loading::{Priority, Stage};
+    use serde_json::json;
+    use std::collections::BTreeSet;
+
+    let name = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, name).unwrap();
+    document
+        .assets
+        .bgm
+        .insert("edit".into(), json!({"file":"./assets/edit.wav"}));
+    document
+        .assets
+        .ui
+        .image
+        .insert("panel".into(), json!({"file":"./assets/panel.png"}));
+    document.asset_order.push("ui.image.panel".into());
+    document.critical.push("ui.image.panel".into());
+    let ticket = Controller::default()
+        .begin(
+            name,
+            Identity {
+                build: "test",
+                dictionary_generation: 0,
+            },
+        )
+        .unwrap();
+    let layout = document.layout().unwrap();
+    let visible = BTreeSet::from(["ui.image.panel"]);
+    let diagnostics = document
+        .diagnostic_load_plan(
+            &layout,
+            &ticket,
+            Stage::Entry,
+            &visible,
+            &BTreeSet::new(),
+            None,
+        )
+        .unwrap();
+    assert!(
+        matches!(&diagnostics.issues[..], [DocumentLoadError::Audio(error)] if error.reference.as_str() == "bgm.edit")
+    );
+    assert_eq!(
+        diagnostics.resources()["panel.png"].priority(),
+        Priority::Required
+    );
+    assert!(!diagnostics.resources().contains_key("edit.wav"));
+    assert!(matches!(
+        document.load_plan(
+            &layout,
+            &ticket,
+            Stage::Entry,
+            &visible,
+            &BTreeSet::new(),
+            None
+        ),
+        Err(DocumentLoadError::Audio(_))
+    ));
+}
+
+#[test]
 fn scene_envelope_round_trips_and_checks_identity() {
     let title = SceneName::new("title").unwrap();
     let document = SceneDocument::parse(SCENE, title).unwrap();

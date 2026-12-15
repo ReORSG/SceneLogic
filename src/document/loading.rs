@@ -5,7 +5,7 @@ use super::{
 use crate::asset::{AssetPath, ImageSource, PathUse};
 use crate::edit::{AssetRef, Kind};
 use crate::layout::SceneLayout;
-use crate::loading::{Binding, Dependency, Plan, PlanError, Priority, Role, Stage};
+use crate::loading::{Binding, Dependency, Plan, PlanError, Priority, Resource, Role, Stage};
 use crate::transition::Ticket;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,6 +20,36 @@ pub enum DocumentLoadError<'a> {
 }
 
 impl SceneDocument {
+    /// Prepares an editor inspection plan alongside dependency issues.
+    /// A partial plan with issues cannot establish runtime readiness.
+    pub fn diagnostic_load_plan<'a>(
+        &self,
+        layout: &'a SceneLayout<'a, Value>,
+        ticket: &Ticket,
+        stage: Stage,
+        visible: &BTreeSet<&'a str>,
+        previously_visible: &BTreeSet<&'a str>,
+        bgm: Option<&'a str>,
+    ) -> Result<LoadDiagnostics<'a>, DocumentLoadError<'a>> {
+        if ticket.scene().as_str() != self.scene {
+            return Err(DocumentLoadError::Plan(PlanError::StaleTicket));
+        }
+        let inspection = inspect_dependencies(layout);
+        let plan = plan_for_layout(
+            layout,
+            &inspection.dependencies,
+            ticket,
+            stage,
+            visible,
+            previously_visible,
+            bgm,
+        )?;
+        Ok(LoadDiagnostics {
+            plan,
+            issues: inspection.issues,
+        })
+    }
+
     pub fn load_plan<'a>(
         &self,
         layout: &'a SceneLayout<'a, Value>,
@@ -95,15 +125,52 @@ pub(super) fn plan_for_layout<'a>(
 pub fn asset_dependencies<'a>(
     layout: &SceneLayout<'a, Value>,
 ) -> Result<BTreeMap<AssetRef, Vec<Dependency<'a>>>, DocumentLoadError<'a>> {
-    let texts = super::attached_text(layout).map_err(DocumentLoadError::Text)?;
-    let audio = AudioBindings::from_layout(layout).map_err(DocumentLoadError::Audio)?;
-    layout
+    let inspection = inspect_dependencies(layout);
+    match inspection.issues.into_iter().next() {
+        Some(error) => Err(error),
+        None => Ok(inspection.dependencies),
+    }
+}
+
+pub struct LoadDiagnostics<'a> {
+    plan: Plan<'a>,
+    pub issues: Vec<DocumentLoadError<'a>>,
+}
+
+impl<'a> LoadDiagnostics<'a> {
+    pub fn resources(&self) -> &BTreeMap<&'a str, Resource<'a>> {
+        self.plan.resources()
+    }
+}
+
+struct DependencyInspection<'a> {
+    dependencies: BTreeMap<AssetRef, Vec<Dependency<'a>>>,
+    issues: Vec<DocumentLoadError<'a>>,
+}
+
+fn inspect_dependencies<'a>(layout: &SceneLayout<'a, Value>) -> DependencyInspection<'a> {
+    let mut issues = Vec::new();
+    let texts = match super::attached_text(layout) {
+        Ok(texts) => texts,
+        Err(error) => {
+            issues.push(DocumentLoadError::Text(error));
+            BTreeMap::new()
+        }
+    };
+    let (audio, audio_errors) = AudioBindings::inspect_layout(layout);
+    issues.extend(audio_errors.into_iter().map(DocumentLoadError::Audio));
+    let dependencies = layout
         .nodes
         .iter()
         .map(|(reference, node)| {
             let (kind, name) = reference.parts();
-            let mut dependencies = sources(kind, node.data)
-                .map_err(|error| DocumentLoadError::Asset(reference.clone(), error))?;
+            let mut dependencies = match sources(kind, node.data) {
+                Ok(dependencies) => dependencies,
+                Err(error) => {
+                    issues.push(DocumentLoadError::Asset(reference.clone(), error));
+                    Vec::new()
+                }
+            };
             if let Some((sound, role)) = match kind {
                 Kind::Bgm => audio.bgm(name).map(|sound| (sound, Role::Bgm)),
                 Kind::Se => audio.effect(name).map(|sound| (sound, Role::Se)),
@@ -114,14 +181,13 @@ pub fn asset_dependencies<'a>(
                     role,
                 });
             }
-            if let Some(sound) = audio
-                .attached_effect(node.data)
-                .map_err(|_| DocumentLoadError::Sound(reference.clone()))?
-            {
-                dependencies.push(Dependency {
+            match audio.attached_effect(node.data) {
+                Ok(Some(sound)) => dependencies.push(Dependency {
                     path: sound.path.relative(),
                     role: Role::Se,
-                });
+                }),
+                Ok(None) => {}
+                Err(_) => issues.push(DocumentLoadError::Sound(reference.clone())),
             }
             if let Some(labels) = texts.get(reference) {
                 dependencies.extend(labels.iter().map(|label| Dependency {
@@ -129,9 +195,13 @@ pub fn asset_dependencies<'a>(
                     role: Role::Font,
                 }));
             }
-            Ok((reference.clone(), dependencies))
+            (reference.clone(), dependencies)
         })
-        .collect()
+        .collect();
+    DependencyInspection {
+        dependencies,
+        issues,
+    }
 }
 
 fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError> {
