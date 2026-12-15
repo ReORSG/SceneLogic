@@ -1,6 +1,6 @@
 use super::{Assets, DocumentLayoutError, SceneDocument, layout::show_reference};
 use crate::edit::{AssetRef, EditError, Kind};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 mod conversion;
@@ -104,11 +104,32 @@ impl Assets {
     }
 }
 
+fn edit_sound_references(
+    asset: &mut Value,
+    kind: Kind,
+    mut edit: impl FnMut(&mut Map<String, Value>),
+) {
+    if let Some(fields) = asset.as_object_mut() {
+        edit(fields);
+        if kind == Kind::Background
+            && let Some(button) = fields.get_mut("button").and_then(Value::as_object_mut)
+        {
+            edit(button);
+        }
+    }
+}
+
 fn rename_in_asset(asset: &mut Value, kind: Kind, source: &AssetRef, destination: &AssetRef) {
     let (source_kind, old_name) = source.parts();
     let (_, name) = destination.parts();
-    if source_kind == Kind::Se && asset["se"] == old_name {
-        asset["se"] = Value::String(name.to_owned());
+    if source_kind == Kind::Se {
+        edit_sound_references(asset, kind, |fields| {
+            if let Some(sound) = fields.get_mut("se")
+                && *sound == old_name
+            {
+                *sound = Value::String(name.to_owned());
+            }
+        });
     }
     if kind != Kind::Toggle {
         return;

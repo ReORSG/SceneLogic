@@ -1,4 +1,4 @@
-use super::{DocumentEditError, SceneDocument, show_reference};
+use super::{DocumentEditError, SceneDocument, edit_sound_references, show_reference};
 use crate::edit::{AssetRef, Kind, deletion_set};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -78,14 +78,16 @@ fn delete_in_asset(
     removed_refs: &BTreeSet<&str>,
     layers: &BTreeMap<AssetRef, usize>,
 ) {
-    if asset["se"]
-        .as_str()
-        .and_then(|name| AssetRef::new(Kind::Se, name))
-        .is_some_and(|reference| removed.contains(&reference))
-        && let Some(fields) = asset.as_object_mut()
-    {
-        fields.remove("se");
-    }
+    edit_sound_references(asset, kind, |fields| {
+        if fields
+            .get("se")
+            .and_then(Value::as_str)
+            .and_then(|name| AssetRef::new(Kind::Se, name))
+            .is_some_and(|reference| removed.contains(&reference))
+        {
+            fields.remove("se");
+        }
+    });
     if kind != Kind::Toggle {
         return;
     }

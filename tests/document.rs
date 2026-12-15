@@ -399,6 +399,35 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
 }
 
 #[test]
+fn editing_a_sound_updates_background_button_references() {
+    use scene_logic::edit::AssetRef;
+
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    document
+        .assets
+        .se
+        .insert("tap".into(), serde_json::json!({}));
+    document.assets.background.insert(
+        "main".into(),
+        serde_json::json!({"button": {"se": "tap"}, "metadata": {"se": "tap"}}),
+    );
+    let original = AssetRef::new(Kind::Se, "tap").unwrap();
+    let renamed = document.rename_asset(&original, "confirm").unwrap();
+    assert_eq!(renamed.assets.background["main"]["button"]["se"], "confirm");
+
+    let selected = [AssetRef::new(Kind::Se, "confirm").unwrap()].into();
+    let deleted = renamed
+        .delete_assets(&selected, &Default::default())
+        .unwrap();
+    assert!(
+        deleted.assets.background["main"]["button"]
+            .get("se")
+            .is_none()
+    );
+    assert_eq!(deleted.assets.background["main"]["metadata"]["se"], "tap");
+}
+
+#[test]
 fn deleting_a_toggle_removes_its_child_and_compacts_remaining_layers() {
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     for (name, child, layer, default) in [("a", "first", 0, "on"), ("b", "second", 3, "off")] {
