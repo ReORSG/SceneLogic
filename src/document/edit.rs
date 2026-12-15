@@ -3,11 +3,14 @@ use crate::edit::{AssetRef, EditError, Kind};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod deletion;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum DocumentEditError {
     Layout(DocumentLayoutError),
     Edit(EditError),
     InvalidName,
+    InitialToggle(String),
 }
 
 impl SceneDocument {

@@ -151,31 +151,12 @@ impl<T: Clone> Document<T> {
     }
 
     pub fn delete(&self, roots: &BTreeSet<AssetRef>) -> Result<Deletion<T>, EditError> {
-        let mut removed = BTreeSet::new();
-        for root in roots {
-            if !self.assets.contains_key(root) {
-                return Err(EditError::UnknownAsset(root.clone()));
-            }
-            removed.insert(root.clone());
-        }
-        loop {
-            let previous = removed.len();
-            let children: Vec<_> = self
-                .assets
+        let removed = deletion_set(
+            roots,
+            self.assets
                 .iter()
-                .filter(|(_, asset)| {
-                    asset
-                        .owner
-                        .as_ref()
-                        .is_some_and(|owner| removed.contains(owner))
-                })
-                .map(|(reference, _)| reference.clone())
-                .collect();
-            removed.extend(children);
-            if previous == removed.len() {
-                break;
-            }
-        }
+                .map(|(reference, asset)| (reference, asset.owner.as_ref())),
+        )?;
         let mut document = self.clone();
         document
             .assets
@@ -219,6 +200,33 @@ impl<T: Clone> Document<T> {
         }
         Ok(LayerOrder { roots, embedded })
     }
+}
+
+pub(crate) fn deletion_set<'a>(
+    roots: &BTreeSet<AssetRef>,
+    assets: impl Iterator<Item = (&'a AssetRef, Option<&'a AssetRef>)>,
+) -> Result<BTreeSet<AssetRef>, EditError> {
+    let mut available = BTreeSet::new();
+    let mut children = BTreeMap::<_, Vec<_>>::new();
+    for (reference, owner) in assets {
+        available.insert(reference);
+        if let Some(owner) = owner {
+            children.entry(owner).or_default().push(reference);
+        }
+    }
+    let mut removed = roots.clone();
+    let mut pending: Vec<_> = roots.iter().collect();
+    while let Some(reference) = pending.pop() {
+        if !available.contains(reference) {
+            return Err(EditError::UnknownAsset(reference.clone()));
+        }
+        for &child in children.get(reference).into_iter().flatten() {
+            if removed.insert(child.clone()) {
+                pending.push(child);
+            }
+        }
+    }
+    Ok(removed)
 }
 
 #[derive(Debug, PartialEq)]

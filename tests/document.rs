@@ -141,6 +141,49 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
 }
 
 #[test]
+fn deleting_a_toggle_removes_its_child_and_compacts_remaining_layers() {
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    for (name, child, layer, default) in [("a", "first", 0, "on"), ("b", "second", 3, "off")] {
+        document
+            .asset_order
+            .push(format!("ui.toggle button.{name}"));
+        document.assets.ui.toggle.insert(
+            name.into(),
+            serde_json::json!({
+                "default": default, "group": "tabs",
+                "events": [{"type": "show", "asset": {
+                    "group": "image", "name": child, "layer": layer,
+                    "critical": false, "prefetch": false, "data": {}
+                }}]
+            }),
+        );
+    }
+    document.critical.push("ui.toggle button.a".into());
+    document.scroll_groups.insert(
+        "panels".into(),
+        serde_json::json!({
+            "px": 0, "py": 0, "width": 100, "height": 90, "scroll_x": false, "scroll_y": true,
+            "members": ["ui.image.first", "ui.image.second"]
+        }),
+    );
+    let selected = [scene_logic::edit::AssetRef::parse("ui.toggle button.a").unwrap()].into();
+    let next = document
+        .delete_assets(&selected, &Default::default())
+        .unwrap();
+    assert!(next.critical.is_empty());
+    assert_eq!(
+        next.scroll_groups["panels"]["members"],
+        serde_json::json!(["ui.image.second"])
+    );
+    let survivor = &next.assets.ui.toggle["b"];
+    assert!(survivor.get("group").is_none());
+    assert_eq!(survivor["default"], "off");
+    assert_eq!(survivor["events"][0]["asset"]["layer"], 1);
+    let layout = next.layout().unwrap();
+    assert!(next.visibility_graph(&layout).is_ok());
+}
+
+#[test]
 fn attached_text_on_an_embedded_asset_registers_the_original_font() {
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file": "./assets/ui/tab.png", "uv": {
