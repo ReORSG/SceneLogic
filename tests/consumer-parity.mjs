@@ -903,6 +903,18 @@ test("Client pose sampling and Tools clip selection agree at loop and hold bound
   assert.equal(pose.value.finished, false);
 });
 
+test("Client animation geometry applies the shared pivot and visible UV extent", () => {
+  const inputs = [0, 0.25, 1].map(fraction => [[2, 0, 0, -1, 10, 20], 20, 10, 0.25, 0.75, fraction]);
+  const result = JSON.parse(client.animation_assets("geometryBatch", JSON.stringify([inputs])));
+  assert.equal(result.ok, true, result.error);
+  assert.deepEqual(result.value, [0, 0.25, 1].map(u1 => ({
+    matrix: [2, 0, 0, -1, 20, 22.5],
+    geometry: {width: 20, height: 10, patches: [
+      {x: 0, y: 0, width: 20, height: 10, u0: 0, v0: 0, u1, v1: 1},
+    ]},
+  })));
+});
+
 test("Client and Tools agree on SE gain and reservation capacity", async () => {
   const preview = await loadPreview();
   const mixer = new client.AudioMixerCore();
