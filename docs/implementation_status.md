@@ -22,7 +22,9 @@ The WASM comparison verifies SE gain and reservation capacity, including
 idempotent release after the slot has been reused (S20).
 Tools locates embedded preview children and their owner event positions in
 Rust/WASM. The browser retains the original editor records and looks them up
-by those positions. Root registry enumeration remains in the editor (S03).
+by those positions. Rust/WASM also orders the root entries and preserves
+registry order for unplaced draft entries. The editor enumerates its live
+registry objects and retains their identity (S03).
 
 | Scope | Current status |
 |---|---|

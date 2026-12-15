@@ -194,7 +194,7 @@ test("Client and Tools merge root order with nested absolute layers", async () =
   const toolsLayout = () => {
     const bytes = new TextEncoder().encode(JSON.stringify([null, parent.events],
       ["type", "asset", "group", "data", "events"]));
-    const ptr = preview.preview_events_buffer(bytes.length);
+    const ptr = preview.preview_layout_buffer(bytes.length);
     assert.notEqual(ptr, 0);
     new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
     assert.equal(preview.preview_events_read(), 2);
