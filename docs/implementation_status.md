@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `0372d45` derives WebView text raster cache keys from labels validated
+in Rust (S19/S25). The key uses the project font, text, size and decoded RGBA.
+Moving labels or changing hex letter case retains the cached raster, and
+invalid labels never enter the raster queue. The Tools WASM build, Clippy
+and combined 86 Node tests passed.
+
 The shared Scene frame can append prepared attached-label textures after
 their owners (S19). The labels use the same validated definitions as font
 dependency extraction and follow owner visibility, reflected offsets,
