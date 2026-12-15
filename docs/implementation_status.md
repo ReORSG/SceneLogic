@@ -35,6 +35,9 @@ through its shared readers. Warnings identify the affected file, referencing
 assets and whether it is needed for initial display or prefetch (S15–S17).
 Atlas checks also resolve external textures through the same candidate order
 as the viewer, including grouped page names. This check needs no raster decode.
+For ExportJson files, the native bridge enumerates declared Armature and
+Widget dependencies through SceneLogic. Tools checks whether each resolves
+inside the project assets and includes missing references in the warning.
 SceneLogic uses one scroll event decoder for command execution and reference
 updates. It exposes affected event slots for Tools draft edits (S12/S22).
 The Tools adapter still projects slots into a Scene at its current pin.
