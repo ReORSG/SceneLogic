@@ -13,6 +13,8 @@ the Tools WASM viewport (S09/S12).
 Client also delegates conversion from the CSS clip to the WebGL scissor to
 `Surface::scissor`. Its renderer tests cover fractional CSS dimensions and
 skip drawing when the framebuffer has an empty axis (S09).
+Client delegates sprite hit testing to `Placement::hit`, including inverse
+projection and rejection of empty local bounds (S09).
 
 | Scope | Current status |
 |---|---|
