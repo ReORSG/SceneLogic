@@ -50,11 +50,11 @@ The native edit contract verifies both that field and normal button sound
 references, including prefetch changes. Native build, Clippy and 85 combined
 Node tests passed.
 
-Client `cc15c208` keeps prefetch bindings in the shared Entry plan when a
-startup preview also requires its initially visible bindings (S15).
-The native test verifies that a prefetched SE is scheduled and that its
-pending state cannot delay initial readiness. The 10 runtime tests, WASM
-check and targeted Clippy passed.
+Client `43c1387a` restores first-download preview scheduling (S15). It uses
+the shared Visible stage to prioritize display dependencies. The earlier
+prefetch change failed the existing Scene view contract by scheduling hidden
+assets in this preview. All 16 Client Scene runtime, view and static-source
+tests passed after the correction, along with the WASM check.
 
 Tools `1b1f3ca` builds the saved-preview layer order and resource diagnostics
 from one validated Scene layout (S03/S15). The Python host still checks actual

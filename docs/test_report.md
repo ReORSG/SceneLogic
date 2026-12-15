@@ -20,6 +20,15 @@ cargo build --offline --locked --target wasm32-unknown-unknown
 
 ## Consumer verification
 
+The audit at SceneLogic `8d750b8` passed the full native Rust suite,
+all-target Clippy, format checking and the release WASM build. Client
+`43c1387a` passed its 16 Scene runtime, Scene view and static-source tests
+and WASM check. Tools `0372d45` passed native Cargo tests, release preview
+WASM build, native Clippy and formatting. The consumer commands ran against
+their installed `043e8c8` code. Both HEAD trees still lack a committed
+SceneLogic gitlink. The index links and newer shared crate build therefore
+provide separate evidence, and the final same-revision build remains open.
+
 ### Same-revision build from committed sources
 
 Client `7b78eb15` and Tools `4ad3820` were built in isolated source
