@@ -82,6 +82,29 @@ pub fn plist_frame_geometry(plist: &Value) -> Result<BTreeMap<String, FrameGeome
     frame_geometry(frames)
 }
 
+/// Finds top-level page groups with an image filename as their key.
+pub fn atlas_page_names(frames: &Value) -> impl Iterator<Item = &str> {
+    let groups = match frames {
+        Value::Object(groups) => Some(groups),
+        _ => None,
+    };
+    groups.into_iter().flatten().filter_map(|(name, group)| {
+        let Value::Object(fields) = group.as_ref() else {
+            return None;
+        };
+        let extension = name.rsplit_once('.')?.1.to_ascii_lowercase();
+        let has_rect = RECT_KEYS.iter().any(|key| fields.contains_key(*key))
+            || fields.contains_key("x")
+            || ["position", "size"].iter().all(|key| {
+                fields
+                    .get(*key)
+                    .is_some_and(|value| !matches!(value.as_ref(), Value::Null))
+            });
+        (["png", "webp", "jpg", "jpeg"].contains(&extension.as_str()) && !has_rect)
+            .then_some(name.as_str())
+    })
+}
+
 pub fn frame_geometry(frames: &Value) -> Result<BTreeMap<String, FrameGeometry>, FrameError> {
     let mut pending = vec![(String::new(), frames, 0)];
     let mut remaining = MAX_FRAME_ENTRIES;

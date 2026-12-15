@@ -129,7 +129,9 @@ pub fn select_texture<'a>(
 
 mod frames;
 mod texture;
-pub use frames::{FrameError, FrameGeometry, frame_geometry, plist_frame_geometry, plist_frames};
+pub use frames::{
+    FrameError, FrameGeometry, atlas_page_names, frame_geometry, plist_frame_geometry, plist_frames,
+};
 pub use texture::{
     AtlasTexture, ExternalTextures, ParticleTextureError, TextureError, particle_texture,
     plist_texture,

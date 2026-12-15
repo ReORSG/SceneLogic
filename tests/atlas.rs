@@ -171,7 +171,7 @@ fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
 #[test]
 fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
     use scene_logic::asset::{AssetPath, PathUse, TextureStorage};
-    use scene_logic::atlas::{AtlasTexture, TextureError, plist_texture};
+    use scene_logic::atlas::{AtlasTexture, TextureError, atlas_page_names, plist_texture};
     use scene_logic::plist::{Value, xml_tree};
 
     fn document(field: &str, tag: &str, value: &str) -> std::rc::Rc<Value> {
@@ -212,6 +212,37 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
     );
     assert_eq!(
         plist_texture(&metadata, path, None, Some("../escape.png"), None),
+        Err(TextureError::InvalidReference)
+    );
+    let frames = xml_tree(&serde_json::json!({"tag":"dict","children":[
+        {"tag":"key","text":"page.png","children":[]},
+        {"tag":"dict","children":[]},
+        {"tag":"key","text":"other.JPG","children":[]},
+        {"tag":"dict","children":[]},
+        {"tag":"key","text":"sprite.png","children":[]},
+        {"tag":"dict","children":[
+            {"tag":"key","text":"frame","children":[]},
+            {"tag":"string","text":"{0,0,1,1}","children":[]}
+        ]}
+    ]}))
+    .unwrap();
+    let candidates = candidates
+        .with_page_names(path, atlas_page_names(&frames))
+        .unwrap();
+    assert_eq!(
+        candidates.tiers().last().unwrap(),
+        &["./assets/ui/other.JPG", "./assets/ui/page.png"]
+    );
+    assert_eq!(
+        candidates.select(|candidate| match candidate {
+            "./assets/ui/other.JPG" => Some("registered/other.jpg"),
+            "./assets/ui/page.png" => Some("registered/page.png"),
+            _ => None,
+        }),
+        Err(TextureError::Lookup(AtlasError::TextureAmbiguous))
+    );
+    assert_eq!(
+        candidates.with_page_names(path, ["../escape.png"]),
         Err(TextureError::InvalidReference)
     );
 }

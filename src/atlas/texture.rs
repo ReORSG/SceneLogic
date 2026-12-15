@@ -50,6 +50,23 @@ impl ExternalTextures {
         &self.tiers
     }
 
+    /// Appends authored page filenames together as the last lookup tier.
+    pub fn with_page_names<'a>(
+        mut self,
+        atlas: AssetPath<'_>,
+        names: impl IntoIterator<Item = &'a str>,
+    ) -> Result<Self, TextureError> {
+        let (directory, _) = atlas_location(atlas);
+        let paths = names
+            .into_iter()
+            .map(|name| texture_path(directory, name))
+            .collect::<Result<Vec<_>, _>>()?;
+        if !paths.is_empty() {
+            self.tiers.push(paths);
+        }
+        Ok(self)
+    }
+
     /// The adapter returns permitted canonical paths for each logical reference.
     /// Equal canonical paths are treated as one candidate.
     pub fn select<'a, I>(&self, mut lookup: impl FnMut(&str) -> I) -> Result<&'a str, TextureError>
@@ -92,10 +109,7 @@ pub fn plist_texture<'a>(
     if storage == Some(TextureStorage::Embedded) {
         return Err(TextureError::EmbeddedMissing);
     }
-    let (directory, filename) = path
-        .relative()
-        .rsplit_once('/')
-        .unwrap_or(("", path.relative()));
+    let (directory, filename) = atlas_location(path);
     let stem = filename
         .rsplit_once('.')
         .filter(|(_, ext)| ext.eq_ignore_ascii_case("plist"))
@@ -124,6 +138,11 @@ pub fn plist_texture<'a>(
         );
     }
     Ok(AtlasTexture::External(ExternalTextures { tiers }))
+}
+
+fn atlas_location(path: AssetPath<'_>) -> (&str, &str) {
+    let relative = path.relative();
+    relative.rsplit_once('/').unwrap_or(("", relative))
 }
 
 fn embedded_bytes(value: &Value) -> Result<Cow<'_, [u8]>, TextureError> {
