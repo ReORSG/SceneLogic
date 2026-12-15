@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+The shared Scene frame can append prepared attached-label textures after
+their owners (S19). The labels use the same validated definitions as font
+dependency extraction and follow owner visibility, reflected offsets,
+pressed scale and scroll clipping. The document test verifies a ready label
+after an unavailable slot and its projected edges. The 21 document tests,
+WASM check and Clippy passed. Native font rasterization and consumer wiring
+remain open.
+
 Client `698bf888` supplies one clock timestamp for every animation in a
 draw (S18). The Node regression uses two ready placements and the real
 Client WASM clock, verifies that each starts at zero and checks that their

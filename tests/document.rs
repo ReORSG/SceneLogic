@@ -131,11 +131,13 @@ fn scene_envelope_round_trips_and_checks_identity() {
 
 #[test]
 fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
-    use scene_logic::document::{FrameAsset, FrameState};
+    use scene_logic::document::{FrameAsset, FrameLabel, FrameState};
     use scene_logic::drawing::{DrawPatch, Rect, Surface};
     use scene_logic::geometry::Viewport;
     use scene_logic::input::{Context, HitSelection, Input, Target};
+    use scene_logic::text::Raster;
     use scene_logic::window::OutputLimits;
+    use std::collections::BTreeMap;
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file":"./assets/ui/button.png",
         "uv":{"u0":0,"v0":0,"u1":1,"v1":1}});
@@ -150,6 +152,11 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
         );
     }
     document.asset_order.push("ui.image.cover".into());
+    document.assets.ui.button.get_mut("front").unwrap()["flip_x"] = true.into();
+    let label = serde_json::json!({"text":"Preview","offset_x":8,"offset_y":0,
+        "font":"./assets/fonts/ui.ttf","font_size":24,"color":"#FFFFFFFF"});
+    document.assets.ui.button.get_mut("front").unwrap()["texts"] =
+        serde_json::json!([label, label]);
     document.assets.ui.image.insert(
         "cover".into(),
         serde_json::json!({
@@ -205,15 +212,31 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
         },
     );
     let view = Viewport::show_all([1280.0, 720.0], [0.0; 4]).unwrap();
-    let drawn = frame.draw(
-        view,
-        Surface {
-            css: [1280.0, 720.0],
-            framebuffer: [1280, 720],
-        },
-    );
+    let surface = Surface {
+        css: [1280.0, 720.0],
+        framebuffer: [1280, 720],
+    };
+    let drawn = frame.draw(view, surface);
     assert_eq!(drawn[1].0.as_str(), "ui.button.front");
     assert_eq!(drawn[1].1.scissor, [630.0, 350.0, 20.0, 20.0]);
+    let labels = BTreeMap::from([(
+        drawn[1].0.clone(),
+        vec![
+            None,
+            Some(FrameLabel {
+                raster: Raster::from_measured_bounds([0.0, 0.0, 12.0, 8.0]).unwrap(),
+                texture: 2,
+            }),
+        ],
+    )]);
+    let with_labels = frame.draw_with_labels(view, surface, &labels);
+    let plan = &with_labels[1].1;
+    assert_eq!(plan.scissor, drawn[1].1.scissor);
+    assert_eq!(plan.quads.len(), 2);
+    let text = &plan.quads[1];
+    assert_eq!(text.texture, 2);
+    let [left, right] = [text.vertices[0][0], text.vertices[2][0]].map(|clip| (clip + 1.0) * 640.0);
+    assert_eq!([left, right], [633.0, 639.0]);
     let overlap = frame.hits(view, [640.0, 360.0]);
     let context = Context {
         scene_instance: 1,

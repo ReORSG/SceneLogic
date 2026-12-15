@@ -29,6 +29,11 @@ animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and
 particle drawing are separate from these checks.
 
+`SceneFrame::draw_with_labels` takes the same draw inputs as `draw`, plus
+resolved label textures indexed by owner and authored label position.
+Unready slots can be left empty. Ready labels share their owner's scissor
+and are drawn after its visual patches.
+
 `animation::particle::GravityEmitter` parses the Gravity settings from a
 particle plist. `sample_visible` uses the authored display timeline to
 identify the current emission interval. Sampling returns one transform,

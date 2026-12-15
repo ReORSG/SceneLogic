@@ -5,6 +5,8 @@ use crate::edit::{AssetRef, Kind};
 use crate::geometry::Viewport;
 use crate::input::{Hit, Target};
 use crate::scroll::ScrollPosition;
+use crate::text::{Label, Raster};
+use crate::uv::UvRect;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct FrameAsset<'a> {
@@ -19,11 +21,19 @@ pub struct FrameState<'a> {
     pub pressed: Option<&'a AssetRef>,
 }
 
+#[derive(Clone, Copy)]
+pub struct FrameLabel {
+    pub raster: Raster,
+    pub texture: u32,
+}
+
 struct Entry<'a> {
     reference: &'a AssetRef,
     placement: Placement,
     patches: &'a [DrawPatch],
     enabled: bool,
+    labels: &'a [Label<'a>],
+    flip: [bool; 2],
 }
 
 pub struct SceneFrame<'a> {
@@ -58,6 +68,7 @@ impl PreparedDocument<'_> {
             .filter(|reference| state.visible.contains(reference.as_str()))
             .filter_map(|reference| {
                 let asset = assets.get(reference)?;
+                let data = self.layout.nodes[reference].data;
                 let mut transform = *self.matrices.get(reference)?;
                 let scroll_clip = membership.get(reference.as_str()).map(|&(group, clip)| {
                     if let Some(position) = state.scroll_positions.get(group) {
@@ -68,7 +79,7 @@ impl PreparedDocument<'_> {
                 let draw = if reference.parts().0 == Kind::Button {
                     ButtonVisual::select(
                         state.pressed == Some(reference),
-                        self.layout.nodes[reference].data["press_scale"].as_f64(),
+                        data["press_scale"].as_f64(),
                     )
                     .draw_transform(transform)
                     .unwrap_or(transform)
@@ -87,6 +98,8 @@ impl PreparedDocument<'_> {
                     },
                     patches: asset.patches,
                     enabled: asset.enabled,
+                    labels: self.labels.get(reference).map_or(&[], Vec::as_slice),
+                    flip: [data["flip_x"] == true, data["flip_y"] == true],
                 })
             })
             .collect();
@@ -96,13 +109,29 @@ impl PreparedDocument<'_> {
 
 impl<'a> SceneFrame<'a> {
     pub fn draw(&self, view: Viewport, surface: Surface) -> Vec<(&'a AssetRef, DrawPlan)> {
+        self.draw_with_labels(view, surface, &BTreeMap::new())
+    }
+
+    /// Draws ready label textures immediately after their owners. Each raster
+    /// slot corresponds to its index in the owner's authored text list.
+    pub fn draw_with_labels(
+        &self,
+        view: Viewport,
+        surface: Surface,
+        rasters: &BTreeMap<AssetRef, Vec<Option<FrameLabel>>>,
+    ) -> Vec<(&'a AssetRef, DrawPlan)> {
         self.entries
             .iter()
             .filter_map(|entry| {
-                entry
-                    .placement
-                    .draw_plan(view, surface, entry.patches)
-                    .map(|plan| (entry.reference, plan))
+                let mut plan = entry.placement.draw_plan(view, surface, entry.patches)?;
+                if let Some(ready) = rasters.get(entry.reference) {
+                    for (label, raster) in entry.labels.iter().zip(ready) {
+                        if let Some(raster) = raster {
+                            append_label(&mut plan, entry, *label, *raster, view, surface);
+                        }
+                    }
+                }
+                Some((entry.reference, plan))
             })
             .collect()
     }
@@ -137,5 +166,37 @@ impl<'a> SceneFrame<'a> {
                 .then_some((entry.reference, &entry.placement))
         });
         frontmost_hit_path(visuals, view, points)
+    }
+}
+
+fn append_label(
+    plan: &mut DrawPlan,
+    entry: &Entry<'_>,
+    label: Label<'_>,
+    raster: FrameLabel,
+    view: Viewport,
+    surface: Surface,
+) {
+    if raster.raster.size.contains(&0) {
+        return;
+    }
+    let label = label.placement(entry.placement.draw, entry.flip, raster.raster);
+    let placement = Placement {
+        draw: label.matrix,
+        input: label.matrix,
+        local_bounds: label.bounds,
+        scroll_clip: entry.placement.scroll_clip,
+        visible: true,
+        enabled: false,
+    };
+    let patch = DrawPatch {
+        texture: raster.texture,
+        local: label.bounds,
+        uv: UvRect::FULL,
+        flip_x: false,
+        repeat: None,
+    };
+    if let Some(label_plan) = placement.draw_plan(view, surface, &[patch]) {
+        plan.quads.extend(label_plan.quads);
     }
 }

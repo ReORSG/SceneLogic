@@ -143,12 +143,15 @@ impl<'a> LoadDiagnostics<'a> {
     }
 }
 
-struct DependencyInspection<'a> {
-    dependencies: BTreeMap<AssetRef, Vec<Dependency<'a>>>,
-    issues: Vec<DocumentLoadError<'a>>,
+pub(super) struct DependencyInspection<'a> {
+    pub dependencies: BTreeMap<AssetRef, Vec<Dependency<'a>>>,
+    pub issues: Vec<DocumentLoadError<'a>>,
+    pub labels: BTreeMap<AssetRef, Vec<crate::text::Label<'a>>>,
 }
 
-fn inspect_dependencies<'a>(layout: &SceneLayout<'a, Value>) -> DependencyInspection<'a> {
+pub(super) fn inspect_dependencies<'a>(
+    layout: &SceneLayout<'a, Value>,
+) -> DependencyInspection<'a> {
     let (texts, text_errors) = super::text::inspect_attached_text(layout);
     let mut issues: Vec<_> = text_errors
         .into_iter()
@@ -198,6 +201,7 @@ fn inspect_dependencies<'a>(layout: &SceneLayout<'a, Value>) -> DependencyInspec
     DependencyInspection {
         dependencies,
         issues,
+        labels: texts,
     }
 }
 

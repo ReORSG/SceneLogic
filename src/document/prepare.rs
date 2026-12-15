@@ -1,7 +1,8 @@
 use super::{
     DocumentLayoutError, DocumentLoadError, DocumentVisibilityError, SceneDocument,
     ScrollGroupBinding, TransitionBinding, TransitionBindingError, VisualError, WindowBinding,
-    WindowBindingError, asset_dependencies, button_transitions, loading::plan_for_layout,
+    WindowBindingError, button_transitions,
+    loading::{inspect_dependencies, plan_for_layout},
     placement,
 };
 use crate::asset::PathUse;
@@ -10,6 +11,7 @@ use crate::geometry::Affine;
 use crate::layout::SceneLayout;
 use crate::loading::{Dependency, Plan, PlanError, Stage};
 use crate::migration::CURRENT_SCENE_VERSION;
+use crate::text::Label;
 use crate::transition::{SceneName, Ticket};
 use crate::window::OutputLimits;
 use serde_json::Value;
@@ -37,6 +39,7 @@ pub struct PreparedDocument<'a> {
     pub initial_groups: BTreeMap<String, bool>,
     pub initial_on: BTreeSet<String>,
     pub scroll_groups: BTreeMap<&'a str, ScrollGroupBinding<'a>>,
+    pub labels: BTreeMap<AssetRef, Vec<Label<'a>>>,
     dependencies: BTreeMap<AssetRef, Vec<Dependency<'a>>>,
 }
 
@@ -98,7 +101,10 @@ impl SceneDocument {
             .map_err(|error| DocumentPrepareError::Visibility(format!("{error:?}")))?;
         let transitions = button_transitions(&layout)
             .map_err(|(reference, error)| DocumentPrepareError::Transition(reference, error))?;
-        let dependencies = asset_dependencies(&layout).map_err(DocumentPrepareError::Dependency)?;
+        let inspection = inspect_dependencies(&layout);
+        if let Some(error) = inspection.issues.into_iter().next() {
+            return Err(DocumentPrepareError::Dependency(error));
+        }
         Ok(PreparedDocument {
             name,
             layout,
@@ -109,7 +115,8 @@ impl SceneDocument {
             initial_groups,
             initial_on,
             scroll_groups,
-            dependencies,
+            labels: inspection.labels,
+            dependencies: inspection.dependencies,
         })
     }
 }
