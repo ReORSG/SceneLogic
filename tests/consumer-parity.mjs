@@ -240,6 +240,21 @@ async function loadPreview() {
 
 test("Client and Tools use the same centered background crop", async () => {
   const preview = await loadPreview();
+  const readUv = () => Array.from({length: 8}, (_, i) => preview.preview_uv_value(i));
+  const size = [10, 8];
+  const authored = [0.25, 0.1875, 0.85, 0.8125];
+  const native = runTools("uv-convert", {mode: "from_uv", size, values: authored.map(String)});
+  assert.equal(native.status, 0, native.stderr);
+  assert.equal(preview.preview_uv_convert(...size, 0, ...authored), 1);
+  const [x, y, w, h, ...uv] = readUv();
+  assert.deepEqual([x, y, w, h], JSON.parse(native.stdout));
+  const fromPixels = runTools("uv-convert", {mode: "from_pixels", size, values: [x, y, w, h]});
+  assert.equal(fromPixels.status, 0, fromPixels.stderr);
+  assert.deepEqual(uv, JSON.parse(fromPixels.stdout));
+  assert.equal(preview.preview_uv_convert(...size, 1, x, y, w, h), 1);
+  assert.deepEqual(readUv(), [x, y, w, h, ...uv]);
+  assert.equal(preview.preview_uv_convert(...size, 1, x + 0.5, y, w, h), 0);
+  assert.equal(preview.preview_uv_convert(...size, 0, 0.01, 0.01, 0.02, 0.02), 0);
   for (const [width, height, expected] of [
     [1024, 576, [0, 0, 1024, 576]],
     [1024, 768, [0, 96, 1024, 576]],
