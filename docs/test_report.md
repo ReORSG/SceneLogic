@@ -114,7 +114,8 @@ Tools native and WASM validators for Unicode text, offsets, font size, font
 references and RGBA. It does not require a font file or a rasterizer.
 The transition test (S14) checks a valid route, a destination exceeding the
 Client name limit, and duplicate conditions. Tools continues to return the
-resource plan alongside the transition compatibility issue.
+resource plan alongside the transition compatibility issue. The Tools
+preview WASM binding is checked against the same cases.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.

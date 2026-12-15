@@ -385,7 +385,8 @@ test("Client and Tools agree on attached text field validation", async () => {
   }
 });
 
-test("Tools reports Client-incompatible Scene routes during resource checks", () => {
+test("Tools reports Client-incompatible Scene routes in validation and preview", async () => {
+  const preview = await loadPreview();
   const state = {file: "./assets/ui/button.png", uv: {u0: 0, v0: 0, u1: 1, v1: 1}};
   const button = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0, state: {idle: state, "on push": state}};
   const scene = {
@@ -394,7 +395,7 @@ test("Tools reports Client-incompatible Scene routes during resource checks", ()
       animation: {}, background: {}, bgm: {}, se: {}},
     asset_order: ["ui.button.start"], critical: [], prefetch: [],
   };
-  const verify = (transition, expected) => {
+  const verify = (transition, expected, previewCode) => {
     button.transition = transition;
     const result = runTools("scene-load-checks", scene);
     assert.equal(result.status, 0, result.stderr);
@@ -403,11 +404,16 @@ test("Tools reports Client-incompatible Scene routes during resource checks", ()
     assert.deepEqual(issue, expected);
     const validation = JSON.parse(client.validate_scene(JSON.stringify(scene), scene.scene));
     assert.equal(validation.ok, expected === null, validation.error);
+    const bytes = new TextEncoder().encode(JSON.stringify(transition));
+    const ptr = preview.preview_layout_buffer(bytes.length);
+    assert.notEqual(ptr, 0);
+    new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
+    assert.equal(preview.preview_transition_validate(), previewCode);
   };
-  verify({mode: "normal", scene: "another_scene"}, null);
-  verify({mode: "normal", scene: "a".repeat(121)}, {reference: "ui.button.start", reason: "Scene"});
+  verify({mode: "normal", scene: "another_scene"}, null, 0);
+  verify({mode: "normal", scene: "a".repeat(121)}, {reference: "ui.button.start", reason: "Scene"}, 2);
   const route = {scene: "another_scene", condition: "Available"};
   verify({mode: "conditional", routes: [route, route]}, {
     reference: "ui.button.start", reason: 'Routes(DuplicateCondition("Available"))',
-  });
+  }, 3);
 });
