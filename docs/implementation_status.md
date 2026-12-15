@@ -2,6 +2,7 @@
 
 | Scope | Current status |
 |---|---|
+| S01 | A typed Scene v2 preparation entry point connects layout, asset kinds, transforms, labels, scroll membership and visibility. JSON parsing, serialization and remaining appearance fields are pending. |
 | S02 | Typed SceneID, sorted index construction and verification, and qualified asset references are implemented. SHA-256 adapter wiring, index JSON, and cross-consumer naming parity remain pending. |
 | S03 | A typed layout flattens nested show definitions, validates references and flags, and merges absolute child layers with root order. JSON traversal and consumer integration remain pending. |
 | S04 | Logical paths, filename-only ASCII folding, direct images, plist sprite sources, and shared font path checks are implemented. Whole-document dependency traversal and consumer parity remain pending. |
@@ -24,8 +25,8 @@
 | S23 | Typed v1 header upgrade and exact legacy generated-PNG candidate selection are implemented. JSON traversal, byte hashing, rewrite and Tools integration remain pending. |
 | S24 | Root Action bindings and external identifiers resolve through a typed control index, with scope, ambiguity and transition checks. Scene traversal, Quest file parsing and consumer wiring remain pending. |
 | S25 | Client-compatible fingerprint framing, derived resource key framing, and material revision comparison are implemented. Canonical Scene inputs, hashing adapters and consumer integration remain pending. |
-| S01, S17 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S17 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (45), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (47), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
