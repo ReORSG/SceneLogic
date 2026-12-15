@@ -903,6 +903,25 @@ test("Client pose sampling and Tools clip selection agree at loop and hold bound
   assert.equal(pose.value.finished, false);
 });
 
+test("Client imports Armature bones with the shared parent-first order", () => {
+  const document = {armature_data: [{name: "actor", bone_data: [
+    {name: "child", parent: "parent"},
+    {name: "other", dI: 2 ** 32},
+    {name: "parent"},
+  ]}]};
+  const parse = () => JSON.parse(client.parse_export_json(
+    new TextEncoder().encode(JSON.stringify(document)),
+  ));
+  const result = parse();
+  assert.equal(result.ok, true, result.error);
+  const armature = result.value.armatures[0];
+  assert.deepEqual(armature.bones.map(bone => bone.name), ["child", "other", "parent"]);
+  assert.deepEqual(armature.order, [2, 0, 1]);
+  assert.equal(armature.bones[1].dI, 2 ** 32);
+  document.armature_data[0].bone_data[0].parent = "missing";
+  assert.match(parse().error, /Unknown bone parent/);
+});
+
 test("Client animation geometry applies the shared pivot and visible UV extent", () => {
   const inputs = [0, 0.25, 1].map(fraction => [[2, 0, 0, -1, 10, 20], 20, 10, 0.25, 0.75, fraction]);
   const result = JSON.parse(client.animation_assets("geometryBatch", JSON.stringify([inputs])));
