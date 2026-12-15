@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools checks the shared load plan when opening a saved Scene in preview.
+Missing or invalid game resources are shown in the preview diagnostics
+without rejecting an otherwise valid preview. Superseded requests cannot
+publish their warnings (S15).
+
 Tools' Scene save checks extended button states with the same appearance
 parser as Client. The authoring path checks primary images, repeat strips
 and independent caps, while retaining generated-path inputs for migration
