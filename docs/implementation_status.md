@@ -14,6 +14,10 @@ The shared timeline also interpolates tint for raster output. The Tools adapter 
 Tools uses the shared Cocos transform and affine composition to attach the
 selected sprite skin to the bone. The adapter supplies authored and manually
 reflected skin scales and keeps particle displays on the unskinned bone matrix.
+The common Gravity emitter can now sample directly from the visible interval
+of an Armature track (S15). It preserves the start across visible display
+changes, restarts after a hidden key, and produces no particles while hidden.
+The consumer raster paths still need to invoke the common emitter.
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native

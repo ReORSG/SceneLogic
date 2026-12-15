@@ -182,6 +182,25 @@ impl<'a> Timeline<'a> {
         self.sample_at(f64::from(at))
     }
 
+    /// Returns the start of the current visible interval for a particle
+    /// display. Use authored display indices before checking asset availability.
+    pub fn visible_since(&self, at: f64, default_display: i32) -> Option<f64> {
+        if !at.is_finite() {
+            return None;
+        }
+        let visible = |key: &Keyframe| key.display.unwrap_or(default_display) >= 0;
+        let initial = self.0.first().map_or(default_display >= 0, visible);
+        let mut start = initial.then_some(0.0);
+        for key in self.0.iter().take_while(|key| key.frame <= at) {
+            if visible(key) {
+                start = start.or(Some(key.frame));
+            } else {
+                start = None;
+            }
+        }
+        start
+    }
+
     /// Samples fractional and long timelines while keeping the selected key's
     /// discrete display and draw properties until the next authored key.
     pub fn sample_at(&self, at: f64) -> Option<Keyframe> {

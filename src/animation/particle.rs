@@ -47,6 +47,24 @@ pub struct GravityEmitter {
 }
 
 impl GravityEmitter {
+    /// Samples a particle display using its current visible interval.
+    pub fn sample_visible(
+        &self,
+        timeline: &super::Timeline<'_>,
+        default_display: i32,
+        world_frame: f64,
+        texture: [u32; 2],
+        owner: Affine,
+    ) -> Result<Vec<Particle>, ParticleError> {
+        if !world_frame.is_finite() {
+            return Err(ParticleError::InvalidTime);
+        }
+        match timeline.visible_since(world_frame, default_display) {
+            Some(start) => self.sample(world_frame, start, texture, owner),
+            None => Ok(Vec::new()),
+        }
+    }
+
     /// Same deterministic Gravity subset as the Tools animation preview.
     pub fn from_plist(value: &Value) -> Result<Self, ParticleError> {
         let Value::Object(fields) = value else {

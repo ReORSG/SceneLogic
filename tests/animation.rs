@@ -199,6 +199,42 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
     assert_eq!(particles[0].matrix.0, [0.45, 0.0, 0.0, 0.45, 12.0, 19.0]);
     assert_eq!(particles[0].color, [191, 255, 255, 255]);
     assert_eq!(particles[0].blend, [770, 1]);
+    let key = |frame, display| Keyframe {
+        frame,
+        display: Some(display),
+        transform: Transform::default(),
+        color: [255.0; 4],
+        tween: None,
+        draw: Default::default(),
+    };
+    let keys = [
+        key(0.0, -1),
+        key(30.0, 0),
+        key(90.0, 1),
+        key(100.0, -1),
+        key(100.0, 1),
+        key(180.0, -1),
+    ];
+    let timeline = Timeline::from_legacy_export(&keys).unwrap();
+    assert_eq!(timeline.visible_since(90.0, -1), Some(30.0));
+    assert_eq!(
+        emitter
+            .sample_visible(&timeline, -1, 90.0, [20, 10], owner)
+            .unwrap(),
+        particles,
+    );
+    assert_eq!(timeline.visible_since(100.0, -1), Some(100.0));
+    for frame in [0.0, 100.0, 180.0] {
+        assert!(
+            emitter
+                .sample_visible(&timeline, -1, frame, [20, 10], owner)
+                .unwrap()
+                .is_empty()
+        );
+    }
+    let empty = Timeline::new(&[]).unwrap();
+    assert_eq!(empty.visible_since(90.0, 0), Some(0.0));
+    assert_eq!(empty.visible_since(90.0, -1), None);
     assert_eq!(
         emitter.sample(90.0, 30.0, [20, 10], owner).unwrap(),
         particles
