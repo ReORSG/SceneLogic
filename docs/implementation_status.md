@@ -16,8 +16,9 @@
 | S18 | Armature frame selection, easing, keyframe interpolation, and ordered bone poses are implemented. Widget sampling and poses now include sparse keys, anchors, inherited opacity and loading bars. Scene-level animation clocks, ExportJson integration and consumer wiring remain pending. |
 | S19 | Label and font-reference validation, measured raster bounds, and parent-relative placement are implemented. Font engine selection, font publication, and consumer integration remain open. |
 | S20 | BGM selection, generation checks, permission waits, and the shared effect reservation limit are implemented. Scene audio registry parsing, transition policy parity, and consumer playback wiring remain pending. |
-| S01–S04, S17, S21–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S21 | Isometric projection, inverse, range checks, editor-compatible rounding, and saved position diagnostics are implemented. Editor wiring and comparison with existing scenes remain pending. |
+| S01–S04, S17, S22–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (29), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (31), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
