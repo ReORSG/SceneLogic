@@ -135,3 +135,49 @@ fn generated_png_needs_a_full_crop_and_exact_candidate() {
         Err(MigrationError::InvalidChoice)
     );
 }
+
+#[test]
+fn migration_hashes_restored_rgba_and_only_falls_back_when_png_is_missing() {
+    use scene_logic::migration::{Rgba, SourceRewriteIssue, rewrite_matching_sources};
+    let pixels = [4_u8, 3, 2, 1];
+    let size = TextureSize::new(1, 1).unwrap();
+    let rgba = Rgba::new(size, &pixels).unwrap();
+    assert_eq!(
+        Rgba::new(size, &pixels[..3]),
+        Err(MigrationError::InvalidPixels)
+    );
+    let hash = |parts: &[&[u8]]| match parts {
+        [bytes] if *bytes == pixels => [7; 32],
+        [prefix, bytes] if *prefix == b"1x1:" && *bytes == pixels => [8; 32],
+        _ => panic!("unexpected preimage: {parts:?}"),
+    };
+    let source = Source {
+        plist: "./assets/ui/atlas.plist",
+        sprite: "icon.png",
+        embedded: false,
+    };
+    let candidate = rgba.candidate(source, hash);
+    assert_eq!(candidate.rgba_sha256, [7; 32]);
+    assert_eq!(candidate.legacy_identifier, [8; 16]);
+    let scene = serde_json::json!({"assets":{"ui":{"image":{"logo":{
+        "file":"./assets/.scene_generated/08080808080808080808080808080808.png"
+    }}}}});
+    let via_pixels =
+        rewrite_matching_sources(&scene, &[candidate], |_| Ok(Some(rgba)), |_, _| None, hash)
+            .unwrap();
+    let via_filename =
+        rewrite_matching_sources(&scene, &[candidate], |_| Ok(None), |_, _| None, hash).unwrap();
+    assert_eq!(via_pixels, via_filename);
+    let error = rewrite_matching_sources(
+        &scene,
+        &[candidate],
+        |_| Err(MigrationError::InvalidPixels),
+        |_, _| None,
+        hash,
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.issue,
+        SourceRewriteIssue::Resolve(MigrationError::InvalidPixels)
+    );
+}
