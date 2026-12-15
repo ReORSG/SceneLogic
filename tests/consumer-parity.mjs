@@ -180,6 +180,10 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     x: 2, y: 3, sw: 4, sh: 8, tw: 8, th: 4, width: 12, height: 10,
     ox: 3, oy: 5, rotated: true,
   }]]);
+  const jsonFrames = JSON.parse(client.animation("atlasFrames", JSON.stringify([{
+    hero: {frameRect: "{2,3,4,8}", rotated: true, sourceSize: "{12,10}", offset: "{1,-2}"},
+  }])));
+  assert.deepEqual(jsonFrames, {ok: true, value: atlas.value.frames});
   assert.deepEqual([...nativeBytes], [0, 1, 2, 255]);
   assert.deepEqual([...bytes], [...nativeBytes]);
 
