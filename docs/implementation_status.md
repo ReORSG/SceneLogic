@@ -47,6 +47,9 @@ of embedded children and show-existing targets. Tools also handles incomplete
 exclusive-group drafts in its Rust adapter (S10/S11).
 Client WASM and native Tools agree on repeat-button cap geometry and
 three- and nine-slice patch geometry in the tested modes (S07/S08).
+Tools Python validation and projection use the shared isometric model
+through the native bridge. Tests compare the native and WASM outputs, and
+verify that Client placement preserves saved pixel coordinates (S21).
 
 | Scope | Current status |
 |---|---|

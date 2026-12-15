@@ -582,3 +582,30 @@ test("Client and Tools agree on scaled slice patches and repeat axes", () => {
     }
   }
 });
+
+test("Tools isometric adapters agree and Client renders authored positions", async () => {
+  const preview = await loadPreview();
+  const tile = [128, 64];
+  assert.deepEqual(tile, [preview.iso_default_tile(0), preview.iso_default_tile(1)]);
+  for (const request of [
+    {grid: [-2.5, 7.75, 2], tile, snap: false},
+    {grid: [-2.5, 7.5, 2], tile, snap: true},
+    {grid: [0, 0, 2], tile, snap: true, world: [-640, -32]},
+    {grid: [0, 0, 2], tile, snap: false, world: [31.2, -27.6]},
+  ]) {
+    const native = runTools("isometric-project", request);
+    assert.equal(native.status, 0, native.stderr);
+    const {grid, world} = JSON.parse(native.stdout);
+    assert.equal(preview.iso_calculate(...request.grid, ...request.tile, Number(request.snap),
+      Number(Boolean(request.world)), ...(request.world ?? [0, 0])), 1);
+    assert.deepEqual([...grid, ...world], [...Array(5)].map((_, index) => preview.iso_value(index)));
+  }
+  const invalid = {grid: [0, 0, 0], tile: [0, 64], snap: false};
+  assert.match(runTools("isometric-project", invalid).stderr, /TileSize/);
+  assert.equal(preview.iso_calculate(...invalid.grid, ...invalid.tile, 0, 0, 0, 0), 0);
+  const item = {px: 19, py: -24, sx: 1, sy: 1, rotate: 0,
+    isometric: {x: 2, y: -3, z: 0.5, tile_width: 128, tile_height: 64, snap: true}};
+  const placement = JSON.parse(client.scene_geometry("transform", JSON.stringify([item])));
+  assert.equal(placement.ok, true, placement.error);
+  assert.deepEqual(placement.value.slice(4), [19, -24]);
+});
