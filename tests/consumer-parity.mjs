@@ -965,6 +965,8 @@ test("Client pose sampling and Tools clip selection agree at loop and hold bound
   const [body] = parsed.value.armatures;
   const armature = {ordered: body.bones, order: ["root"]};
   for (const looping of [false, true]) {
+    assert.equal(preview.next_clip_index(6, 8, Number(looping)), 7);
+    assert.equal(preview.next_clip_index(7, 8, Number(looping)), looping ? 0 : NaN);
     const movement = {...body.movements[0], loop: looping, timelines: Object.fromEntries(body.movements[0].timelines)};
     for (const ticks of [0, 7.25, 8.25, 16.25]) {
       const expected = looping ? Math.floor(ticks) % 8 : Math.min(Math.floor(ticks), 7);
@@ -975,6 +977,8 @@ test("Client pose sampling and Tools clip selection agree at loop and hold bound
       assert.equal(pose.value.draw[0].matrix[4], expected ** 2 / 8);
       assert.equal(pose.value.draw[0].tint[0], (2 * expected ** 2) / 255);
       assert.equal(pose.value.draw[0].z, 2);
+      assert.equal(pose.value.finished, !looping && ticks >= 8);
+      assert.equal(pose.value.loopCompleted, looping && ticks >= 8);
     }
   }
   const late = 2 ** 32;
