@@ -10,6 +10,8 @@ capabilities for Tools and validates explicit atlas storage (S04/S06).
 Tools save validation now applies the file-aware UV and slice checks to
 embedded toggle children as well as roots. A cropped source that cannot
 fit its authored slice borders is reported at the child's event path (S06/S08).
+The same traversal now checks embedded image source contracts, animation
+references and authored placement fields even without a UV crop (S03/S04).
 
 Isolated builds of committed Client and Tools sources with a common
 SceneLogic `d5f7a6b` passed 145 combined contract and consumer tests.
