@@ -32,7 +32,10 @@ After the Armature hierarchy integration, the Client WASM contract suite
 passed all 261 Node tests and its standalone replay checks. A subsequent
 contract rebuild passed the 122-test run covering Client Scene runtime,
 audio, animation, and the cross-consumer comparisons. The Client WASM
-Clippy run stopped at `collapsible_else_if` in `src/quest/storage/resume.rs`.
+Clippy run passed after flattening the reported Quest resume branch.
+The Client native Scene input tests now exercise qualified button and toggle
+references. The focused native run across Quest storage and Scene geometry,
+input, runtime and view passed all 31 tests.
 SceneLogic's native suite, all-target Clippy and formatting checks passed.
 The Tools preview WASM release build, WASM Clippy and formatting checks passed.
 
