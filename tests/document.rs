@@ -562,6 +562,55 @@ fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
 }
 
 #[test]
+fn animation_dependencies_validate_and_include_embedded_particle_plists() {
+    use scene_logic::document::asset_dependencies;
+    use scene_logic::edit::AssetRef;
+    use scene_logic::loading::{Dependency, Role};
+
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let reference = AssetRef::parse("animation.spark").unwrap();
+    document.asset_order.push(reference.as_str().to_owned());
+    let annotation = serde_json::json!({
+        "type":"plist_embedded", "plist":"./assets/effects/spark.plist", "field":"textureImageData"
+    });
+    for (textures, valid) in [
+        (serde_json::json!([annotation]), true),
+        (serde_json::json!([annotation, annotation]), false),
+        (
+            serde_json::json!([{"type":"plist_embedded","plist":"./assets/effects/spark.plist","field":"other"}]),
+            false,
+        ),
+        (
+            serde_json::json!([{"type":"plist_embedded","plist":"./assets/effects/spark.png","field":"textureImageData"}]),
+            false,
+        ),
+    ] {
+        document.assets.animation.insert("spark".into(), serde_json::json!({
+            "file":"./assets/effects/spark.ExportJson", "key":"idle", "embedded_textures":textures
+        }));
+        let layout = document.layout().unwrap();
+        let result = asset_dependencies(&layout);
+        if valid {
+            assert_eq!(
+                result.unwrap()[&reference],
+                [
+                    Dependency {
+                        path: "effects/spark.ExportJson",
+                        role: Role::Animation
+                    },
+                    Dependency {
+                        path: "effects/spark.plist",
+                        role: Role::Plist
+                    },
+                ]
+            );
+        } else {
+            assert!(result.is_err());
+        }
+    }
+}
+
+#[test]
 fn attached_text_on_an_embedded_asset_registers_the_original_font() {
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file": "./assets/ui/tab.png", "uv": {

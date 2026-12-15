@@ -162,9 +162,36 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
         ],
         Kind::Window => vec![file(data, &["png", "jpg"], Role::Image)?],
         Kind::Background => vec![file(data, &["png", "jpg"], Role::Background)?],
-        Kind::Animation => vec![file(data, &["exportjson"], Role::Animation)?],
+        Kind::Animation => animation_dependencies(data)?,
         Kind::Bgm | Kind::Se => Vec::new(),
     })
+}
+
+fn animation_dependencies(data: &Value) -> Result<Vec<Dependency<'_>>, VisualError> {
+    let mut dependencies = vec![file(data, &["exportjson"], Role::Animation)?];
+    let Some(textures) = data.get("embedded_textures") else {
+        return Ok(dependencies);
+    };
+    let invalid = VisualError::Field("embedded_textures");
+    let mut seen = BTreeSet::new();
+    for texture in textures.as_array().ok_or(invalid)? {
+        if texture.as_object().is_none_or(|fields| fields.len() != 3)
+            || texture["type"] != "plist_embedded"
+            || texture["field"] != "textureImageData"
+        {
+            return Err(invalid);
+        }
+        let path = texture["plist"].as_str().ok_or(invalid)?;
+        let path = AssetPath::new(path, PathUse::Runtime).map_err(VisualError::Path)?;
+        if !path.is_one_of(&["plist"]) || !seen.insert(path.relative()) {
+            return Err(invalid);
+        }
+        dependencies.push(Dependency {
+            path: path.relative(),
+            role: Role::Plist,
+        });
+    }
+    Ok(dependencies)
 }
 
 fn visual(image: ImageSource<'_>, role: Role) -> Dependency<'_> {
