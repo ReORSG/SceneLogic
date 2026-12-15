@@ -246,6 +246,15 @@ test("Tools save validation uses the shared viewport dimension limits", async ()
   const sizes = [["maximum", [7680, 4320]], ["wide", [7681, 10]],
     ["tall", [10, 4320.5]], ["tiny", [0.99, 1]], ["minimum", [1, 1]]];
   const members = ["ui.image.root", "ui.image.embedded"];
+  const scene = {version:2, scene:"home", assets:{bgm:{}, se:{}, background:{}, animation:{}, ui:{
+    image:{root:{}}, button:{}, window:{}, "toggle button":{owner:{events:[
+      {type:"show", asset:{group:"image", name:"embedded", layer:2, data:{}, critical:false, prefetch:false}},
+    ]}},
+  }}, asset_order:[members[0], "ui.toggle button.owner"], critical:[], prefetch:[]};
+  const layout = runTools("scroll-visual-index", scene);
+  assert.equal(layout.status, 0, layout.stderr);
+  assert.deepEqual(Object.keys(JSON.parse(layout.stdout)).sort(), [...members, "ui.toggle button.owner"].sort());
+  assert.equal(JSON.parse(runTools("scroll-visual-index", {...scene, asset_order:[]}).stdout), null);
   const native = runTools("scroll-config-checks", [sizes, members, [["valid", members]]]);
   assert.equal(native.status, 0, native.stderr);
   const checks = JSON.parse(native.stdout);

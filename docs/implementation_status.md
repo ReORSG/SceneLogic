@@ -712,3 +712,7 @@ Tools preview, resource diagnostics and migration now consume the plist kind
 from the native decoder. Particle classification uses the same SceneLogic
 extractor as Client, so a partial emitter or an atlas with emitter keys cannot
 be treated as a particle by only one Tools entry point.
+
+Tools save validation obtains scroll membership references and button events
+from the shared Scene layout when it can build that layout. For invalid drafts,
+the editor retains its existing traversal to display individual event errors.
