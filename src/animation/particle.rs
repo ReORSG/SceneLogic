@@ -21,6 +21,16 @@ pub struct Particle {
     pub blend: [u16; 2],
 }
 
+impl Particle {
+    pub fn modulated_color(self, owner_tint: [u8; 4]) -> [u8; 4] {
+        // Round each byte channel of (particle color × owner tint) / 255.
+        std::array::from_fn(|index| {
+            let product = u16::from(self.color[index]) * u16::from(owner_tint[index]);
+            ((product + 127) / 255) as u8
+        })
+    }
+}
+
 #[derive(serde::Deserialize)]
 struct RasterSample {
     frame: f64,
@@ -83,13 +93,11 @@ pub fn raster_samples_json(input: &str) -> Result<String, String> {
                     particles
                         .into_iter()
                         .map(|particle| {
-                            // Round each byte channel of (particle × owner) / 255.
-                            let tint: [u8; 4] = std::array::from_fn(|index| {
-                                let product = u16::from(particle.color[index])
-                                    * u16::from(sample.tint[index]);
-                                ((product + 127) / 255) as u8
-                            });
-                            (particle.matrix.0, tint, particle.blend)
+                            (
+                                particle.matrix.0,
+                                particle.modulated_color(sample.tint),
+                                particle.blend,
+                            )
                         })
                         .collect::<Vec<_>>()
                 })

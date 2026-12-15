@@ -37,6 +37,8 @@ and are drawn after its visual patches.
 evaluated order with their owner-local transforms. `FrameAnimationPart::new`
 validates normalized tint and blend factors. Each planned quad carries those
 values for the renderer, with the owner's transform and scroll clip applied.
+`FrameAnimationPart::from_particle` binds a particle to a centered texture,
+preserves its blend factors and composes its tint with the sampled bone tint.
 
 `animation::particle::GravityEmitter` parses the Gravity settings from a
 particle plist. `sample_visible` uses the authored display timeline to

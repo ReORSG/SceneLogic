@@ -1,5 +1,5 @@
 use super::PreparedDocument;
-use crate::animation::{SpriteGeometry, blend_factors};
+use crate::animation::{SpriteGeometry, blend_factors, particle::Particle};
 use crate::button::ButtonVisual;
 use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface, frontmost_hit_path};
 use crate::edit::{AssetRef, Kind};
@@ -7,7 +7,7 @@ use crate::geometry::Viewport;
 use crate::input::{Hit, Target};
 use crate::scroll::ScrollPosition;
 use crate::text::{Label, Raster};
-use crate::uv::UvRect;
+use crate::uv::{TextureSize, UvRect};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct FrameAsset<'a> {
@@ -209,6 +209,22 @@ impl FrameAnimationPart {
             tint,
             blend: blend_factors(source, destination)?,
         })
+    }
+
+    /// Binds a sampled emitter result in animation-local space to its texture.
+    pub fn from_particle(
+        particle: Particle,
+        image: TextureSize,
+        texture: u32,
+        bone_tint: [u8; 4],
+    ) -> Option<Self> {
+        let geometry =
+            SpriteGeometry::new(particle.matrix, image, [0.5; 2], 1.0, texture).ok()??;
+        // Convert the composed 8-bit tint to unit channels for the renderer.
+        let tint = particle
+            .modulated_color(bone_tint)
+            .map(|channel| f64::from(channel) / 255.0);
+        Self::new(geometry, tint, particle.blend)
     }
 
     fn project(

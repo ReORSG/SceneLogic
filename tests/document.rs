@@ -273,7 +273,7 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
 
 #[test]
 fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
-    use scene_logic::animation::SpriteGeometry;
+    use scene_logic::animation::{SpriteGeometry, particle::GravityEmitter};
     use scene_logic::document::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState};
     use scene_logic::drawing::Surface;
     use scene_logic::edit::AssetRef;
@@ -339,7 +339,23 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
     let first = FrameAnimationPart::new(geometry, tint, blend).unwrap();
     geometry.patch.texture = 3;
     let second = FrameAnimationPart::new(geometry, [1.0; 4], [770, 771]).unwrap();
-    let order = BTreeMap::from([(reference.clone(), vec![first, second])]);
+    let emitter = GravityEmitter::from_json(&serde_json::json!({
+        "emitterType":0,"maxParticles":1,"particleLifespan":2,"blendFuncDestination":1
+    }))
+    .unwrap();
+    let [particle] = emitter
+        .sample(90.0, 0.0, [6, 4], geometry.matrix)
+        .unwrap()
+        .try_into()
+        .expect("one live particle");
+    let particle = FrameAnimationPart::from_particle(
+        particle,
+        TextureSize::new(6, 4).unwrap(),
+        9,
+        [128, 255, 64, 192],
+    )
+    .unwrap();
+    let order = BTreeMap::from([(reference.clone(), vec![first, second, particle])]);
     let rasters = BTreeMap::from([(
         reference,
         vec![Some(FrameLabel {
@@ -360,11 +376,17 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
             .iter()
             .map(|quad| quad.texture)
             .collect::<Vec<_>>(),
-        [8, 3, 5]
+        [8, 3, 9, 5]
     );
     assert_eq!(plan.quads[0].tint, tint);
     assert_eq!(plan.quads[0].blend, blend);
     assert_eq!((plan.quads[0].vertices[0][0] + 1.0) * 640.0, 649.0);
+    assert_eq!(plan.quads[2].vertices, plan.quads[0].vertices);
+    assert_eq!(
+        plan.quads[2].tint,
+        [128.0, 255.0, 64.0, 192.0].map(|value| value / 255.0)
+    );
+    assert_eq!(plan.quads[2].blend, blend);
 }
 
 #[test]

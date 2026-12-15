@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Gravity particles can now enter the shared Scene frame as animation parts
+(S18). The native raster request and the Scene frame use the same byte tint
+composition. The frame test samples a Gravity emitter and verifies its
+projected quad, tint, blend and order before the attached label under the
+same scroll clip. The 30 animation and document tests, WASM check and
+all-target Clippy passed. The consumers still need to use this connection.
+
 The shared Scene frame can compose evaluated animation parts and ready
 label textures in the same draw plan (S18/S19). Parts retain their order,
 normalized tint and blend pair, inherit owner placement and scroll offset,
