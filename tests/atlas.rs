@@ -60,3 +60,48 @@ fn invalid_frame_bounds_and_ambiguous_textures_are_distinct() {
         Err(AtlasError::TextureAmbiguous)
     );
 }
+
+#[test]
+fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
+    use scene_logic::atlas::{FrameError, plist_frames};
+    use scene_logic::plist::Value;
+    use std::rc::Rc;
+
+    let object = |entries: Vec<(&str, Value)>| {
+        Value::Object(
+            entries
+                .into_iter()
+                .map(|(name, value)| (name.to_owned(), Rc::new(value)))
+                .collect(),
+        )
+    };
+    let string = |text: &str| Value::String(text.to_owned());
+    let plist = |rect_key: &str, rect: &str, trim: &str| {
+        object(vec![(
+            "frames",
+            object(vec![(
+                "hero",
+                object(vec![
+                    (rect_key, string(rect)),
+                    ("rotated", Value::Boolean(true)),
+                    ("sourceSize", string("{10,12}")),
+                    ("spriteSize", string(trim)),
+                    ("offset", string("{1,-2}")),
+                ]),
+            )]),
+        )])
+    };
+    let atlas = TextureSize::new(64, 64).unwrap();
+    let packed =
+        plist_frames(&plist("frameRect", "{{10,20},{8,4}}", "{4,8}"), atlas).unwrap()["hero"];
+    let logical =
+        plist_frames(&plist("textureRect", "{{10,20},{4,8}}", "{4,8}"), atlas).unwrap()["hero"];
+    assert_eq!(packed, logical);
+    let plan = packed.restore(atlas, UvRect::FULL).unwrap();
+    assert_eq!(plan.output, [10, 12]);
+    assert_eq!(plan.copy.unwrap().origin, [4, 4]);
+    assert_eq!(
+        plist_frames(&plist("textureRect", "{{10,20},{5,8}}", "{4,8}"), atlas),
+        Err(FrameError::InvalidFrame("hero".to_owned()))
+    );
+}

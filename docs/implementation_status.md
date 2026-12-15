@@ -16,7 +16,7 @@
 | S13 | Typed pointer capture, cancellation, and one-time release are implemented. Unique runtime and frontmost editor selection are available. Consumer wiring and action-intent dispatch are pending. |
 | S14 | Scene names, route validation and resolution, reference diagnostics, and transition tickets are implemented. Scene document traversal, resource readiness integration, and action dispatch remain pending. |
 | S15 | Typed asset bindings produce a ticket-scoped load plan with deduplicated resources, priority propagation through discovered dependencies, and critical readiness. Prepared Scenes now feed the load planner; raw JSON traversal and real loaders remain pending. |
-| S16 | Atlas frame restoration plans validate packed and original bounds, trim, rotation and UV applied in restored coordinates. Binary plist parsing preserves shared objects and validates scalar and container bounds. XML plist conversion, frame enumeration, and consumer wiring are pending. |
+| S16 | Atlas frame restoration plans validate packed and original bounds, trim, rotation and UV applied in restored coordinates. Binary plist parsing preserves shared objects and validates scalar and container bounds. Binary plist values now feed frame enumeration and both packed and logical rectangle layouts. XML conversion, texture metadata integration and consumer wiring are pending. |
 | S18 | Armature frame selection, easing, keyframe interpolation, and ordered bone poses are implemented. Widget sampling and poses now include sparse keys, anchors, inherited opacity and loading bars. Scene-level animation clocks, ExportJson integration and consumer wiring remain pending. |
 | S19 | Label and font-reference validation, measured raster bounds, and parent-relative placement are implemented. Font engine selection, font publication, and consumer integration remain open. |
 | S20 | BGM selection, generation checks, permission waits, and the shared effect reservation limit are implemented. Scene audio registry parsing, transition policy parity, and consumer playback wiring remain pending. |
@@ -29,4 +29,4 @@
 
 The Client and Tools submodules, consumer parity tests, and consumer setup documentation are pending. This repository has an [architecture overview](architecture.md), [Scene contract](scene_contract.md), [API reference](api_reference.md), [migration record](migration.md) and [test report](test_report.md).
 
-Native tests (52), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (53), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.

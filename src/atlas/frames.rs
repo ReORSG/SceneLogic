@@ -1,0 +1,254 @@
+use super::{Frame, Rotation, Trim};
+use crate::plist::Value;
+use crate::uv::{PixelRect, TextureSize, UvRect};
+use std::collections::BTreeMap;
+
+const RECT_KEYS: &[&str] = &["textureRect", "frame", "rect", "frameRect"];
+const MAX_FRAME_DEPTH: usize = 128;
+const MAX_FRAME_ENTRIES: usize = 100_000;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FrameError {
+    MissingFrames,
+    InvalidFrame(String),
+    DuplicateFrame(String),
+    Limit,
+}
+
+pub fn plist_frames(
+    plist: &Value,
+    texture: TextureSize,
+) -> Result<BTreeMap<String, Frame>, FrameError> {
+    let frames = get(plist, "frames").ok_or(FrameError::MissingFrames)?;
+    let mut pending = vec![(String::new(), frames, 0)];
+    let mut remaining = MAX_FRAME_ENTRIES;
+    let mut result = BTreeMap::new();
+    while let Some((path, value, depth)) = pending.pop() {
+        if depth > MAX_FRAME_DEPTH {
+            return Err(FrameError::Limit);
+        }
+        remaining = remaining.checked_sub(1).ok_or(FrameError::Limit)?;
+        if RECT_KEYS.iter().any(|key| get(value, key).is_some())
+            || get(value, "x").is_some()
+            || get(value, "position").is_some()
+        {
+            let name = match get(value, "name") {
+                Some(Value::String(name)) => name.as_str(),
+                None => &path,
+                _ => return Err(FrameError::InvalidFrame(path)),
+            };
+            if name.is_empty() {
+                return Err(FrameError::InvalidFrame(path));
+            }
+            let frame = read_frame(value, texture)
+                .ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))?;
+            if result.insert(name.to_owned(), frame).is_some() {
+                return Err(FrameError::DuplicateFrame(name.to_owned()));
+            }
+            continue;
+        }
+        match value {
+            Value::Object(entries) if entries.len() <= remaining.saturating_sub(pending.len()) => {
+                for (key, child) in entries.iter().rev() {
+                    let child_path = if matches!(key.as_str(), "frames" | "sprites") {
+                        path.clone()
+                    } else if path.is_empty() {
+                        key.clone()
+                    } else {
+                        format!("{path}/{key}")
+                    };
+                    pending.push((child_path, child.as_ref(), depth + 1));
+                }
+            }
+            Value::Array(entries) if entries.len() <= remaining.saturating_sub(pending.len()) => {
+                for (index, child) in entries.iter().enumerate().rev() {
+                    let child_path = if path.is_empty() {
+                        index.to_string()
+                    } else {
+                        format!("{path}/{index}")
+                    };
+                    pending.push((child_path, child.as_ref(), depth + 1));
+                }
+            }
+            Value::Array(_) | Value::Object(_) => return Err(FrameError::Limit),
+            _ => return Err(FrameError::InvalidFrame(path)),
+        }
+    }
+    if result.is_empty() {
+        return Err(FrameError::MissingFrames);
+    }
+    Ok(result)
+}
+
+fn read_frame(value: &Value, texture: TextureSize) -> Option<Frame> {
+    let rotated = match first(value, &["textureRotated", "rotated"]) {
+        None | Some(Value::Boolean(false)) => false,
+        Some(Value::Boolean(true)) => true,
+        _ => return None,
+    };
+    let ([x, y, width, height], packed_rect) =
+        if let Some(key) = RECT_KEYS.iter().find(|key| get(value, key).is_some()) {
+            (rect(get(value, key)?)?, rotated && *key == "frameRect")
+        } else if get(value, "x").is_some() {
+            (rect(value)?, false)
+        } else {
+            let [x, y] = pair(get(value, "position")?)?;
+            let [width, height] = pair(get(value, "size")?)?;
+            ([x, y, width, height], false)
+        };
+    let authored_trim = if packed_rect {
+        [height, width]
+    } else {
+        [width, height]
+    };
+    let trimmed = match get(value, "spriteSize") {
+        Some(size) if pair(size)? != authored_trim => return None,
+        _ => authored_trim,
+    };
+    let packed_size = if rotated {
+        [trimmed[1], trimmed[0]]
+    } else {
+        trimmed
+    };
+    let packed = PixelRect::new(
+        [integer(x)?, integer(y)?],
+        [integer(packed_size[0])?, integer(packed_size[1])?],
+        texture,
+    )?;
+    let [width, height] = if let Some(size) = first(value, &["spriteSourceSize", "sourceSize"]) {
+        pair(size)?
+    } else if let Some(width) = get(value, "originalWidth") {
+        [
+            number(width)?.abs(),
+            number(get(value, "originalHeight")?)?.abs(),
+        ]
+    } else {
+        trimmed
+    };
+    let original = TextureSize::new(integer(width)?, integer(height)?)?;
+    let trim = read_trim(value, trimmed)?;
+    let rotation = if rotated {
+        Rotation::Clockwise
+    } else {
+        Rotation::None
+    };
+    let frame = Frame {
+        packed,
+        rotation,
+        original,
+        trim,
+    };
+    frame.restore(texture, UvRect::FULL).ok()?;
+    Some(frame)
+}
+
+fn read_trim(value: &Value, trimmed: [f64; 2]) -> Option<Trim> {
+    if let Some(color_rect) = first(value, &["spriteColorRect", "sourceColorRect", "sourceRect"]) {
+        let [x, y, width, height] = rect(color_rect)?;
+        if [width, height] != trimmed {
+            return None;
+        }
+        return Some(Trim::TopLeft([integer(x)?, integer(y)?]));
+    }
+    if let Some(corner) = get(value, "cornerOffset") {
+        let [x, y] = pair(corner)?;
+        return Some(Trim::TopLeft([integer(x)?, integer(y)?]));
+    }
+    let offset = if let Some(offset) = first(value, &["spriteOffset", "offset"]) {
+        pair(offset)?
+    } else {
+        let axis = |key| get(value, key).map_or(Some(0.0), number);
+        [axis("offsetX")?, axis("offsetY")?]
+    };
+    Some(Trim::CenterOffset(offset))
+}
+
+fn get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
+    if let Value::Object(fields) = value {
+        fields
+            .get(key)
+            .map(AsRef::as_ref)
+            .filter(|value| !matches!(value, Value::Null))
+    } else {
+        None
+    }
+}
+
+fn first<'a>(value: &'a Value, keys: &[&str]) -> Option<&'a Value> {
+    keys.iter().find_map(|key| get(value, key))
+}
+
+fn number(value: &Value) -> Option<f64> {
+    let value = match value {
+        Value::Integer(value) => *value as f64,
+        Value::Real(value) => *value,
+        _ => return None,
+    };
+    value.is_finite().then_some(value)
+}
+
+fn integer(value: f64) -> Option<u32> {
+    ((0.0..=f64::from(u32::MAX)).contains(&value) && value.fract() == 0.0).then_some(value as u32)
+}
+
+fn pair(value: &Value) -> Option<[f64; 2]> {
+    if let Value::Object(_) = value {
+        Some([
+            number(first(value, &["x", "w", "width"])?)?,
+            number(first(value, &["y", "h", "height"])?)?,
+        ])
+    } else {
+        numbers(value)
+    }
+}
+
+fn rect(value: &Value) -> Option<[f64; 4]> {
+    if let Value::Object(_) = value {
+        if let (Some(origin), Some(size)) = (get(value, "origin"), get(value, "size")) {
+            let [x, y] = pair(origin)?;
+            let [width, height] = pair(size)?;
+            Some([x, y, width, height])
+        } else {
+            Some([
+                number(get(value, "x")?)?,
+                number(get(value, "y")?)?,
+                number(first(value, &["w", "width"])?)?,
+                number(first(value, &["h", "height"])?)?,
+            ])
+        }
+    } else {
+        numbers(value)
+    }
+}
+
+fn numbers<const N: usize>(value: &Value) -> Option<[f64; N]> {
+    let mut result = [0.0; N];
+    if let Value::String(text) = value {
+        let normalized: String = text
+            .chars()
+            .filter(|c| !matches!(c, '{' | '}' | '\u{feff}') && !c.is_whitespace())
+            .collect();
+        let mut parts = normalized.split(',');
+        for field in &mut result {
+            *field = parts.next()?.parse().ok()?;
+        }
+        return (parts.next().is_none() && result.iter().all(|part: &f64| part.is_finite()))
+            .then_some(result);
+    }
+    let mut pending = vec![(value, 0)];
+    let mut output = result.iter_mut();
+    while let Some((value, depth)) = pending.pop() {
+        if depth > N {
+            return None;
+        }
+        if let Value::Array(parts) = value {
+            if parts.is_empty() || parts.len() > N {
+                return None;
+            }
+            pending.extend(parts.iter().rev().map(|part| (part.as_ref(), depth + 1)));
+        } else {
+            *output.next()? = number(value)?;
+        }
+    }
+    output.next().is_none().then_some(result)
+}

@@ -121,3 +121,6 @@ pub fn select_texture<'a>(
     }
     Ok(first)
 }
+
+mod frames;
+pub use frames::{FrameError, plist_frames};
