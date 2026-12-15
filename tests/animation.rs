@@ -1,6 +1,6 @@
 use scene_logic::animation::{
     ARMATURE_FPS, AnimationClock, AnimationError, Bone, ClockError, HiddenPlayback, Keyframe,
-    PlaybackTime, Timeline, Transform, frame_at, pose,
+    PlaybackTime, Timeline, Transform, frame_at, pose, sample_frame,
 };
 
 #[test]
@@ -108,6 +108,14 @@ fn legacy_armature_timeline_samples_preroll_and_repeated_keys() {
 fn armature_frames_loop_or_hold_and_sample_discrete_display() {
     assert_eq!(frame_at(1.0, ARMATURE_FPS, 24, true), Ok(12));
     assert_eq!(frame_at(1.0, ARMATURE_FPS, 24, false), Ok(23));
+    for (looping, expected) in [(true, 0.0), (false, 23.0)] {
+        let last = sample_frame(0.399, ARMATURE_FPS, 24.0, looping).unwrap();
+        assert_eq!(last.frame, 23.0);
+        assert!(!last.completed_first_cycle);
+        let boundary = sample_frame(0.4, ARMATURE_FPS, 24.0, looping).unwrap();
+        assert_eq!(boundary.frame, expected);
+        assert!(boundary.completed_first_cycle);
+    }
     assert_eq!(
         frame_at(f64::NAN, ARMATURE_FPS, 24, false),
         Err(AnimationError::InvalidTime)

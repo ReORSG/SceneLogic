@@ -31,6 +31,22 @@ pub fn logical_frame(
     duration: f64,
     looping: bool,
 ) -> Result<f64, AnimationError> {
+    sample_frame(elapsed, fps, duration, looping).map(|sample| sample.frame)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FrameSample {
+    pub frame: f64,
+    /// The clock reached the end of the first cycle, including in loop mode.
+    pub completed_first_cycle: bool,
+}
+
+pub fn sample_frame(
+    elapsed: f64,
+    fps: f64,
+    duration: f64,
+    looping: bool,
+) -> Result<FrameSample, AnimationError> {
     if !elapsed.is_finite()
         || !fps.is_finite()
         || fps <= 0.0
@@ -44,10 +60,13 @@ pub fn logical_frame(
     if !frame.is_finite() {
         return Err(AnimationError::InvalidTime);
     }
-    Ok(if looping {
-        frame % duration
-    } else {
-        frame.min(duration - 1.0)
+    Ok(FrameSample {
+        frame: if looping {
+            frame % duration
+        } else {
+            frame.min(duration - 1.0)
+        },
+        completed_first_cycle: frame >= duration,
     })
 }
 

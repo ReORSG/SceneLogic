@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+The S18 frame sampler now reports the first-cycle boundary with the selected
+frame. Consumers can stop one-shot playback or detect a completed loop from
+the same unclamped clock sample after upgrading the pin.
+
 S19 now exposes a shared Scene raster budget for callers that measure and
 deduplicate text rasters. The existing Tools total is enforced at the same
 inclusive limit. Consumer budget counters still require a newer pin.
