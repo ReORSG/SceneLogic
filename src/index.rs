@@ -1,0 +1,100 @@
+use crate::fingerprint::Digest;
+use crate::transition::SceneName;
+use std::collections::BTreeMap;
+
+pub const MAX_SCENE_ID: u64 = (1 << 48) - 1;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SceneId(u64);
+
+impl SceneId {
+    pub fn new(value: u64) -> Option<Self> {
+        (1..=MAX_SCENE_ID).contains(&value).then_some(Self(value))
+    }
+
+    pub fn from_digest(digest: Digest) -> Option<Self> {
+        // SceneID is the big-endian integer represented by the first six SHA-256 bytes.
+        let mut bytes = [0; 8];
+        bytes[2..].copy_from_slice(&digest[..6]);
+        Self::new(u64::from_be_bytes(bytes))
+    }
+
+    pub fn value(self) -> u64 {
+        self.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IndexError<'a> {
+    InvalidId(SceneName<'a>),
+    IdMismatch(SceneName<'a>),
+    DuplicateName(SceneName<'a>),
+    Collision {
+        first: SceneName<'a>,
+        second: SceneName<'a>,
+    },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct SceneIndex<'a> {
+    by_name: BTreeMap<SceneName<'a>, SceneId>,
+    by_id: BTreeMap<SceneId, SceneName<'a>>,
+}
+
+impl<'a> SceneIndex<'a> {
+    pub fn build(
+        names: impl IntoIterator<Item = SceneName<'a>>,
+        sha256: impl Fn(&[u8]) -> Digest,
+    ) -> Result<Self, IndexError<'a>> {
+        Self::collect(names.into_iter().map(|name| {
+            let id = SceneId::from_digest(sha256(name.as_str().as_bytes()))
+                .ok_or(IndexError::InvalidId(name))?;
+            Ok((name, id))
+        }))
+    }
+
+    pub fn verify(
+        entries: impl IntoIterator<Item = (SceneName<'a>, u64)>,
+        sha256: impl Fn(&[u8]) -> Digest,
+    ) -> Result<Self, IndexError<'a>> {
+        Self::collect(entries.into_iter().map(|(name, value)| {
+            let id = SceneId::new(value).ok_or(IndexError::InvalidId(name))?;
+            if SceneId::from_digest(sha256(name.as_str().as_bytes())) != Some(id) {
+                return Err(IndexError::IdMismatch(name));
+            }
+            Ok((name, id))
+        }))
+    }
+
+    fn collect(
+        entries: impl IntoIterator<Item = Result<(SceneName<'a>, SceneId), IndexError<'a>>>,
+    ) -> Result<Self, IndexError<'a>> {
+        let mut by_name = BTreeMap::new();
+        let mut by_id = BTreeMap::new();
+        for entry in entries {
+            let (name, id) = entry?;
+            if by_name.insert(name, id).is_some() {
+                return Err(IndexError::DuplicateName(name));
+            }
+            if let Some(first) = by_id.insert(id, name) {
+                return Err(IndexError::Collision {
+                    first,
+                    second: name,
+                });
+            }
+        }
+        Ok(Self { by_name, by_id })
+    }
+
+    pub fn name(&self, id: SceneId) -> Option<SceneName<'a>> {
+        self.by_id.get(&id).copied()
+    }
+
+    pub fn id(&self, name: SceneName<'_>) -> Option<SceneId> {
+        self.by_name.get(&name).copied()
+    }
+
+    pub fn entries(&self) -> impl Iterator<Item = (SceneName<'a>, SceneId)> + '_ {
+        self.by_name.iter().map(|(&name, &id)| (name, id))
+    }
+}

@@ -1,0 +1,60 @@
+use scene_logic::edit::{AssetRef, Kind};
+use scene_logic::index::{IndexError, MAX_SCENE_ID, SceneId, SceneIndex};
+use scene_logic::transition::SceneName;
+
+fn sample_digest(name: &[u8]) -> [u8; 32] {
+    let prefix = match name {
+        b"home" => [0x4e, 0xa1, 0x40, 0x58, 0x81, 0x50],
+        b"title" => [0xaa, 0xf2, 0x32, 0x06, 0x46, 0x10],
+        _ => panic!("unexpected hash input"),
+    };
+    let mut digest = [0; 32];
+    digest[..6].copy_from_slice(&prefix);
+    digest
+}
+
+#[test]
+fn scene_index_matches_known_sha256_prefixes_and_round_trips() {
+    let home = SceneName::new("home").unwrap();
+    let title = SceneName::new("title").unwrap();
+    let index = SceneIndex::build([title, home], sample_digest).unwrap();
+    let entries = index
+        .entries()
+        .map(|(name, id)| (name, id.value()))
+        .collect::<Vec<_>>();
+    assert_eq!(entries, [(home, 0x4ea140588150), (title, 0xaaf232064610)]);
+    assert_eq!(index.name(index.id(home).unwrap()), Some(home));
+    assert_eq!(SceneIndex::verify(entries, sample_digest), Ok(index));
+    assert_eq!(
+        SceneIndex::verify([(title, 1)], sample_digest),
+        Err(IndexError::IdMismatch(title))
+    );
+    assert_eq!(
+        SceneIndex::build([home, home], sample_digest),
+        Err(IndexError::DuplicateName(home))
+    );
+    assert_eq!(
+        SceneIndex::build([home, title], |_| sample_digest(b"home")),
+        Err(IndexError::Collision {
+            first: home,
+            second: title
+        })
+    );
+    assert_eq!(
+        SceneIndex::build([home], |_| [0; 32]),
+        Err(IndexError::InvalidId(home))
+    );
+    assert!(SceneId::new(MAX_SCENE_ID + 1).is_none());
+}
+
+#[test]
+fn qualified_asset_refs_preserve_dots_in_names() {
+    let reference = AssetRef::parse("ui.toggle button.chapter.1").unwrap();
+    assert_eq!(reference.parts(), (Kind::Toggle, "chapter.1"));
+    assert_eq!(
+        AssetRef::parse("bgm.track.1").unwrap().parts(),
+        (Kind::Bgm, "track.1")
+    );
+    assert!(AssetRef::parse("ui.button.").is_none());
+    assert!(AssetRef::parse("ui.unknown.panel").is_none());
+}

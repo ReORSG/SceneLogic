@@ -7,8 +7,36 @@ pub enum Kind {
     Toggle,
     Window,
     Animation,
+    Background,
+    Bgm,
+    Se,
 }
 
+impl Kind {
+    const ALL: [Self; 8] = [
+        Self::Image,
+        Self::Button,
+        Self::Toggle,
+        Self::Window,
+        Self::Animation,
+        Self::Background,
+        Self::Bgm,
+        Self::Se,
+    ];
+
+    fn prefix(self) -> &'static str {
+        match self {
+            Self::Image => "ui.image.",
+            Self::Button => "ui.button.",
+            Self::Toggle => "ui.toggle button.",
+            Self::Window => "ui.window.",
+            Self::Animation => "animation.",
+            Self::Background => "background.",
+            Self::Bgm => "bgm.",
+            Self::Se => "se.",
+        }
+    }
+}
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct AssetRef(String);
 
@@ -17,14 +45,23 @@ impl AssetRef {
         if name.trim().is_empty() || name.chars().any(char::is_control) {
             return None;
         }
-        let prefix = match kind {
-            Kind::Image => "ui.image",
-            Kind::Button => "ui.button",
-            Kind::Toggle => "ui.toggle button",
-            Kind::Window => "ui.window",
-            Kind::Animation => "animation",
-        };
-        Some(Self(format!("{prefix}.{name}")))
+        Some(Self(format!("{}{name}", kind.prefix())))
+    }
+
+    pub fn parse(reference: &str) -> Option<Self> {
+        let (kind, name) = Kind::ALL.into_iter().find_map(|kind| {
+            reference
+                .strip_prefix(kind.prefix())
+                .map(|name| (kind, name))
+        })?;
+        Self::new(kind, name)
+    }
+
+    pub fn parts(&self) -> (Kind, &str) {
+        Kind::ALL
+            .into_iter()
+            .find_map(|kind| self.0.strip_prefix(kind.prefix()).map(|name| (kind, name)))
+            .expect("AssetRef only contains known prefixes")
     }
 
     pub fn as_str(&self) -> &str {

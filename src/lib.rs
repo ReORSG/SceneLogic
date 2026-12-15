@@ -10,6 +10,7 @@ pub mod drawing;
 pub mod edit;
 pub mod fingerprint;
 pub mod geometry;
+pub mod index;
 pub mod input;
 pub mod isometric;
 pub mod loading;
