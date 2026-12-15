@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `6077707` uses its Scene save path rules when opening a saved Scene
+in preview (S02/S14). A direct Python probe read a valid v2 file through
+the Rust bridge and rejected five invalid names. The current specifications
+describe the name pattern but do not settle the 120-byte Client and
+128-character Tools limits.
+
 Client `5bde8275` shares concurrent physical reads of canonical paths from
 the same material revision (S15/S25). Integrity checks, cancellation and
 readiness reports still belong to each binding. The runtime test verifies
