@@ -61,5 +61,8 @@ The Tools Node grouping tests invoke the native bridge. They cover explicit
 configuration, moves, group repair in registry order, untouched draft data,
 invalid selections and preview reset behavior across Undo/Redo snapshots.
 
+The Tools scroll-group edit test runs the native bridge and checks rename and
+deletion of matching root and embedded events while preserving unrelated events.
+
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
