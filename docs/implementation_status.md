@@ -53,6 +53,9 @@ verify that Client placement preserves saved pixel coordinates (S21).
 The Tools inspector accepts only edits successfully projected by Rust/WASM.
 Its native and WASM entry points use the same adapter for choosing forward
 or inverse projection (S21).
+Tools normalizes browser wheel input in Rust/WASM before applying shared
+scroll bounds. Its editor-specific step size and axis policy remain as
+documented in the specification differences (S12).
 
 | Scope | Current status |
 |---|---|

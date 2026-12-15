@@ -171,6 +171,29 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   assert.equal(render("hit", outside, viewport, origin, 640, 360), false);
 });
 
+test("Tools normalizes wheel input before applying shared scroll bounds", async () => {
+  const preview = await loadPreview();
+  const wheel = (...args) => {
+    const moved = preview.scroll_wheel(...args);
+    const offset = [0, 1].map(axis => preview.scroll_wheel_delta(axis));
+    assert.equal(Boolean(moved), offset.some(delta => delta !== 0));
+    return offset;
+  };
+  assert.deepEqual(wheel(0, -120, 0, 0, 3), [0, 56]);
+  assert.deepEqual(wheel(0, -120, 0, 1, 3), [56, 0]);
+  assert.deepEqual(wheel(120, 0, 0, 0, 3), [-56, 0]);
+  assert.deepEqual(wheel(0, -15, 1, 0, 1), [112, 0]);
+  assert.deepEqual(wheel(0, 1, 2, 0, 2), [0, -168]);
+  assert.deepEqual(wheel(0, 120, 0, 0, 0), [0, 0]);
+  assert.deepEqual(wheel(NaN, 120, 0, 0, 3), [0, 0]);
+
+  assert.equal(preview.scroll_geometry(0, 0, 100, 100, 2), 1);
+  preview.scroll_set_content(-50, -80, 50, 70);
+  const [dx, dy] = wheel(0, -120, 0, 0, 2);
+  assert.equal(preview.scroll_clamp(dx, dy, 1), 30);
+  assert.equal(preview.scroll_clamp(0, -dy, 1), -20);
+});
+
 test("Client and Tools merge root order with nested absolute layers", async () => {
   const preview = await loadPreview();
   const view = new client.SceneViewCore();
