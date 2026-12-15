@@ -745,3 +745,7 @@ index and exact-name lookup to reject missing and ambiguous button bindings.
 The shared control index now uses the AssetRef name rule. Root and embedded
 controls with names that cannot be addressed by layout or input are rejected
 before Action and Quest route resolution.
+
+Native transition tickets now retain their issuing controller identity. Two
+controllers loading the same Scene and distribution with identical request
+numbers cannot accept or cancel each other's tickets.

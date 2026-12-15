@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 const MAX_SCENE_NAME_BYTES: usize = 120;
 pub(crate) const MAX_ROUTES: usize = 64;
@@ -194,11 +195,23 @@ pub struct Identity<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ticket {
+    controller: ControllerIdentity,
     request: u64,
     build: String,
     dictionary_generation: u64,
     scene: String,
 }
+
+#[derive(Clone, Debug, Default)]
+struct ControllerIdentity(Arc<()>);
+
+impl PartialEq for ControllerIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for ControllerIdentity {}
 
 impl Ticket {
     pub fn request(&self) -> u64 {
@@ -228,6 +241,7 @@ pub enum LoadError {
 
 #[derive(Default)]
 pub struct Controller {
+    identity: ControllerIdentity,
     serial: u64,
     active: Option<Ticket>,
     pending: Option<Ticket>,
@@ -255,6 +269,7 @@ impl Controller {
         }
         self.serial = self.serial.checked_add(1).ok_or(LoadError::Exhausted)?;
         let ticket = Ticket {
+            controller: self.identity.clone(),
             request: self.serial,
             build: identity.build.to_owned(),
             dictionary_generation: identity.dictionary_generation,

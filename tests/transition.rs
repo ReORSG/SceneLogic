@@ -94,6 +94,18 @@ fn commit_rejects_stale_results_and_keeps_the_old_scene_until_ready() {
     let old = controller.begin(home, identity).unwrap();
     controller.commit(&old, identity, home, true).unwrap();
     let next = controller.begin(quest, identity).unwrap();
+    let mut concurrent = Controller::default();
+    let other_first = concurrent.begin(home, identity).unwrap();
+    concurrent
+        .commit(&other_first, identity, home, true)
+        .unwrap();
+    let other_next = concurrent.begin(quest, identity).unwrap();
+    assert_eq!(next.request(), other_next.request());
+    assert_eq!(
+        controller.verify_prepared(&other_next, identity, quest, true),
+        Err(LoadError::Stale)
+    );
+    assert!(!controller.fail(&other_next));
     assert_eq!(controller.begin(home, identity), Err(LoadError::Busy));
     assert_eq!(
         controller.verify_prepared(&next, identity, home, true),
