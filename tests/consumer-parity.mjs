@@ -1403,6 +1403,12 @@ test("Client and both Tools adapters agree on scaled slice patches and repeat ax
   const cropped = [80, 60];
   const size = [200, 160];
   const scale = [1.25, 0.75];
+  const fractional = runTools("window-geometry", {
+    source, uv, size: [200.5, 160], scale, edges: [10, 10, 20, 20],
+    mode: "nine", fill: "repeat", max_side: 8192, max_pixels: 16_777_216,
+  });
+  assert.equal(fractional.status, 1, fractional.stderr);
+  assert.match(fractional.stderr, /InvalidWindowPixels/);
   for (const [mode, edges] of [["nine", [10, 10, 20, 20]],
     ["horizontal", [10, 10, 0, 0]], ["vertical", [0, 0, 20, 20]]]) {
     const [left, right, top, bottom] = edges;
