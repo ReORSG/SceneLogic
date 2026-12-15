@@ -344,6 +344,11 @@ The shared document edit can copy several root snapshots as one transaction.
 It preserves their authored layer order, assigns an explicit name to each
 copied descendant and remaps references among them. Tools clipboard wiring
 requires the newer submodule pin (S22).
+Tools routes BGM and SE registration renames and deletions through the
+shared document edit endpoints. SceneLogic updates background button SE
+references alongside asset references. Tools retains its draft edit path
+for documents the shared edit cannot accept and for background SE edits
+that the older submodule pin cannot complete (S22).
 Tools checks the saved Scene name set for zero and colliding IDs before save.
 Python supplies SHA-256 digests and SceneLogic interprets their u48 prefixes.
 The save check retains the existing authoring name policy (S02).
