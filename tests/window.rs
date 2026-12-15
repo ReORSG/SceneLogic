@@ -1,3 +1,9 @@
+use scene_logic::asset::PathUse;
+use scene_logic::document::{
+    SceneDocument, WindowBinding, WindowBindingError, window_conversion_defaults,
+};
+use scene_logic::edit::AssetRef;
+use scene_logic::transition::SceneName;
 use scene_logic::uv::{TextureSize, UvRect};
 use scene_logic::window::{Fill, OutputLimits, SliceMode, Window, WindowError};
 
@@ -88,5 +94,49 @@ fn nine_slice_validates_output_limits_and_preserves_fixed_corners() {
         Err(WindowError::OutputLimit)
     );
 }
-use scene_logic::asset::PathUse;
-use scene_logic::document::{WindowBinding, WindowBindingError};
+
+#[test]
+fn conversion_uses_cropped_dimensions_and_rewrites_the_root_reference() {
+    let mut document = SceneDocument::parse(
+        r#"{
+        "version":2,"scene":"title","assets":{"bgm":{},"se":{},"background":{},"animation":{},
+        "ui":{"image":{},"button":{},"toggle button":{},"window":{}}},
+        "asset_order":["ui.image.strip"],"critical":["ui.image.strip"],"prefetch":[]
+    }"#,
+        SceneName::new("title").unwrap(),
+    )
+    .unwrap();
+    let image = serde_json::json!({
+        "file":"./assets/ui/strip.png","px":10,"py":15,"sx":1,"sy":1,"rotate":0,
+        "uv":{"u0":0,"v0":0,"u1":0.5,"v1":1},"isometric":true
+    });
+    let texture = TextureSize::new(20, 2).unwrap();
+    let settings = window_conversion_defaults(&image, texture).unwrap();
+    assert_eq!(settings.mode, SliceMode::Horizontal);
+    assert_eq!(settings.size, [10, 2]);
+    assert_eq!(settings.edges, [[2, 2], [0, 0]]);
+    document.assets.ui.image.insert("strip".into(), image);
+    let source = AssetRef::parse("ui.image.strip").unwrap();
+    let next = document
+        .convert_image_to_window(&source, texture, settings, LIMITS)
+        .unwrap();
+    assert_eq!(next.critical, ["ui.window.strip"]);
+    assert_eq!(next.layout().unwrap().layers[0].as_str(), "ui.window.strip");
+    let saved = &next.assets.ui.window["strip"];
+    assert!(saved.get("isometric").is_none());
+    assert_eq!(saved["px"], 10);
+    assert_eq!(saved["uv"]["u1"], 0.5);
+    assert!(
+        document
+            .convert_image_to_window(
+                &source,
+                texture,
+                Window {
+                    size: [4, 2],
+                    ..settings
+                },
+                LIMITS
+            )
+            .is_err()
+    );
+}
