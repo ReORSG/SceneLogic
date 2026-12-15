@@ -37,6 +37,9 @@ test("Tools validates the SceneID prefixes used by Client publication", () => {
   const zero = runTools("validate-scene-ids", [["zero", Array(32).fill(0)]]);
   assert.equal(zero.status, 1);
   assert.match(zero.stderr, /zero: SceneID is zero/);
+  const duplicate = runTools("validate-scene-ids", [entries[0], ["home", titleDigest]]);
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /home: duplicate Scene name/);
 });
 
 test("Tools Quest button classification preserves exact authored names", () => {
