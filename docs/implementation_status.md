@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Tools generated-source migration reuses the frame geometry from its
+SceneLogic pre-scan when opening a relevant atlas (S16/S23).
+Pixel decoding, restoration and migration diagnostics stay in the host.
+
 Client reference checks and animation playback share the same Armature and
 Widget model preparation (S15/S17). Both visit the shared parser's node
 bindings and validate the same particle and image dependencies.
