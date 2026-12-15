@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+The shared audio controller can cancel one pending BGM ticket while
+retaining the playing track and active effect reservations (S20).
+Cancelling an older ticket leaves its replacement pending. The hosts
+still clear their pending BGM through the APIs at the pinned revision.
+
 Client atlas loading uses the binary and XML SceneLogic readers for both
 embedded image bytes and external lookup priorities (S16). The retired
 JSON texture selector and its parallel bounds checks were removed.

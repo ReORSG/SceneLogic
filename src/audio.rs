@@ -154,6 +154,20 @@ impl<Id: Clone + Ord> AudioState<Id> {
         Ok(token)
     }
 
+    /// Cancels only the matching pending request, preserving playback and effects.
+    pub fn cancel_bgm(&mut self, token: Token) -> bool {
+        if self
+            .pending_bgm
+            .as_ref()
+            .is_some_and(|(pending, _)| *pending == token)
+        {
+            self.pending_bgm = None;
+            true
+        } else {
+            false
+        }
+    }
+
     pub fn finish_bgm(
         &mut self,
         token: Token,

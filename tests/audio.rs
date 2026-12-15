@@ -67,6 +67,20 @@ fn owned_audio_keeps_track_and_effect_names_across_loading_boundaries() {
     drop(reference);
     assert_eq!(token.generation(), generation);
     assert!(token.sequence() > music.sequence());
+    let replacement = OwnedTrack {
+        content_id: "other".to_owned(),
+        ..track.clone()
+    };
+    let outdated = audio.prepare_bgm(replacement.clone()).unwrap();
+    let pending = audio.prepare_bgm(replacement).unwrap();
+    assert!(!audio.cancel_bgm(outdated));
+    assert_eq!(
+        audio.finish_bgm(pending, false),
+        Ok(BgmCommand::AwaitPermission)
+    );
+    assert!(audio.cancel_bgm(pending));
+    assert_eq!(audio.finish_bgm(pending, true), Err(AudioError::Stale));
+    assert_eq!(audio.generation(), generation);
     assert_eq!(
         audio.finish_effect(token, true),
         Ok(EffectCommand::Play {
