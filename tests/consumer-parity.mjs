@@ -1079,12 +1079,12 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
       }
       const on = [0, 1].map(index => preview.toggle_value(index));
       assert.deepEqual(on.map(Boolean), [a, b].map(ref => call("sprite", [ref, null]).key === "on"));
-      preview.reach_start();
-      preview.reach_node(-1, -1, 1, on[0]);
-      preview.reach_node(-1, -1, 1, on[1]);
-      preview.reach_node(-1, -1, 0, 0);
-      preview.reach_node(1, -1, 0, 0);
-      preview.reach_link(0, 2, 0);
+      const entries = references.map((reference, index) => [reference, index === 3 ? 1 : null,
+        index < 2, false, Boolean(on[index]), index === 0 ? [{type:"show_existing", target:panel}] : []]);
+      const bytes = new TextEncoder().encode(JSON.stringify([entries, []]));
+      const ptr = preview.preview_layout_buffer(bytes.length);
+      assert.notEqual(ptr, 0);
+      new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
       assert.equal(preview.reach_run(), 1);
       const clientVisible = new Map(call("visibility", []).visible);
       const visible = references.filter(ref => clientVisible.get(ref));
