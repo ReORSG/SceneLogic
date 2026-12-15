@@ -63,12 +63,25 @@ test("Tools Quest button classification preserves exact authored names", () => {
   const wireNames = runTools("quest-scene-buttons", wire);
   assert.equal(wireNames.status, 0, wireNames.stderr);
   assert.deepEqual(JSON.parse(wireNames.stdout), [["Root", embedded], ["dup"]]);
+  const source = JSON.stringify(wire);
+  const read = input => spawnSync(tools, ["quest-scene-buttons"], {input, encoding:"utf8"});
+  const large = read(source + " ".repeat(8_000_000));
+  assert.equal(large.status, 0, large.stderr);
+  assert.deepEqual(JSON.parse(large.stdout), JSON.parse(wireNames.stdout));
+  const duplicate = read(source.replace('"version":2', '"version":2,"version":2'));
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /duplicate JSON key/);
+  const old = runTools("quest-scene-buttons", {...wire, version:1});
+  assert.equal(old.status, 1);
   const routes = runTools("validate-quest-routes", [
     [[embedded, 17], ["Root", 17], ["root", 17], ["dup", 31]],
     [embedded, "Root", "dup", "dup"], [17],
   ]);
   assert.equal(routes.status, 0, routes.stderr);
   assert.deepEqual(JSON.parse(routes.stdout), [[2, "button"], [3, "button"], [3, "quest"]]);
+  const repeated = runTools("validate-quest-routes", [[["Root", 17], ["Root", 31]], ["Root"], [17, 31]]);
+  assert.equal(repeated.status, 1);
+  assert.match(repeated.stderr, /DuplicateKey/);
 });
 
 test("Tools derives legacy generated source identities without guessing", () => {
