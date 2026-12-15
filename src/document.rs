@@ -16,7 +16,7 @@ mod visual;
 mod window;
 pub use audio::{AudioBindings, AudioRegistration, AudioSelection, AudioWireError};
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
-pub use edit::{DocumentEditError, ImageState, window_conversion_defaults};
+pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use layout::DocumentLayoutError;
 pub use loading::{DocumentLoadError, asset_dependencies};
 pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};
@@ -36,7 +36,7 @@ pub struct SceneDocument {
     pub asset_order: Vec<String>,
     pub critical: Vec<String>,
     pub prefetch: Vec<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub scroll_groups: BTreeMap<String, Value>,
 }
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

@@ -6,8 +6,10 @@ use std::collections::BTreeMap;
 mod conversion;
 mod deletion;
 mod duplication;
+mod groups;
 mod window;
 pub use conversion::ImageState;
+pub use groups::ToggleGrouping;
 pub use window::window_conversion_defaults;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -20,6 +22,7 @@ pub enum DocumentEditError {
     InvalidCopy,
     Isometric(crate::isometric::IsometricError),
     Window(super::WindowBindingError),
+    Group(String),
 }
 
 impl SceneDocument {

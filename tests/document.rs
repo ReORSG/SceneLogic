@@ -454,6 +454,62 @@ fn wire_toggle_switches_exclusive_group_and_existing_assets() {
     );
     let layout = renamed.layout().unwrap();
     assert!(renamed.visibility_graph(&layout).is_ok());
+    let members = ["a"].into();
+    let regrouped = renamed
+        .configure_toggle_group(
+            &members,
+            scene_logic::document::ToggleGrouping::Independent,
+            &Default::default(),
+        )
+        .unwrap();
+    assert!(
+        regrouped
+            .assets
+            .ui
+            .toggle
+            .values()
+            .all(|toggle| toggle.get("group").is_none())
+    );
+    assert_eq!(regrouped.assets.ui.toggle["a"]["default"], "on");
+}
+
+#[test]
+fn scroll_group_renaming_and_deletion_update_button_commands() {
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    document.asset_order.push("ui.button.open".into());
+    document.assets.ui.button.insert(
+        "open".into(),
+        serde_json::json!({
+            "events": [{"type": "toggle_scroll_group", "group": "old"}]
+        }),
+    );
+    let settings = serde_json::json!({
+        "px": 0, "py": 0, "width": 100, "height": 90,
+        "scroll_x": false, "scroll_y": true, "members": []
+    });
+    let document = document
+        .set_scroll_group(None, "old", settings.clone())
+        .unwrap();
+    let renamed = document
+        .set_scroll_group(Some("old"), "new", settings)
+        .unwrap();
+    assert_eq!(
+        renamed.assets.ui.button["open"]["events"][0]["group"],
+        "new"
+    );
+    let removed = renamed.remove_scroll_group("new").unwrap();
+    assert!(
+        removed.assets.ui.button["open"]["events"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        serde_json::to_value(removed)
+            .unwrap()
+            .get("scroll_groups")
+            .is_none()
+    );
 }
 
 #[test]
