@@ -721,6 +721,9 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
     assert.equal(preview.preview_transition_validate(), previewCode);
   };
   verify({mode: "normal", scene: "another_scene"}, null, 0);
+  verify({mode: "normal", scene: "another_scene", extra: true}, {
+    reference: "ui.button.start", reason: "Shape",
+  }, 1);
   verify({mode: "normal", scene: "a".repeat(121)}, {reference: "ui.button.start", reason: "Scene"}, 2);
   const route = {scene: "another_scene", condition: "Available"};
   verify({mode: "conditional", routes: [route, {scene: "later_scene", condition: "Later"}]}, null, 0);
