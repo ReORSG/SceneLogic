@@ -89,13 +89,14 @@ impl ScrollViewport {
         })
     }
 
-    pub fn clamp(self, position: ScrollPosition, content: Option<Rect>) -> ScrollPosition {
+    /// Inclusive logical offset bounds as `[[min_x, max_x], [min_y, max_y]]`.
+    pub fn offset_limits(self, content: Option<Rect>) -> [[f64; 2]; 2] {
         let Some(content) = content else {
-            return ScrollPosition::default();
+            return [[0.0; 2]; 2];
         };
-        ScrollPosition(std::array::from_fn(|axis| {
+        std::array::from_fn(|axis| {
             if !self.axes[axis] {
-                return 0.0;
+                return [0.0; 2];
             }
             // Translation range is [min(0, viewport far - content far),
             // max(0, viewport near - content near)].
@@ -104,9 +105,21 @@ impl ScrollViewport {
             let minimum = far.min(0.0);
             let maximum = near.max(0.0);
             if axis == 0 {
-                position.0[axis].clamp(-maximum, -minimum)
+                [-maximum, -minimum]
             } else {
-                position.0[axis].clamp(minimum, maximum)
+                [minimum, maximum]
+            }
+        })
+    }
+
+    pub fn clamp(self, position: ScrollPosition, content: Option<Rect>) -> ScrollPosition {
+        let limits = self.offset_limits(content);
+        ScrollPosition(std::array::from_fn(|axis| {
+            let [min, max] = limits[axis];
+            if min == max {
+                min
+            } else {
+                position.0[axis].clamp(min, max)
             }
         }))
     }
