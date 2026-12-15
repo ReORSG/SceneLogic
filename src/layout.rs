@@ -2,7 +2,7 @@ use crate::edit::{AssetRef, Kind};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_NODES: usize = 1000;
-const MAX_EMBEDDED_DEPTH: usize = 8;
+pub(crate) const MAX_EMBEDDED_DEPTH: usize = 8;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LoadingFlags {
@@ -13,7 +13,7 @@ pub struct LoadingFlags {
 pub struct Definition<'a, T> {
     pub reference: AssetRef,
     pub data: &'a T,
-    pub shows: &'a [Show<'a, T>],
+    pub shows: Vec<Show<'a, T>>,
 }
 
 pub struct Show<'a, T> {
@@ -49,7 +49,7 @@ pub struct SceneLayout<'a, T> {
 
 impl<'a, T> SceneLayout<'a, T> {
     pub fn build(
-        roots: &'a [Definition<'a, T>],
+        roots: &[Definition<'a, T>],
         order: &[AssetRef],
         critical: &[AssetRef],
         prefetch: &[AssetRef],

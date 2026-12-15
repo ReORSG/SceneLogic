@@ -49,17 +49,17 @@ fn prepared_scene_joins_layout_geometry_and_initial_visibility() {
         Definition {
             reference: left.clone(),
             data: &toggle,
-            shows: &[],
+            shows: Vec::new(),
         },
         Definition {
             reference: right.clone(),
             data: &panel,
-            shows: &[],
+            shows: Vec::new(),
         },
         Definition {
             reference: AssetRef::parse("se.click").unwrap(),
             data: &sound,
-            shows: &[],
+            shows: Vec::new(),
         },
     ];
     let order = [left.clone(), right.clone()];
@@ -131,7 +131,7 @@ fn prepared_scene_rejects_unregistered_sound_and_invalid_transforms() {
         let roots = [Definition {
             reference: reference.clone(),
             data,
-            shows: &[],
+            shows: Vec::new(),
         }];
         let scene = Scene {
             version: 2,

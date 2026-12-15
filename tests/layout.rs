@@ -11,7 +11,7 @@ fn layout_combines_root_order_with_nested_absolute_layers() {
         definition: Definition {
             reference: asset("ui.image.inner"),
             data: &3,
-            shows: &[],
+            shows: Vec::new(),
         },
         layer: 0,
         loading: LoadingFlags::default(),
@@ -20,7 +20,7 @@ fn layout_combines_root_order_with_nested_absolute_layers() {
         definition: Definition {
             reference: asset("ui.toggle button.child"),
             data: &2,
-            shows: &nested,
+            shows: nested.into(),
         },
         layer: 3,
         loading: LoadingFlags {
@@ -32,17 +32,17 @@ fn layout_combines_root_order_with_nested_absolute_layers() {
         Definition {
             reference: asset("ui.toggle button.parent"),
             data: &1,
-            shows: &shows,
+            shows: shows.into(),
         },
         Definition {
             reference: asset("animation.title"),
             data: &4,
-            shows: &[],
+            shows: Vec::new(),
         },
         Definition {
             reference: asset("bgm.menu"),
             data: &5,
-            shows: &[],
+            shows: Vec::new(),
         },
     ];
     let order = [asset("animation.title"), asset("ui.toggle button.parent")];
@@ -84,7 +84,7 @@ fn invalid_order_layer_and_embedded_loading_fail_with_specific_errors() {
         definition: Definition {
             reference: child.clone(),
             data: &0,
-            shows: &[],
+            shows: Vec::new(),
         },
         layer: 2,
         loading: LoadingFlags::default(),
@@ -92,7 +92,7 @@ fn invalid_order_layer_and_embedded_loading_fail_with_specific_errors() {
     let roots = [Definition {
         reference: parent.clone(),
         data: &1,
-        shows: &shows,
+        shows: shows.into(),
     }];
     assert!(matches!(
         SceneLayout::build(&roots, &[], &[], &[]),

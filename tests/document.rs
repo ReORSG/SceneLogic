@@ -34,3 +34,26 @@ fn json_rejects_duplicate_nested_keys_and_oversized_input() {
         "JSON size limit exceeded"
     );
 }
+
+#[test]
+fn wire_layout_reuses_shared_layer_and_loading_validation() {
+    let title = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    document.asset_order.push("ui.toggle button.menu".into());
+    document.assets.ui.toggle.insert(
+        "menu".into(),
+        serde_json::json!({"events": [{"type": "show", "asset": {
+            "group": "image", "name": "panel", "layer": 0,
+            "critical": true, "prefetch": false, "data": {}
+        }}]}),
+    );
+    let layout = document.layout().unwrap();
+    let [child, owner] = layout.layers.as_slice() else {
+        panic!("expected embedded image followed by root toggle");
+    };
+    assert_eq!(child.as_str(), "ui.image.panel");
+    assert_eq!(layout.nodes[child].owner.as_ref(), Some(owner));
+    assert!(layout.nodes[child].loading.critical);
+    document.critical.push("ui.image.panel".into());
+    assert!(document.layout().is_err());
+}
