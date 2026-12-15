@@ -44,6 +44,6 @@ defines the precedence of a confirmed button command and the opening of
 groups controlled by toggles. The initial state of this button-only case needs
 a decision before replacing the Tools preview policy.
 
-The Client contract explicitly uses reachability from the initial roots and
-groups. The Tools preview currently starts with every group enabled, which
-can retain a cycle without any external trigger.
+Validated Tools preview graphs now use the Client reachability rule from
+SceneLogic. A cycle of toggle-controlled groups stays closed without a
+reachable trigger. Invalid editor drafts still use the existing fallback.
