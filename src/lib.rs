@@ -5,6 +5,7 @@ pub mod drawing;
 pub mod geometry;
 pub mod input;
 pub mod scroll;
+pub mod transition;
 pub mod uv;
 pub mod visibility;
 pub mod window;

@@ -10,8 +10,9 @@
 | S10–S11 | Typed exclusive toggle proposals and visibility closure are implemented, including shared targets, structural hide, and group overrides. Consumer integration and parity remain pending. |
 | S12 | Scroll commands validate and apply atomically. Group membership, unique hit selection, wheel displacement, and content clamping are implemented. Target selection and clamp policy still need consumer fixture comparison. |
 | S13 | Typed pointer capture, cancellation, and one-time release are implemented. Unique runtime and frontmost editor selection are available. Consumer wiring and action-intent dispatch are pending. |
-| S01–S04, S14–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S14 | Scene names, route validation and resolution, reference diagnostics, and transition tickets are implemented. Scene document traversal, resource readiness integration, and action dispatch remain pending. |
+| S01–S04, S15–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (15), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (17), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.

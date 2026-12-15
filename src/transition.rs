@@ -1,0 +1,206 @@
+use std::collections::BTreeSet;
+
+const MAX_SCENE_NAME_BYTES: usize = 120;
+const MAX_ROUTES: usize = 64;
+const MAX_CONDITION_BYTES: usize = 128;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SceneName<'a>(&'a str);
+
+impl<'a> SceneName<'a> {
+    pub fn new(name: &'a str) -> Option<Self> {
+        (name != "scene_index"
+            && name.len() <= MAX_SCENE_NAME_BYTES
+            && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_'))
+        .then_some(Self(name))
+    }
+
+    pub fn as_str(self) -> &'a str {
+        self.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Route<'a> {
+    pub scene: SceneName<'a>,
+    pub condition: &'a str,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteError<'a> {
+    InvalidCount,
+    InvalidCondition(&'a str),
+    DuplicateCondition(&'a str),
+    UnboundCondition(&'a str),
+    MissingScene(SceneName<'a>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Transition<'a>(TransitionKind<'a>);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TransitionKind<'a> {
+    Normal(SceneName<'a>),
+    Conditional(&'a [Route<'a>]),
+}
+
+impl<'a> Transition<'a> {
+    pub fn normal(scene: SceneName<'a>) -> Self {
+        Self(TransitionKind::Normal(scene))
+    }
+
+    pub fn conditional(routes: &'a [Route<'a>]) -> Result<Self, RouteError<'a>> {
+        if !(1..=MAX_ROUTES).contains(&routes.len()) {
+            return Err(RouteError::InvalidCount);
+        }
+        let mut seen = BTreeSet::new();
+        for route in routes {
+            let name = route.condition;
+            if !(1..=MAX_CONDITION_BYTES).contains(&name.len())
+                || !name.bytes().all(|c| c.is_ascii_alphabetic() || c == b'_')
+            {
+                return Err(RouteError::InvalidCondition(name));
+            }
+            if !seen.insert(name) {
+                return Err(RouteError::DuplicateCondition(name));
+            }
+        }
+        Ok(Self(TransitionKind::Conditional(routes)))
+    }
+
+    pub fn diagnostics(
+        self,
+        known_scene: impl Fn(SceneName<'a>) -> bool,
+        known_condition: impl Fn(&str) -> bool,
+    ) -> Vec<RouteError<'a>> {
+        let mut errors = Vec::new();
+        match self.0 {
+            TransitionKind::Normal(scene) => {
+                if !known_scene(scene) {
+                    errors.push(RouteError::MissingScene(scene));
+                }
+            }
+            TransitionKind::Conditional(routes) => {
+                for route in routes {
+                    if !known_condition(route.condition) {
+                        errors.push(RouteError::UnboundCondition(route.condition));
+                    }
+                    if !known_scene(route.scene) {
+                        errors.push(RouteError::MissingScene(route.scene));
+                    }
+                }
+            }
+        }
+        errors
+    }
+
+    pub fn resolve(
+        self,
+        mut condition: impl FnMut(&str) -> Option<bool>,
+    ) -> Result<Option<SceneName<'a>>, RouteError<'a>> {
+        match self.0 {
+            TransitionKind::Normal(scene) => Ok(Some(scene)),
+            TransitionKind::Conditional(routes) => {
+                for route in routes {
+                    if condition(route.condition)
+                        .ok_or(RouteError::UnboundCondition(route.condition))?
+                    {
+                        return Ok(Some(route.scene));
+                    }
+                }
+                Ok(None)
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Identity<'a> {
+    pub build: &'a str,
+    pub dictionary_generation: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ticket<'a> {
+    request: u64,
+    identity: Identity<'a>,
+    scene: SceneName<'a>,
+}
+
+impl<'a> Ticket<'a> {
+    pub fn scene(self) -> SceneName<'a> {
+        self.scene
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoadError {
+    Busy,
+    InvalidIdentity,
+    Exhausted,
+    Stale,
+    NotReady,
+}
+
+#[derive(Default)]
+pub struct Controller<'a> {
+    serial: u64,
+    active: Option<Ticket<'a>>,
+    pending: Option<Ticket<'a>>,
+}
+
+impl<'a> Controller<'a> {
+    pub fn active(&self) -> Option<Ticket<'a>> {
+        self.active
+    }
+
+    pub fn begin(
+        &mut self,
+        scene: SceneName<'a>,
+        identity: Identity<'a>,
+    ) -> Result<Ticket<'a>, LoadError> {
+        if self.pending.is_some() {
+            return Err(LoadError::Busy);
+        }
+        if identity.build.is_empty() {
+            return Err(LoadError::InvalidIdentity);
+        }
+        self.serial = self.serial.checked_add(1).ok_or(LoadError::Exhausted)?;
+        let ticket = Ticket {
+            request: self.serial,
+            identity,
+            scene,
+        };
+        self.pending = Some(ticket);
+        Ok(ticket)
+    }
+
+    pub fn commit(
+        &mut self,
+        ticket: Ticket<'a>,
+        current_identity: Identity<'_>,
+        prepared_scene: SceneName<'_>,
+        critical_ready: bool,
+    ) -> Result<(), LoadError> {
+        if self.pending != Some(ticket) || ticket.identity != current_identity {
+            return Err(LoadError::Stale);
+        }
+        if ticket.scene != prepared_scene || !critical_ready {
+            return Err(LoadError::NotReady);
+        }
+        self.active = self.pending.take();
+        Ok(())
+    }
+
+    pub fn fail(&mut self, ticket: Ticket<'a>) -> bool {
+        if self.pending == Some(ticket) {
+            self.pending = None;
+            true
+        } else {
+            false
+        }
+    }
+}
