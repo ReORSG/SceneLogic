@@ -19,6 +19,22 @@ animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and
 particle drawing are separate from these checks.
 
+`ButtonVisual::select` takes the pressed state and the validated optional
+press scale. Select the pressed image for `PressedImage` and the idle image
+for `Idle` or `ScaledIdle`. Use `draw_transform` for vertices and keep the
+idle transform and bounds for hit tests.
+
+`animation::sample_frame` returns the selected frame and whether the clock
+reached the end of the first cycle. Use `completed_first_cycle` with the
+authored loop flag to distinguish finishing a one-shot from completing a
+loop. `frame_at` remains available to callers that need only an integer frame.
+
+`RasterBudget::reserve` adds the measured area of one distinct text raster to
+the Scene total. Callers deduplicate rasters by appearance before reserving.
+An unsuccessful reservation leaves the total intact. `TextPlacement::new`
+places the measured raster in its owner's coordinate system and preserves
+glyph orientation under owner reflection.
+
 The interfaces consume typed data and finite geometry values at their
 documented validation boundaries. XML plist and ExportJson decoding work is
 tracked in [implementation status](implementation_status.md).
