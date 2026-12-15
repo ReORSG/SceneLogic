@@ -203,3 +203,8 @@ when all conditions are false.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
+
+At SceneLogic `e1cef36`, `cargo test --offline --locked --all-targets` passed
+95 tests on Windows. The WASM target check, Clippy with warnings denied, and
+`cargo fmt --check` passed at the same revision. This checks the standalone
+crate. The Client and Tools gitlinks still point to `043e8c8`.
