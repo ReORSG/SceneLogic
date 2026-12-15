@@ -30,6 +30,9 @@ Title filtering gets the original draw order from the shared layout before
 reindexing the surviving embedded assets (S03/S22).
 Client startup enumerates files, atlas sources, animation sources and unresolved
 sound registrations in one pass through shared layout nodes (S03/S04/S15).
+Tools validation checks the structure of planned ExportJson and plist files
+through its shared readers. Warnings identify the affected file, referencing
+assets and whether it is needed for initial display or prefetch (S15–S17).
 SceneLogic uses one scroll event decoder for command execution and reference
 updates. It exposes affected event slots for Tools draft edits (S12/S22).
 The Tools adapter still projects slots into a Scene at its current pin.
