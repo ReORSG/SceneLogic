@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `07f98a4` starts each preview placement's animation clock on its first
+ready frame (S18). A later placement sharing a cached sprite sheet starts at
+frame zero while the first placement continues. The combined Tools and
+consumer-parity run passed 86 Node tests.
+
 Tools `8e3b580` checks the shared visibility result when deciding whether a
 preview animation frame needs redrawing (S18). The regression exercises an
 embedded animation in a Scene with no root animations. The Tools and
