@@ -133,6 +133,6 @@ pub use frames::{
     FrameError, FrameGeometry, atlas_page_names, frame_geometry, plist_frame_geometry, plist_frames,
 };
 pub use texture::{
-    AtlasTexture, ExternalTextures, ParticleTextureError, TextureError, particle_texture,
-    plist_texture,
+    AtlasTexture, ExternalTextures, ParticleSourceError, ParticleTexture, ParticleTextureError,
+    TextureError, particle_texture, particle_texture_source, plist_texture,
 };

@@ -3,7 +3,11 @@ use scene_logic::uv::{PixelRect, TextureSize, UvRect};
 
 #[test]
 fn particle_texture_reads_only_the_declared_field_from_particle_plists() {
-    use scene_logic::atlas::{ParticleTextureError, particle_texture};
+    use scene_logic::asset::{AssetPath, PathUse};
+    use scene_logic::atlas::{
+        ParticleSourceError, ParticleTexture, ParticleTextureError, particle_texture,
+        particle_texture_source,
+    };
     use scene_logic::plist::Value;
     use std::{collections::BTreeMap, rc::Rc};
 
@@ -13,10 +17,33 @@ fn particle_texture_reads_only_the_declared_field_from_particle_plists() {
         ("particleLifespan".to_owned(), Rc::new(Value::Real(1.0))),
     ]);
     let mut fields = particle.clone();
+    let usage = PathUse::Runtime;
+    let source = AssetPath::new("./assets/effect/emitter.plist", usage).unwrap();
     fields.insert("imageData".to_owned(), Rc::new(Value::Data(vec![1, 2])));
     assert_eq!(
         particle_texture(&Value::Object(fields.clone())),
         Err(ParticleTextureError::MissingImage)
+    );
+    fields.insert(
+        "textureFileName".into(),
+        Rc::new(Value::String("images/dot.png".into())),
+    );
+    let external = Value::Object(fields.clone());
+    assert_eq!(
+        particle_texture_source(&external, source, None, usage),
+        Ok(ParticleTexture::External(
+            "./assets/effect/images/dot.png".into()
+        ))
+    );
+    assert_eq!(
+        particle_texture_source(&external, source, Some("custom.png"), usage),
+        Ok(ParticleTexture::External(
+            "./assets/effect/custom.png".into()
+        ))
+    );
+    assert_eq!(
+        particle_texture_source(&external, source, Some("../other.png"), usage),
+        Err(ParticleSourceError::InvalidReference)
     );
     fields.insert(
         "textureImageData".to_owned(),
@@ -28,6 +55,10 @@ fn particle_texture_reads_only_the_declared_field_from_particle_plists() {
             .as_ref(),
         [3, 4]
     );
+    assert!(matches!(
+        particle_texture_source(&Value::Object(fields.clone()), source, Some("custom.png"), usage),
+        Ok(ParticleTexture::Embedded(bytes)) if bytes.as_ref() == [3, 4]
+    ));
     fields.insert("frames".to_owned(), Rc::new(Value::Object(BTreeMap::new())));
     assert_eq!(
         particle_texture(&Value::Object(fields)),

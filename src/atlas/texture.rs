@@ -21,6 +21,60 @@ pub enum ParticleTextureError {
 
 /// Reads the explicitly declared texture field from a particle configuration.
 pub fn particle_texture(plist: &Value) -> Result<Cow<'_, [u8]>, ParticleTextureError> {
+    validate_particle_plist(plist)?;
+    let data = get(plist, "textureImageData").ok_or(ParticleTextureError::MissingImage)?;
+    embedded_bytes(data).map_err(|_| ParticleTextureError::InvalidImage)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ParticleTexture<'a> {
+    Embedded(Cow<'a, [u8]>),
+    External(String),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ParticleSourceError {
+    Texture(ParticleTextureError),
+    InvalidReference,
+}
+
+/// Resolves the authored path without selecting a decoder from its extension.
+/// The host may supply an explicitly chosen image before using textureFileName.
+pub fn particle_texture_source<'a>(
+    plist: &'a Value,
+    path: AssetPath<'_>,
+    explicit_image: Option<&str>,
+    usage: PathUse,
+) -> Result<ParticleTexture<'a>, ParticleSourceError> {
+    match particle_texture(plist) {
+        Ok(image) => return Ok(ParticleTexture::Embedded(image)),
+        Err(ParticleTextureError::MissingImage) => {}
+        Err(error) => return Err(ParticleSourceError::Texture(error)),
+    }
+    let name = if let Some(name) = explicit_image {
+        name
+    } else {
+        match get(plist, "textureFileName") {
+            Some(Value::String(name)) => name,
+            None => {
+                return Err(ParticleSourceError::Texture(
+                    ParticleTextureError::MissingImage,
+                ));
+            }
+            _ => return Err(ParticleSourceError::InvalidReference),
+        }
+    };
+    let (directory, _) = atlas_location(path);
+    let image = if directory.is_empty() {
+        format!("./assets/{name}")
+    } else {
+        format!("./assets/{directory}/{name}")
+    };
+    AssetPath::new(&image, usage).map_err(|_| ParticleSourceError::InvalidReference)?;
+    Ok(ParticleTexture::External(image))
+}
+
+fn validate_particle_plist(plist: &Value) -> Result<(), ParticleTextureError> {
     if matches!(
         get(plist, "frames"),
         Some(Value::Object(_) | Value::Array(_))
@@ -30,8 +84,7 @@ pub fn particle_texture(plist: &Value) -> Result<Cow<'_, [u8]>, ParticleTextureE
     {
         return Err(ParticleTextureError::InvalidParticle);
     }
-    let data = get(plist, "textureImageData").ok_or(ParticleTextureError::MissingImage)?;
-    embedded_bytes(data).map_err(|_| ParticleTextureError::InvalidImage)
+    Ok(())
 }
 
 #[derive(Debug, PartialEq, Eq)]

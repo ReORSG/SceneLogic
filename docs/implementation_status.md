@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+SceneLogic now resolves the image source for a particle plist (S15/S18).
+It prefers declared embedded bytes, then a supplied relative image, then
+the authored textureFileName. Paths are checked before host I/O.
+The consumer pins still use the existing embedded-only shared extractor.
+
 Tools preview resolves an explicitly entered test condition through the
 same route resolver as Client (S14). It loads a matching destination
 into the preview canvas through a read-only bridge. The editor document,
