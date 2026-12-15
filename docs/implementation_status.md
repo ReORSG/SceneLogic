@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+S19 now exposes a shared Scene raster budget for callers that measure and
+deduplicate text rasters. The existing Tools total is enforced at the same
+inclusive limit. Consumer budget counters still require a newer pin.
+
 The shared frame planner selects idle, pressed image or scaled idle through
 the common button appearance API (S07/S09). Press scaling affects the draw
 transform only. Client and Tools require the newer pin to use this selector.

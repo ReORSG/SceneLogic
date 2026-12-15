@@ -1,5 +1,5 @@
 use scene_logic::geometry::Affine;
-use scene_logic::text::{FontRef, Label, Raster, TextError, TextPlacement};
+use scene_logic::text::{FontRef, Label, Raster, RasterBudget, TextError, TextPlacement};
 
 #[test]
 fn text_controls_and_font_paths_follow_the_existing_editor_contract() {
@@ -44,4 +44,18 @@ fn placement_reflects_the_attachment_but_preserves_glyph_direction() {
         placement,
         TextPlacement::new(owner, [true, false], [3.0, 4.0], raster.size)
     );
+}
+
+#[test]
+fn scene_raster_budget_can_still_be_used_after_an_oversized_reservation() {
+    let full = Raster::from_measured_bounds([0.0, 0.0, 4096.0, 4096.0]).unwrap();
+    let row = Raster::from_measured_bounds([0.0, 0.0, 4096.0, 1.0]).unwrap();
+    let remainder = Raster::from_measured_bounds([0.0, 0.0, 4096.0, 4095.0]).unwrap();
+    let mut budget = RasterBudget::default();
+    for raster in [full, full, full, row] {
+        budget.reserve(raster).unwrap();
+    }
+    assert_eq!(budget.reserve(full), Err(TextError::Bounds));
+    budget.reserve(remainder).unwrap();
+    assert_eq!(budget.reserve(row), Err(TextError::Bounds));
 }

@@ -11,6 +11,7 @@ pub const MAX_OWNER_LABELS: usize = 32;
 pub const MAX_SCENE_LABELS: usize = 4096;
 const MAX_RASTER_SIDE: f64 = 8192.0;
 const MAX_RASTER_PIXELS: f64 = 16_777_216.0;
+pub const MAX_SCENE_RASTER_PIXELS: u64 = 67_108_864;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextError {
@@ -149,6 +150,26 @@ impl Raster {
             size: [width as u32, height as u32],
             draw_origin: [-left, -top],
         })
+    }
+}
+
+/// Tracks the combined pixel area of a Scene's distinct measured rasters.
+#[derive(Default)]
+pub struct RasterBudget {
+    pixels: u64,
+}
+
+impl RasterBudget {
+    pub fn reserve(&mut self, raster: Raster) -> Result<(), TextError> {
+        let [width, height] = raster.size.map(u64::from);
+        // Total pixels = previously reserved pixels + width × height.
+        let total = self
+            .pixels
+            .checked_add(width * height)
+            .filter(|&total| total <= MAX_SCENE_RASTER_PIXELS)
+            .ok_or(TextError::Bounds)?;
+        self.pixels = total;
+        Ok(())
     }
 }
 
