@@ -854,20 +854,27 @@ test("Client and Tools agree on BGM selection and track retention", async () => 
     }
   }
   const playing = "ab".repeat(32);
-  const preparePreview = hash => {
+  const preparePreview = (hash, reset = false) => {
     const bytes = new TextEncoder().encode(hash);
     const ptr = preview.preview_layout_buffer(bytes.length);
     assert.notEqual(ptr, 0);
     new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
-    return preview.prepare_preview_bgm();
+    return preview.prepare_preview_bgm(Number(reset));
   };
   assert.equal(preview.finish_preview_bgm(preparePreview(playing)), 2);
   const cancelled = preparePreview("cd".repeat(32));
   preview.cancel_preview_bgm();
   assert.equal(preview.finish_preview_bgm(cancelled), 0);
-  assert.equal(preview.finish_preview_bgm(preparePreview(playing)), 1);
+  const retained = preparePreview(playing);
+  assert.equal(preview.retain_preview_bgm(retained), 1);
+  assert.equal(preview.finish_preview_bgm(retained), 0);
+  const restart = preparePreview(playing, true);
+  assert.equal(preview.retain_preview_bgm(restart), 0);
+  assert.equal(preview.finish_preview_bgm(restart), 2);
   const stale = preparePreview("cd".repeat(32));
   const current = preparePreview("ef".repeat(32));
+  assert.equal(preview.retain_preview_bgm(stale), 0);
+  assert.equal(preview.retain_preview_bgm(current), 0);
   assert.equal(preview.finish_preview_bgm(stale), 0);
   assert.equal(preview.finish_preview_bgm(current), 2);
   preview.stop_preview_bgm();
