@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools preview now uses the shared structural hide evaluator for valid
+toggle targets (S10/S11). Unvalidated drafts retain editable behavior
+for embedded or self-targeted hides. This still uses the editor's scroll
+group activation policy.
+
 The shared audio controller can cancel one pending BGM ticket while
 retaining the playing track and active effect reservations (S20).
 Cancelling an older ticket leaves its replacement pending. The hosts
