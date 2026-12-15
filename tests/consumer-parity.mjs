@@ -567,6 +567,33 @@ test("Client and Tools apply scroll group commands atomically", async () => {
   }
 });
 
+test("Tools pastes a clipboard subtree as one shared edit", () => {
+  const scene = {version:2, scene:"clipboard", assets:{bgm:{}, se:{}, background:{}, animation:{},
+    ui:{image:{}, button:{}, "toggle button":{}, window:{}}}, asset_order:[], critical:[], prefetch:[]};
+  const snapshot = structuredClone(scene);
+  const pose = {px:5, py:11, sx:1, sy:1, rotate:0};
+  snapshot.assets.ui.image.panel = pose;
+  snapshot.assets.ui["toggle button"].menu = {...pose, group:"tabs", events:[
+    {type:"show_existing", target:"ui.image.panel"},
+    {type:"show", asset:{group:"image", name:"inner", layer:1, data:pose, critical:false, prefetch:false}},
+  ]};
+  snapshot.asset_order = ["ui.toggle button.menu", "ui.image.panel"];
+  const request = {document:scene, snapshot, roots:snapshot.asset_order,
+    names:{"ui.toggle button.menu":"menu_2", "ui.image.panel":"panel_2", "ui.image.inner":"inner_2"},
+    offset:[64,-64]};
+  const result = runTools("paste-roots", request);
+  assert.equal(result.status, 0, result.stderr);
+  const pasted = JSON.parse(result.stdout);
+  assert.deepEqual(pasted.asset_order, ["ui.toggle button.menu_2", "ui.image.panel_2"]);
+  const menu = pasted.assets.ui["toggle button"].menu_2;
+  assert.deepEqual([menu.px, menu.py, menu.group], [69,-53,undefined]);
+  assert.equal(menu.events[0].target, "ui.image.panel_2");
+  assert.deepEqual([menu.events[1].asset.name, menu.events[1].asset.layer], ["inner_2", 1]);
+  const collision = runTools("paste-roots", {...request, document:pasted});
+  assert.equal(collision.status, 1);
+  assert.match(collision.stderr, /NameCollision/);
+});
+
 test("Client and Tools merge root order with nested absolute layers", async () => {
   const preview = await loadPreview();
   const view = new client.SceneViewCore();
