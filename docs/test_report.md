@@ -110,7 +110,7 @@ The audio test (S20) compares linear gain and the five-slot SE limit. It
 checks that releasing a reservation permits another effect and that a delayed
 duplicate release does not free its replacement.
 The attached text test (S19) compares the Client Scene validator with the
-Tools WASM editor validator for Unicode text, offsets, font size, font
+Tools native and WASM validators for Unicode text, offsets, font size, font
 references and RGBA. It does not require a font file or a rasterizer.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining

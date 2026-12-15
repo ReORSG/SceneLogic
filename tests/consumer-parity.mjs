@@ -365,9 +365,13 @@ test("Client and Tools agree on attached text field validation", async () => {
       animation: {}, background: {}, bgm: {}, se: {}},
     asset_order: ["ui.image.base"], critical: [], prefetch: [],
   };
-  for (const [fields, code] of [[{}, 0], [{text: "   "}, 2],
+  const cases = [[{}, 0], [{text: "   "}, 2],
     [{offset_x: 1_000_001}, 3], [{font_size: 513}, 4],
-    [{font: "./assets/../ui.ttf"}, 5], [{color: "#ffffff"}, 6]]) {
+    [{font: "./assets/../ui.ttf"}, 5], [{color: "#ffffff"}, 6]];
+  const native = runTools("validate-text-labels", cases.map(([fields]) => ({...label, ...fields})));
+  assert.equal(native.status, 0, native.stderr);
+  assert.deepEqual(JSON.parse(native.stdout), cases.map(([, code]) => code));
+  for (const [fields, code] of cases) {
     const text = {...label, ...fields};
     image.texts = [text];
     const result = JSON.parse(client.validate_scene(JSON.stringify(scene), scene.scene));
