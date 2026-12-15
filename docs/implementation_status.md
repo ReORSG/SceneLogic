@@ -273,6 +273,9 @@ Tools' on-demand Armature poses and integer pose cache generation use
 the native pose adapter. It preserves fractional sample positions, negative
 preroll keys and discrete key selection while using the pinned integer-frame
 API (S18).
+The active Tools viewer has removed its separate Python Armature tween and
+parent-transform evaluation. Python binds native draw records to the
+decoded textures and retains particle rendering (S18).
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native
