@@ -34,6 +34,9 @@ particle plist. `sample_visible` uses the authored display timeline to
 identify the current emission interval. Sampling returns one transform,
 RGBA tint and blend pair per live particle. The caller supplies the decoded
 texture dimensions and owner transform and draws the resulting commands.
+`raster_samples_json` batches up to twelve frames for one texture and
+composes each particle tint with the sampled owner tint. Radius emitters
+produce empty frame results, matching the Tools preview.
 `animation::blend_factors` validates integer source and destination factors
 for both sprites and particles. The particle plist adapter retains the
 legacy preview's numeric truncation before validation.

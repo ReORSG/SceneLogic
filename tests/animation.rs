@@ -222,7 +222,7 @@ fn animation_blend_factors_validate_integers_and_destination_limits() {
 
 #[test]
 fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
-    use scene_logic::animation::particle::{GravityEmitter, ParticleError};
+    use scene_logic::animation::particle::{GravityEmitter, ParticleError, raster_samples_json};
     use scene_logic::geometry::Affine;
     use scene_logic::plist::Value;
     use std::rc::Rc;
@@ -265,6 +265,23 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
         GravityEmitter::from_json(&serde_json::json!({"emitterType": 0})),
         Err(ParticleError::InvalidSettings)
     ));
+    let mut request = serde_json::json!({
+        "settings": tool_settings,
+        "texture": [20, 10],
+        "samples": [
+            {"frame": 30, "visible_start": 30, "matrix": owner.0, "tint": [255, 255, 255, 255]},
+            {"frame": 90, "visible_start": 30, "matrix": owner.0, "tint": [128, 255, 0, 128]}
+        ]
+    });
+    let raster = |request: &serde_json::Value| -> serde_json::Value {
+        serde_json::from_str(&raster_samples_json(&request.to_string()).unwrap()).unwrap()
+    };
+    assert_eq!(
+        raster(&request),
+        serde_json::json!([[], [[particles[0].matrix.0, [96, 255, 0, 128], [770, 1]]]])
+    );
+    request["settings"]["emitterType"] = serde_json::json!(1);
+    assert_eq!(raster(&request), serde_json::json!([[], []]));
     assert_eq!(
         emitter.sample(f64::MAX, -f64::MAX, [20, 10], owner),
         Err(ParticleError::InvalidTime)

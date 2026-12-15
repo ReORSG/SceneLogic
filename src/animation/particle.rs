@@ -21,6 +21,68 @@ pub struct Particle {
     pub blend: [u16; 2],
 }
 
+#[derive(serde::Deserialize)]
+struct RasterSample {
+    frame: f64,
+    visible_start: f64,
+    matrix: [f64; 6],
+    tint: [u8; 4],
+}
+
+#[derive(serde::Deserialize)]
+struct RasterRequest {
+    settings: serde_json::Value,
+    texture: [u32; 2],
+    samples: Vec<RasterSample>,
+}
+
+/// Evaluates a batch for one decoded particle texture. Each result contains
+/// the owner-space matrix, composed tint and blend pair in emission order.
+pub fn raster_samples_json(input: &str) -> Result<String, String> {
+    let request: RasterRequest = serde_json::from_value(crate::json::parse_value(input)?)
+        .map_err(|error| error.to_string())?;
+    if !(1..=12).contains(&request.samples.len()) {
+        return Err("Invalid particle pose batch".to_owned());
+    }
+    let emitter = match GravityEmitter::from_json(&request.settings) {
+        Ok(emitter) => emitter,
+        Err(ParticleError::UnsupportedMode) => {
+            return serde_json::to_string(&vec![[(); 0]; request.samples.len()])
+                .map_err(|error| error.to_string());
+        }
+        Err(error) => return Err(format!("{error:?}")),
+    };
+    let frames = request
+        .samples
+        .into_iter()
+        .map(|sample| {
+            emitter
+                .sample(
+                    sample.frame,
+                    sample.visible_start,
+                    request.texture,
+                    Affine(sample.matrix),
+                )
+                .map(|particles| {
+                    particles
+                        .into_iter()
+                        .map(|particle| {
+                            // Round each byte channel of (particle × owner) / 255.
+                            let tint: [u8; 4] = std::array::from_fn(|index| {
+                                let product = u16::from(particle.color[index])
+                                    * u16::from(sample.tint[index]);
+                                ((product + 127) / 255) as u8
+                            });
+                            (particle.matrix.0, tint, particle.blend)
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .map_err(|error| format!("{error:?}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    serde_json::to_string(&frames).map_err(|error| error.to_string())
+}
+
 #[derive(Clone, Copy)]
 struct Variation(f64, f64);
 
