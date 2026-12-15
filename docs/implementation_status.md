@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Client delegates supplied SceneID verification to the shared index (S02).
+The adapters retain the existing integer wire check and static source
+normalization for integral JSON numbers.
+
 Tools preview now uses the shared structural hide evaluator for valid
 toggle targets (S10/S11). Unvalidated drafts retain editable behavior
 for embedded or self-targeted hides. This still uses the editor's scroll
