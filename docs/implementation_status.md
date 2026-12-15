@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client `5feb0bb1` delegates duplicate Scene names to the shared index
+verifier (S02). Browser preflight and runtime registration use the same
+adapter, and a rejected replacement preserves the active index. The 12
+targeted Client tests, WASM check and targeted Clippy passed.
+
 Tools `f4a2be7` uses the shared font byte limit when reading project fonts.
 Its native and WebView adapters now reject missing and extra attached-label
 fields consistently with Client (S19). Both Tools builds, Clippy and the
