@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Client composes animation part placement with the owning Scene transform
+and applies the shared scroll offset in one Rust call (S09/S12/S18).
+The browser supplies the resolved image handles and local part geometry.
+
 The shared transition controller exposes the same ticket, distribution and
 readiness checks for host preflight and commit (S14). A successful preflight
 leaves both the active and pending tickets intact. Client preflight still
