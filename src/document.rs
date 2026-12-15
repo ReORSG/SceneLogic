@@ -30,7 +30,7 @@ pub use isometric::{IsometricBinding, IsometricBindingError};
 pub use layout::DocumentLayoutError;
 pub use loading::{DocumentLoadError, asset_dependencies, embedded_particle_plists};
 pub use prepare::{DocumentPrepareError, PreparedDocument};
-pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};
+pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands, scroll_group_event_slots};
 pub use text::{DocumentTextError, LabelError, attached_text};
 pub use transition::{TransitionBinding, TransitionBindingError, button_transitions};
 pub use visibility::DocumentVisibilityError;

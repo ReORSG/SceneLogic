@@ -62,17 +62,32 @@ pub fn scroll_commands(data: &Value) -> Result<Vec<(&str, GroupCommand)>, &'stat
         .as_array()
         .ok_or("Invalid button scroll events")?
         .iter()
-        .map(|event| {
-            let group = event["group"]
-                .as_str()
-                .ok_or("Invalid button scroll group")?;
-            let command = match event["type"].as_str() {
-                Some("show_scroll_group") => GroupCommand::Show,
-                Some("hide_scroll_group") => GroupCommand::Hide,
-                Some("toggle_scroll_group") => GroupCommand::Toggle,
-                _ => return Err("Invalid button scroll event"),
-            };
-            Ok((group, command))
-        })
+        .map(scroll_event)
         .collect()
+}
+
+/// Decodes one authored scroll command without requiring the surrounding asset.
+pub(crate) fn scroll_event(event: &Value) -> Result<(&str, GroupCommand), &'static str> {
+    let group = event["group"]
+        .as_str()
+        .ok_or("Invalid button scroll group")?;
+    let command = match event["type"].as_str() {
+        Some("show_scroll_group") => GroupCommand::Show,
+        Some("hide_scroll_group") => GroupCommand::Hide,
+        Some("toggle_scroll_group") => GroupCommand::Toggle,
+        _ => return Err("Invalid button scroll event"),
+    };
+    Ok((group, command))
+}
+
+/// Returns the event slots affected by renaming or deleting a scroll group.
+pub fn scroll_group_event_slots(events: &[Value], name: &str) -> impl Iterator<Item = usize> {
+    events
+        .iter()
+        .enumerate()
+        .filter_map(move |(index, event)| targets_scroll_group(event, name).then_some(index))
+}
+
+pub(super) fn targets_scroll_group(event: &Value, name: &str) -> bool {
+    scroll_event(event).is_ok_and(|(group, _)| group == name)
 }

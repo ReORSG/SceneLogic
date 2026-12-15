@@ -1,4 +1,5 @@
 use super::{DocumentEditError, SceneDocument, deletion::repair_toggle_group};
+use crate::document::scroll::targets_scroll_group;
 use crate::document::scroll_commands;
 use crate::edit::Kind;
 use crate::scroll::apply_group_commands;
@@ -160,9 +161,7 @@ fn rewrite_scroll_events(data: &mut Value, name: &str, replacement: Option<&str>
             }
             true
         }
-        Some("show_scroll_group" | "hide_scroll_group" | "toggle_scroll_group")
-            if event["group"] == name =>
-        {
+        _ if targets_scroll_group(event, name) => {
             if let Some(replacement) = replacement {
                 event["group"] = replacement.into();
                 true

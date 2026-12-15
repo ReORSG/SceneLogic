@@ -25,6 +25,9 @@ Title filtering gets the original draw order from the shared layout before
 reindexing the surviving embedded assets (S03/S22).
 Client startup enumerates files, atlas sources, animation sources and unresolved
 sound registrations in one pass through shared layout nodes (S03/S04/S15).
+SceneLogic uses one scroll event decoder for command execution and reference
+updates. It exposes affected event slots for Tools draft edits (S12/S22).
+The Tools adapter still projects slots into a Scene at its current pin.
 
 Tools submits preview hit candidates in draw order as one WASM request
 (S09/S13). The adapter returns the frontmost candidate admitted by the
