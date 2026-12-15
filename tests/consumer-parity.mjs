@@ -66,6 +66,25 @@ test("Tools deletes validated Scene assets and repairs the exclusive toggle choi
   });
 });
 
+test("Tools rewrites a validated scroll group and its button commands together", () => {
+  const settings = {px:0,py:0,width:320,height:240,scroll_x:false,scroll_y:true,members:["ui.image.cell"]};
+  const document = {version:2, scene:"scroll_scene", assets:{bgm:{}, se:{}, background:{}, animation:{},
+    ui:{image:{cell:{}}, button:{action:{events:[{type:"show_scroll_group",group:"before"}]}},
+      window:{}, "toggle button":{}}}, asset_order:["ui.image.cell","ui.button.action"],
+    critical:[], prefetch:[], scroll_groups:{before:settings}};
+  const edit = (doc, previous, replacement, nextSettings) => {
+    const result = runTools("edit-scroll-group", {document:doc,previous,replacement,settings:nextSettings});
+    assert.equal(result.status,0,result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  const renamed=edit(document,"before","after",{...settings,width:350});
+  assert.deepEqual(renamed.scroll_groups,{after:{...settings,width:350}});
+  assert.deepEqual(renamed.assets.ui.button.action.events,[{type:"show_scroll_group",group:"after"}]);
+  const removed=edit(renamed,"after",null,null);
+  assert.deepEqual(removed.scroll_groups,{});
+  assert.deepEqual(removed.assets.ui.button.action.events,[]);
+});
+
 test("Tools rasterizes Widget keyframes with shared interpolation", () => {
   const key = (frame, x, linear = true, visible = null) => ({
     frame, linear, visible,
