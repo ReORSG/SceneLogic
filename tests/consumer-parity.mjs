@@ -175,10 +175,16 @@ test("Tools extracts validated text labels from a shared Scene layout", () => {
     {text: label.text, font: label.font, font_size: label.font_size},
     {code: 0, spacing: 4, rgba: [51, 102, 153, 128], font_path: "assets/fonts/ui.ttc", font_face: 0},
   ]]);
+  const preview = runTools("preview-scene-document", document);
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.deepEqual(JSON.parse(preview.stdout).assets.ui.image.panel.texts, [label]);
   document.assets.background.main = {texts: []};
   const invalid = runTools("scene-text-labels", document);
   assert.equal(invalid.status, 0, invalid.stderr);
   assert.match(JSON.parse(invalid.stdout).error, /InvalidOwner.*background\.main/);
+  const invalidPreview = runTools("preview-scene-document", document);
+  assert.equal(invalidPreview.status, 1);
+  assert.match(invalidPreview.stderr, /Invalid Scene attached text:.*background\.main/);
   document.asset_order = [];
   const draft = runTools("scene-text-labels", document);
   assert.equal(draft.status, 0, draft.stderr);
