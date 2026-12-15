@@ -69,6 +69,12 @@ test("Tools Quest button classification preserves exact authored names", () => {
 });
 
 test("Tools derives legacy generated source identities without guessing", () => {
+  const classified = runTools("generated-scene-references", [
+    "./assets/.scene_generated/a.png", "scene_generated_backup/a.png",
+    null, "assets\\SCENE_GENERATED\\b.PNG", "assets/current/c.png",
+  ]);
+  assert.equal(classified.status, 0, classified.stderr);
+  assert.deepEqual(JSON.parse(classified.stdout), [0, 3]);
   const id = "AABBCCDDEEFF00112233445566778899";
   const file = `./assets/.scene_generated/${id}.PNG`;
   const request = input => runTools("generated-source-identity", {file, ...input});
