@@ -112,6 +112,14 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
 fn wire_toggle_switches_exclusive_group_and_existing_assets() {
     let title = SceneName::new("title").unwrap();
     let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    document.scroll_groups.insert(
+        "panels".into(),
+        serde_json::json!({
+            "px": 12, "py": 8, "width": 40, "height": 20,
+            "scroll_x": false, "scroll_y": false,
+            "members": ["ui.image.first", "ui.image.second"]
+        }),
+    );
     for (toggle, panel, default) in [("a", "first", "on"), ("b", "second", "off")] {
         let target = format!("ui.image.{panel}");
         document
@@ -143,6 +151,20 @@ fn wire_toggle_switches_exclusive_group_and_existing_assets() {
     let visible = graph.visibility(&next, &Default::default());
     assert!(!visible.nodes.contains("ui.image.first"));
     assert!(visible.nodes.contains("ui.image.second"));
+    let groups = document.scroll_group_bindings().unwrap();
+    assert_eq!(groups["panels"].viewport.rect.origin, [-8.0, -2.0]);
+    assert_eq!(groups["panels"].viewport.axes, [false, false]);
+    let button = serde_json::json!({"events": [{"type": "hide_scroll_group", "group": "panels"}]});
+    let commands = scene_logic::document::scroll_commands(&button).unwrap();
+    let mut overrides = Default::default();
+    scene_logic::scroll::apply_group_commands(&visible.groups, &mut overrides, None, &commands)
+        .unwrap();
+    assert!(
+        !graph
+            .visibility(&next, &overrides)
+            .nodes
+            .contains("ui.image.second")
+    );
 }
 
 #[test]

@@ -1,7 +1,6 @@
-use super::SceneDocument;
+use super::{SceneDocument, ScrollGroupError};
 use crate::edit::{AssetRef, Kind};
 use crate::layout::SceneLayout;
-use crate::scene::MAX_SCROLL_GROUPS;
 use crate::scroll::{MemberError, membership_index};
 use crate::visibility::{Graph, GraphError, Node, Toggle, ToggleEvent};
 use serde_json::Value;
@@ -9,8 +8,7 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum DocumentVisibilityError<'a> {
-    InvalidScrollGroups,
-    InvalidMembers(&'a str),
+    ScrollGroup(ScrollGroupError<'a>),
     InvalidToggle(&'a str),
     InvalidEvent(&'a str),
     Membership(MemberError<'a>),
@@ -22,31 +20,15 @@ impl SceneDocument {
         &'a self,
         layout: &'a SceneLayout<'_, Value>,
     ) -> Result<Graph<'a>, DocumentVisibilityError<'a>> {
-        if self.scroll_groups.len() > MAX_SCROLL_GROUPS || self.scroll_groups.contains_key("") {
-            return Err(DocumentVisibilityError::InvalidScrollGroups);
-        }
-        let members = self
-            .scroll_groups
-            .iter()
-            .map(|(name, group)| {
-                let members = group["members"]
-                    .as_array()
-                    .and_then(|entries| {
-                        entries
-                            .iter()
-                            .map(Value::as_str)
-                            .collect::<Option<Vec<_>>>()
-                    })
-                    .ok_or(DocumentVisibilityError::InvalidMembers(name))?;
-                Ok((name.as_str(), members))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let groups = self
+            .scroll_group_bindings()
+            .map_err(DocumentVisibilityError::ScrollGroup)?;
         let available = layout.layers.iter().map(AssetRef::as_str).collect();
         let membership = membership_index(
             &available,
-            members
+            groups
                 .iter()
-                .map(|(name, members)| (*name, members.as_slice())),
+                .map(|(&name, group)| (name, group.members.as_slice())),
         )
         .map_err(DocumentVisibilityError::Membership)?;
         let mut nodes = BTreeMap::new();
@@ -74,11 +56,9 @@ impl SceneDocument {
                 },
             );
         }
-        Graph::with_events(
-            nodes,
-            members.into_iter().map(|(name, _)| name).collect(),
-            |name, _| events.remove(name).unwrap_or_default(),
-        )
+        Graph::with_events(nodes, groups.into_keys().collect(), |name, _| {
+            events.remove(name).unwrap_or_default()
+        })
         .map_err(DocumentVisibilityError::Graph)
     }
 }
