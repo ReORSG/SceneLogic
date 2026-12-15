@@ -977,6 +977,18 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
       return [role, patch.x, patch.width, [left, 0, right, h], patch.u0 > patch.u1];
     }));
   }
+  const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "cap", texture: "external"};
+  for (const [texture, valid] of [["external", true], ["other", false]]) {
+    const part = {file: "./assets/ui/cap.png", repeat: {file: "./assets/ui/tile.png"},
+      edge_layout: {mode: "separate", right: {source: {...source, texture}}}};
+    const button = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0, repeat_width: 35, state: {idle: part, "on push": part}};
+    const scene = {version: 2, scene: "home", assets: {ui: {image: {}, button: {start: button}, window: {}, "toggle button": {}},
+      animation: {}, background: {}, bgm: {}, se: {}}, asset_order: ["ui.button.start"], critical: [], prefetch: []};
+    const checked = runTools("scene-load-checks", scene);
+    assert.equal(checked.status === 0, valid, checked.stderr);
+    const loaded = JSON.parse(client.validate_scene(JSON.stringify(scene), scene.scene));
+    assert.equal(loaded.ok, valid, loaded.error);
+  }
 });
 
 test("Client and both Tools adapters agree on scaled slice patches and repeat axes", async () => {
