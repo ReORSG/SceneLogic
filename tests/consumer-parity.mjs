@@ -191,6 +191,26 @@ test("Tools selects only an exact generated source match", () => {
   ]);
 });
 
+test("Tools rewrites large Scenes with a separate replacement payload", () => {
+  const file = "./assets/.scene_generated/01010101010101010101010101010101.png";
+  const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "tile", texture: "embedded"};
+  const document = {version: 2, assets: {ui: {image: {tile: {file}}}}, extension: "x".repeat(8_000_000)};
+  const replacements = {"/assets/ui/image/tile": {file, source}};
+  const rewrite = replacementText => spawnSync(tools, ["rewrite-generated-sources"], {
+    input: JSON.stringify(document) + "\n" + replacementText,
+    encoding: "utf8",
+    maxBuffer: 10_000_000,
+  });
+  const result = rewrite(JSON.stringify(replacements));
+  assert.equal(result.status, 0, result.stderr);
+  const updated = JSON.parse(result.stdout);
+  assert.deepEqual(updated.assets.ui.image.tile, {source});
+  assert.equal(updated.extension.length, document.extension.length);
+  const duplicate = rewrite('{"same":{},"same":{}}');
+  assert.equal(duplicate.status, 1, duplicate.stderr);
+  assert.match(duplicate.stderr, /duplicate JSON key/);
+});
+
 test("Client and Tools agree on atlas restoration and packed bounds", () => {
   for (const rotated of [false, true]) {
     const frame = {x: 3, y: 7, sw: 4, sh: 8, width: 12, height: 14, ox: 2, oy: 1, rotated};
