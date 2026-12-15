@@ -8,6 +8,9 @@ directly from the parsed plist without serializing its frame registry.
 SceneLogic exposes that page detection and builds the final candidate tier
 from authored filenames. The current consumer pins still use their own
 adapters to assemble this tier.
+The Tools native bridge resolves candidates within the atlas directory and
+uses SceneLogic to reject distinct matches in the first available tier.
+The Python viewer retains explicit file selection and image decoding.
 
 Client composes animation part placement with the owning Scene transform
 and applies the shared scroll offset in one Rust call (S09/S12/S18).
