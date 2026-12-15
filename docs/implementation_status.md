@@ -794,3 +794,7 @@ earlier keys on each drawn frame.
 Tools previews a particle emitter as Gravity only when its decoded mode is
 exactly zero, as in the shared sampler. Fractional and unrecognized mode
 values do not enter the Gravity renderer.
+
+Tools asset diagnostics reuse each resolved file's structural check for the
+duration of a single load-plan inspection, including plists shared by multiple
+ExportJson files. Diagnostics still identify the individual Scene bindings.
