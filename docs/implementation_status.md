@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools' preview route requests use the same transition ticket controller
+as Client. A newer preview request supersedes a pending request. Tools
+validates the destination identity before BGM preparation and commits
+only the current ticket when the destination is ready (S14).
+
 Client and Tools pass coalesced pointer samples to Rust in one request (S13).
 Client checks the pressed sprite's idle placement. Tools resolves its
 frontmost visible candidate at each point with shared placement and clipping.
