@@ -303,3 +303,42 @@ test("Client and Tools exclude background time from animation playback", async (
     view.free();
   }
 });
+
+test("Client and Tools agree on SE gain and reservation capacity", async () => {
+  const preview = await loadPreview();
+  const mixer = new client.AudioMixerCore();
+  const call = (method, ...args) => {
+    const result = JSON.parse(mixer.call(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  try {
+    for (const [percent, gain] of [[0, 0], [37, 0.37], [100, 1]]) {
+      assert.equal(call("volumePercent", "se", percent), gain);
+      assert.equal(preview.audio_gain(percent), gain);
+    }
+    const reserve = (index, expected) => {
+      const request = call("begin", "se", `effect-${index}`, true);
+      const slot = preview.reserve_effect();
+      assert.equal(request.id !== undefined, expected);
+      assert.equal(slot !== 0, expected);
+      if (expected) assert.equal(request.volume, 1);
+      else assert.equal(request.dropped, true);
+      return [request.id, slot];
+    };
+    const slots = Array.from({length: 5}, (_, index) => reserve(index, true));
+    reserve(5, false);
+
+    const [id, slot] = slots[2];
+    call("stop", id);
+    preview.release_effect(slot);
+    reserve(6, true);
+    // A delayed duplicate completion cannot release the replacement slot.
+    call("stop", id);
+    preview.release_effect(slot);
+    reserve(7, false);
+  } finally {
+    preview.clear_effects();
+    mixer.free();
+  }
+});

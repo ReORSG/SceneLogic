@@ -18,6 +18,8 @@ projection and rejection of empty local bounds (S09).
 Client also uses `Placement::draw_plan` for WebGL patch projection. Its
 adapter supplies centered, Y-up geometry and passes UV metadata to the
 shader for horizontally flipped and repeated patches (S07–S09).
+The WASM comparison verifies SE gain and reservation capacity, including
+idempotent release after the slot has been reused (S20).
 
 | Scope | Current status |
 |---|---|
