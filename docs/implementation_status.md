@@ -10,6 +10,9 @@ and non-uniform scale at the logical Scene viewport size (S05/S06/S09).
 Client now uses the shared viewport clip and rectangle containment for draw
 and hit testing, with scroll clip bounds and edge hits compared against
 the Tools WASM viewport (S09/S12).
+Client also delegates conversion from the CSS clip to the WebGL scissor to
+`Surface::scissor`. Its renderer tests cover fractional CSS dimensions and
+skip drawing when the framebuffer has an empty axis (S09).
 
 | Scope | Current status |
 |---|---|
