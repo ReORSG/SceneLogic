@@ -121,9 +121,10 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
         key(4, 16, null, [2, 6, 12, 255], -1, -2, null),
         key(6, 24, null, white, 0, 4, [770, 771]),
       ]},
-      {rest: components(2), display: 0, legacy_samples: [1, 2, 3, 4].map(x => ({
-        transform: components(x), color: white, display: 0, z: 0, blend: [770, 771],
-      }))},
+      {rest: components(2), display: 0, keys: [
+        key(-2, 0, 0, white, 0, 0, [770, 771]),
+        key(6, 4, null, white, 0, 0, [770, 771]),
+      ]},
     ],
   });
   assert.equal(result.status, 0, result.stderr);
