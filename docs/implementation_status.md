@@ -11,6 +11,9 @@ adapters to assemble this tier.
 The Tools native bridge resolves candidates within the atlas directory and
 uses SceneLogic to reject distinct matches in the first available tier.
 The Python viewer retains explicit file selection and image decoding.
+Tools now passes embedded particle texture fields through the same
+SceneLogic extractor as Client (S15). Armature preparation reuses the
+parsed plist for both dependency inspection and raster loading.
 
 Client composes animation part placement with the owning Scene transform
 and applies the shared scroll offset in one Rust call (S09/S12/S18).
