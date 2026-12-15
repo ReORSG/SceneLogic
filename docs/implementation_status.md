@@ -6,7 +6,9 @@ commits and handles playback. Repeated draws and foreground changes do not
 re-emit the startup intent (S18/S20).
 For accepted pointers, Client also resolves the sound reference from the
 Rust Scene view using the same qualified-name API. The browser forwards
-that intent only after the shared input machine accepts the release (S20).
+that intent only after the shared input machine accepts the release and
+the Rust runtime admits the activation. Duplicate activation IDs reuse the
+first result without replaying the SE (S20/S24).
 
 Tools' Armature and Widget model caches use shared revision comparison
 when dependency metadata differs. A file timestamp change with identical
