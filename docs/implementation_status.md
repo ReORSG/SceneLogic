@@ -798,3 +798,8 @@ values do not enter the Gravity renderer.
 Tools asset diagnostics reuse each resolved file's structural check for the
 duration of a single load-plan inspection, including plists shared by multiple
 ExportJson files. Diagnostics still identify the individual Scene bindings.
+
+Tools Armature preview passes explicitly referenced particle plists to the
+shared dependency resolver even when `config_file_path` omits them. Render
+bindings use the authored reference, so two resolved emitters with the same
+filename in different folders retain separate bindings.
