@@ -485,6 +485,8 @@ test("Client and Tools merge root order with nested absolute layers", async () =
 test("Client and Tools agree on single-hit pointer ownership and activation", async () => {
   const preview = await loadPreview();
   const input = new client.SceneInputCore();
+  const runtime = new client.SceneRuntimeCore();
+  const classify = reference => JSON.parse(runtime.call("activationControl", JSON.stringify([reference])));
   const revision = 7;
   const call = (method, args) => {
     const result = JSON.parse(input.call(method, JSON.stringify(args)));
@@ -507,6 +509,13 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
   };
 
   try {
+    for (const kind of ["button", "toggle button"]) {
+      assert.deepEqual(classify(`ui.${kind}.main.play`), {ok: true, value: {kind, name: "main.play"}});
+    }
+    for (const reference of ["ui.image.play", "ui.button.", "ui.toggle button.bad\nname"]) {
+      assert.equal(classify(reference).ok, false);
+      assert.equal(JSON.parse(input.call("press", JSON.stringify([1, [reference], false]))).ok, false);
+    }
     assert.equal(press(1, {busy: true}), false);
     assert.equal(press(1, {button: 2}), false);
     assert.equal(press(1), true);
@@ -528,6 +537,7 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     assert.equal(press(1, {toggle: true}), true);
     assert.equal(release(1), true);
   } finally {
+    runtime.free();
     input.free();
   }
 });
