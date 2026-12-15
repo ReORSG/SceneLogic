@@ -736,7 +736,13 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   }, 1);
   verify({mode: "normal", scene: "a".repeat(121)}, {reference: "ui.button.start", reason: "Scene"}, 2);
   const route = {scene: "another_scene", condition: "Available"};
-  verify({mode: "conditional", routes: [route, {scene: "later_scene", condition: "Later"}]}, null, 0);
+  const ordered = {mode: "conditional", routes: [route, {scene: "later_scene", condition: "Later"}]};
+  verify(ordered, null, 0);
+  const step = values => JSON.parse(client.resolve_transition_step(JSON.stringify(ordered), JSON.stringify(values)));
+  assert.deepEqual(step({Later: true}).value, {condition: "Available"});
+  assert.deepEqual(step({Available: false}).value, {condition: "Later"});
+  assert.equal(step({Available: true}).value, "another_scene");
+  assert.equal(step({Available: false, Later: false}).value, null);
   verify({mode: "conditional", routes: [route, route]}, {
     reference: "ui.button.start", reason: 'Routes(DuplicateCondition("Available"))',
   }, 3);
