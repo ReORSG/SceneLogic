@@ -208,12 +208,23 @@ test("Tools classifies structure and material changes with the shared asset revi
 test("Tools save validation uses the shared viewport dimension limits", async () => {
   const sizes = [["maximum", [7680, 4320]], ["wide", [7681, 10]],
     ["tall", [10, 4320.5]], ["tiny", [0.99, 1]], ["minimum", [1, 1]]];
-  const native = runTools("invalid-scroll-viewport-sizes", sizes);
+  const members = ["ui.image.root", "ui.image.embedded"];
+  const native = runTools("scroll-config-checks", [sizes, members, [["valid", members]]]);
   assert.equal(native.status, 0, native.stderr);
-  assert.deepEqual(JSON.parse(native.stdout), ["wide", "tall", "tiny"]);
+  const checks = JSON.parse(native.stdout);
+  assert.deepEqual(checks.invalid_sizes, ["wide", "tall", "tiny"]);
+  assert.deepEqual(checks.membership, {"ui.image.root": "valid", "ui.image.embedded": "valid"});
+  for (const groups of [
+    [["valid", members], ["duplicate", [members[1]]]],
+    [["invalid", ["ui.image.unknown"]]],
+  ]) {
+    const invalid = runTools("scroll-config-checks", [[], members, groups]);
+    assert.equal(invalid.status, 0, invalid.stderr);
+    assert.equal(JSON.parse(invalid.stdout).membership, null);
+  }
   const preview = await loadPreview();
   const rejected = sizes.filter(([, [width, height]]) => !preview.scroll_geometry(0, 0, width, height, 0));
-  assert.deepEqual(rejected.map(([name]) => name), JSON.parse(native.stdout));
+  assert.deepEqual(rejected.map(([name]) => name), checks.invalid_sizes);
 });
 
 test("Tools validates the SceneID prefixes used by Client publication", () => {
