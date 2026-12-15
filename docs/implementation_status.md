@@ -62,6 +62,8 @@ with the same initial group visibility (S11/S12).
 Tools selects the wheel target in Rust/WASM using shared viewport bounds.
 The overlap test covers its last-visible policy and Client's unique-target
 policy (S12).
+Tools accumulates sprite and attached text corners in Rust/WASM and applies the
+shared scroll clamp to those bounds (S12/S19).
 
 | Scope | Current status |
 |---|---|

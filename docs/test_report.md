@@ -134,6 +134,8 @@ projection and snap behavior in Tools. It verifies that Client placement uses
 the authored pixel position even when the isometric metadata differs.
 The Tools wheel test covers pixel, line and page units, axis selection,
 invalid deltas, the step limit and clamping against measured content (S12).
+The clamp input is accumulated from canvas-space content corners in Tools
+WASM. The Tools editor suite also checks attached text in those bounds.
 The command-batch test compares group visibility changes and rejection of
 duplicate targets through the Client and Tools WASM adapters (S11/S12).
 The overlapping-viewport test checks the shared hit bounds and documents the

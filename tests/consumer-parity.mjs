@@ -188,7 +188,9 @@ test("Tools normalizes wheel input before applying shared scroll bounds", async 
   assert.deepEqual(wheel(NaN, 120, 0, 0, 3), [0, 0]);
 
   assert.equal(preview.scroll_geometry(0, 0, 100, 100, 2), 1);
-  preview.scroll_set_content(-50, -80, 50, 70);
+  for (const [x, y] of [[590, 440], [640, 360], [690, 290]]) {
+    preview.scroll_content_point(x, y);
+  }
   const [dx, dy] = wheel(0, -120, 0, 0, 2);
   assert.equal(preview.scroll_clamp(dx, dy, 1), 30);
   assert.equal(preview.scroll_clamp(0, -dy, 1), -20);
