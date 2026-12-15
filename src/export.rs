@@ -1,6 +1,9 @@
 use crate::asset::{AssetPath, PathUse};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod document;
+pub use document::{ExportDocument, ExportDocumentError};
+
 const RESOURCE_FOLDERS: &[&str] = &[
     "export",
     "exportjson",

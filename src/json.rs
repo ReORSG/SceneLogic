@@ -69,7 +69,11 @@ pub fn parse<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
 }
 
 pub fn parse_value(text: &str) -> Result<Value, String> {
-    if text.len() > MAX_JSON_BYTES {
+    parse_value_with_limit(text, MAX_JSON_BYTES)
+}
+
+pub(crate) fn parse_value_with_limit(text: &str, max_bytes: usize) -> Result<Value, String> {
+    if text.len() > max_bytes {
         return Err("JSON size limit exceeded".into());
     }
     serde_json::from_str::<Unique>(text)

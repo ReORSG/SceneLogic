@@ -1,10 +1,40 @@
 use scene_logic::asset::{AssetPath, PathUse};
 use scene_logic::export::{
-    Catalog, ExportError, Kind, MotionIndex, classify, default_armature_atlas,
+    Catalog, ExportDocument, ExportDocumentError, ExportError, Kind, MotionIndex, classify,
+    default_armature_atlas,
 };
 
 fn path(text: &str) -> AssetPath<'_> {
     AssetPath::new(text, PathUse::Runtime).unwrap()
+}
+
+#[test]
+fn raw_export_indexes_only_actions_of_the_identified_format() {
+    let armature = br#"{
+        "armature_data":[{"name":"hero"}],
+        "animation_data":[{"name":"hero","mov_data":[{"name":"idle"}]}],
+        "animation":{"actionlist":[{"name":"unrelated_widget_action"}]}
+    }"#;
+    let document = ExportDocument::parse(armature, 4096).unwrap();
+    assert_eq!(document.kind(), Kind::Armature);
+    let motions = document.armature_motions().unwrap();
+    assert_eq!(motions.resolve(None, "idle"), Ok(("hero", "idle")));
+    assert_eq!(
+        motions.resolve(None, "unrelated_widget_action"),
+        Err(ExportError::MissingMotion)
+    );
+    let widget = br#"{"widgetTree":{},"animation":{"actionlist":[{"name":"open","loop":true}]}}"#;
+    let document = ExportDocument::parse(widget, 4096).unwrap();
+    assert_eq!(document.kind(), Kind::Widget);
+    assert_eq!(document.widget_actions().unwrap()["open"]["loop"], true);
+    assert!(matches!(
+        ExportDocument::parse(widget, 16),
+        Err(ExportDocumentError::Size)
+    ));
+    assert!(matches!(
+        ExportDocument::parse(br#"{"widgetTree":{},"armature_data":[]}"#, 4096),
+        Err(ExportDocumentError::Structure(ExportError::AmbiguousKind))
+    ));
 }
 
 #[test]
