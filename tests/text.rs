@@ -22,6 +22,27 @@ fn text_controls_and_font_paths_follow_the_existing_editor_contract() {
 }
 
 #[test]
+fn shared_raster_keys_ignore_attachment_offsets_and_color_spelling() {
+    let font = FontRef::new("./assets/fonts/Scene.TTC").unwrap();
+    let label = |text, offset, size, color| Label::new(text, offset, font, size, color).unwrap();
+    let first = label("配置\nラベル", [3.0, 4.0], 24, "#abcdef80").raster_key();
+    let same = label("配置\nラベル", [7.0, 8.0], 24, "#ABCDEF80").raster_key();
+    assert_eq!(first, same);
+    assert_ne!(
+        first,
+        label("配置\nラベル", [3.0, 4.0], 24, "#ABCDEF81").raster_key()
+    );
+    assert_ne!(
+        first,
+        label("配置\nラベル", [3.0, 4.0], 25, "#ABCDEF80").raster_key()
+    );
+    assert_ne!(
+        first,
+        label("配置ラベル", [3.0, 4.0], 24, "#ABCDEF80").raster_key()
+    );
+}
+
+#[test]
 fn placement_reflects_the_attachment_but_preserves_glyph_direction() {
     let label = Label::new(
         "label",

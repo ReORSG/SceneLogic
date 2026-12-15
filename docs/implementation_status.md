@@ -14,6 +14,10 @@ the same unclamped clock sample after upgrading the pin.
 S19 now exposes a shared Scene raster budget for callers that measure and
 deduplicate text rasters. The existing Tools total is enforced at the same
 inclusive limit. Consumer budget counters still require a newer pin.
+The shared raster key uses the same appearance fields as the current Tools
+cache and save-time budget. It separates label attachment from raster
+identity and compares decoded color bytes. Consumer adoption is pending
+the newer pin (S19).
 
 The shared frame planner selects idle, pressed image or scaled idle through
 the common button appearance API (S07/S09). Press scaling affects the draw

@@ -28,6 +28,11 @@ texture dimensions and owner transform and draws the resulting commands.
 for both sprites and particles. The particle plist adapter retains the
 legacy preview's numeric truncation before validation.
 
+`Label::raster_key` identifies a raster by its text, font reference, size
+and decoded RGBA. Use it to deduplicate labels before reserving pixels in
+`RasterBudget`. Attachment offsets do not change the raster. A cache
+that spans asset revisions also needs the font content identity.
+
 Use `FrameGeometry::from_plist_record` when the caller already knows the
 sprite name, such as in a batch that preserves the editor's frame labels.
 It validates the same packed rectangle, trim and source size as atlas-wide

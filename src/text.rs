@@ -23,7 +23,7 @@ pub enum TextError {
     Bounds,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct FontRef<'a>(&'a str);
 
 impl<'a> FontRef<'a> {
@@ -55,6 +55,16 @@ pub struct Label<'a> {
     font: FontRef<'a>,
     font_size: u16,
     rgba: [u8; 4],
+}
+
+/// Identifies the appearance to rasterize within one asset revision.
+/// A caller retaining rasters across revisions also keys on the font content.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RasterKey<'a> {
+    pub text: &'a str,
+    pub font: FontRef<'a>,
+    pub font_size: u16,
+    pub rgba: [u8; 4],
 }
 
 impl<'a> Label<'a> {
@@ -112,6 +122,15 @@ impl<'a> Label<'a> {
     }
     pub fn rgba(self) -> [u8; 4] {
         self.rgba
+    }
+
+    pub fn raster_key(self) -> RasterKey<'a> {
+        RasterKey {
+            text: self.text,
+            font: self.font,
+            font_size: self.font_size,
+            rgba: self.rgba,
+        }
     }
 
     pub fn line_spacing(self) -> u16 {
