@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `8e3b580` checks the shared visibility result when deciding whether a
+preview animation frame needs redrawing (S18). The regression exercises an
+embedded animation in a Scene with no root animations. The Tools and
+consumer-parity Node suite passed 86 tests.
+
 Tools `b2b564c` uses SceneLogic material revision comparison before accepting
 a finished sprite sheet (S25). Timestamp-only file changes preserve a sheet
 when its contents and watched directories match. Changed bytes or directory
