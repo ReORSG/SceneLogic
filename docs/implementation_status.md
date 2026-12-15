@@ -12,6 +12,10 @@ the editor's existing repair path (S22).
 Finishing a viewport drag also commits through that transaction. The drag
 edits the group center only, with a single Undo entry, and discards a
 completion if the edited Scene changed while it was pending (S12/S22).
+SceneLogic supports inserting a root registration with explicit loading
+flags. It checks for collisions with embedded assets, appends visual
+roots to the authored order and validates the resulting layout. Tools'
+asset creation dialog requires a newer pin to adopt it (S22).
 Animation bounds and scroll content can use the same world-space bounds
 accumulator. The accumulator accepts rotated and reflected draw rectangles
 before clipping or applying a scroll offset. Animation framing uses it in

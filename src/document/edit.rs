@@ -1,5 +1,6 @@
 use super::{Assets, DocumentLayoutError, SceneDocument, layout::show_reference};
 use crate::edit::{AssetRef, EditError, Kind};
+use crate::layout::LoadingFlags;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -26,6 +27,36 @@ pub enum DocumentEditError {
 }
 
 impl SceneDocument {
+    /// Adds a root registration. Visual roots append to authored order;
+    /// nested show records retain their explicitly supplied absolute layers.
+    pub fn insert_root(
+        &self,
+        reference: &AssetRef,
+        data: Value,
+        flags: LoadingFlags,
+    ) -> Result<Self, DocumentEditError> {
+        let layout = self.layout().map_err(DocumentEditError::Layout)?;
+        if layout.nodes.contains_key(reference) {
+            return Err(DocumentEditError::Edit(EditError::NameCollision(
+                reference.clone(),
+            )));
+        }
+        let mut next = self.clone();
+        let (kind, name) = reference.parts();
+        next.assets.registry_mut(kind).insert(name.to_owned(), data);
+        if !matches!(kind, Kind::Bgm | Kind::Se | Kind::Background) {
+            next.asset_order.push(reference.as_str().to_owned());
+        }
+        if flags.critical {
+            next.critical.push(reference.as_str().to_owned());
+        }
+        if flags.prefetch {
+            next.prefetch.push(reference.as_str().to_owned());
+        }
+        next.layout().map_err(DocumentEditError::Layout)?;
+        Ok(next)
+    }
+
     /// Renames a registry key or an embedded asset while keeping its kind and layer.
     pub fn rename_asset(&self, source: &AssetRef, name: &str) -> Result<Self, DocumentEditError> {
         let (kind, old_name) = source.parts();

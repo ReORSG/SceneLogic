@@ -14,6 +14,11 @@
 | atlas, export, animation, widget | frame_geometry reads atlas frames before the texture is decoded. FrameGeometry::bind checks the actual texture bounds, and Frame::restore computes rotated and trimmed atlas copies. Catalog and MotionIndex resolve parsed ExportJson references. animation::pose and widget::pose compute normalized poses. |
 | audio, fingerprint, isometric | `Audio` selects playback intents from borrowed identifiers. `OwnedAudio` selects the same intents and retains owned identifiers through pending playback requests. `Token` exposes the generation and sequence for adapter handles. `write_structure` emits Client-compatible fingerprint framing. Isometric converts authoring coordinates in either direction. |
 
+`SceneDocument::insert_root` adds a registration and its loading flags
+in one edit. Visual roots append to `asset_order`. Embedded records
+supplied with the new root keep their explicit layers, which must be
+valid in the resulting Scene layout.
+
 `document::embedded_particle_plists` validates the declared paths on an
 animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and

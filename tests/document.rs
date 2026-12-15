@@ -372,6 +372,50 @@ fn json_rejects_duplicate_nested_keys_and_oversized_input() {
 }
 
 #[test]
+fn inserting_root_registrations_preserves_layers_and_rejects_embedded_collisions() {
+    use scene_logic::document::DocumentEditError;
+    use scene_logic::edit::{AssetRef, EditError};
+    use scene_logic::layout::LoadingFlags;
+    use serde_json::json;
+
+    let document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let toggle = AssetRef::new(Kind::Toggle, "details").unwrap();
+    let child = AssetRef::new(Kind::Image, "panel").unwrap();
+    let toggle_data = json!({"events":[{"type":"show","asset":{
+        "group":"image","name":"panel","layer":0,"critical":false,"prefetch":false,"data":{}
+    }}]});
+    let with_toggle = document
+        .insert_root(&toggle, toggle_data, LoadingFlags::default())
+        .unwrap();
+    assert_eq!(
+        with_toggle.layout().unwrap().layers,
+        [child.clone(), toggle.clone()]
+    );
+    assert_eq!(
+        with_toggle.insert_root(&child, json!({}), LoadingFlags::default()),
+        Err(DocumentEditError::Edit(EditError::NameCollision(
+            child.clone()
+        )))
+    );
+
+    let sound = AssetRef::new(Kind::Se, "tap").unwrap();
+    let with_sound = with_toggle
+        .insert_root(
+            &sound,
+            json!({"file":"./assets/tap.hca"}),
+            LoadingFlags {
+                critical: false,
+                prefetch: true,
+            },
+        )
+        .unwrap();
+    let layout = with_sound.layout().unwrap();
+    assert_eq!(layout.layers, [child, toggle]);
+    assert!(layout.nodes[&sound].loading.prefetch);
+    assert!(with_toggle.assets.se.is_empty());
+}
+
+#[test]
 fn wire_layout_reuses_shared_layer_and_loading_validation() {
     let title = SceneName::new("title").unwrap();
     let mut document = SceneDocument::parse(SCENE, title).unwrap();
