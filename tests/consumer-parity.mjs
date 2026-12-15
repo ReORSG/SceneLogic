@@ -300,7 +300,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
 
   const metadata = {realTextureFileName: "real.png", textureFileName: "fallback.png"};
   const external = dict({
-    frames: dict({"page.png": dict({hero: frame})}),
+    frames: dict({"page.png": dict({hero: frame}), "icon.png": frame}),
     metadata: dict(Object.fromEntries(Object.entries(metadata).map(([key, value]) => [key, leaf("string", value)]))),
   });
   const native = runTools("atlas-texture-candidates", {filename: "ui/hero.plist", metadata, pages: ["page.png"]});
