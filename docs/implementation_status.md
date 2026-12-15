@@ -25,6 +25,8 @@ requests. Each answer advances the authored order once and a match completes
 the evaluation. Client adoption requires the newer submodule pin (S14).
 Client startup and runtime reference diagnostics collect normal and embedded
 button routes from the same shared draw layout (S03/S14).
+Client Scene parsing validates BGM and SE registrations through the same
+runtime audio bindings as the Tools load-plan diagnostic (S20).
 Client startup uses that layout to validate root order and loading flags.
 Title filtering gets the original draw order from the shared layout before
 reindexing the surviving embedded assets (S03/S22).
