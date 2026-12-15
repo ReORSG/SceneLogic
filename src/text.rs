@@ -1,3 +1,4 @@
+use crate::asset::{AssetPath, PathUse};
 use crate::drawing::Rect;
 use crate::geometry::Affine;
 
@@ -26,23 +27,8 @@ pub struct FontRef<'a>(&'a str);
 
 impl<'a> FontRef<'a> {
     pub fn new(path: &'a str) -> Result<Self, TextError> {
-        let relative = path.strip_prefix("./assets/").ok_or(TextError::FontPath)?;
-        let extension = relative.rsplit_once('.').map(|(_, extension)| extension);
-        if path.len() > 4096
-            || relative.contains(['\\', ':', '?', '#'])
-            || relative.chars().any(char::is_control)
-            || relative
-                .split('/')
-                .any(|part| part.is_empty() || part == "." || part == "..")
-            || relative
-                .split('/')
-                .any(|part| part.eq_ignore_ascii_case(".scene_generated"))
-            || !extension.is_some_and(|extension| {
-                ["ttf", "otf", "ttc"]
-                    .iter()
-                    .any(|value| extension.eq_ignore_ascii_case(value))
-            })
-        {
+        let asset = AssetPath::new(path, PathUse::Authoring).map_err(|_| TextError::FontPath)?;
+        if path.len() > 4096 || !asset.is_one_of(&["ttf", "otf", "ttc"]) {
             return Err(TextError::FontPath);
         }
         Ok(Self(path))

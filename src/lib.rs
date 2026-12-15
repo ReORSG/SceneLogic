@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod animation;
+pub mod asset;
 pub mod atlas;
 pub mod audio;
 pub mod bindings;
