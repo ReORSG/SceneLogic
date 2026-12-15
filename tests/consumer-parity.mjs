@@ -1199,6 +1199,10 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
 test("Client and both Tools adapters agree on scaled slice patches and repeat axes", async () => {
   const preview = await loadPreview();
   const source = [100, 80];
+  const uv = [0.105, 0.125, 0.905, 0.875];
+  // The outermost crop edges are resolved once, including nearest-even X ties.
+  const cropOrigin = [10, 10];
+  const cropped = [80, 60];
   const size = [200, 160];
   const scale = [1.25, 0.75];
   for (const [mode, edges] of [["nine", [10, 10, 20, 20]],
@@ -1206,12 +1210,13 @@ test("Client and both Tools adapters agree on scaled slice patches and repeat ax
     const [left, right, top, bottom] = edges;
     for (const fill of ["repeat", "stretch"]) {
       const native = runTools("window-geometry", {
-        source, size, scale, edges, mode, fill, max_side: 8192, max_pixels: 16_777_216,
+        source, uv, size, scale, edges, mode, fill, max_side: 8192, max_pixels: 16_777_216,
       });
       assert.equal(native.status, 0, native.stderr);
       const record = {
         size: {width: size[0], height: size[1]}, slice: {left, right, top, bottom},
         sx: scale[0], sy: scale[1], slice_mode: mode, fill, alpha: "source",
+        uv:Object.fromEntries(["u0", "v0", "u1", "v1"].map((key, index) => [key, uv[index]])),
       };
       const result = JSON.parse(client.scene_geometry("windowGeometry",
         JSON.stringify([{width: source[0], height: source[1]}, record])));
@@ -1229,7 +1234,7 @@ test("Client and both Tools adapters agree on scaled slice patches and repeat ax
       assert.equal(prepare([0, 0]), 1);
       assert.deepEqual(previewExtent(), extent);
       assert.equal(preview.window_patch_count(), 0);
-      assert.equal(prepare(source), plan.length);
+      assert.equal(prepare(cropped), plan.length);
       assert.deepEqual(previewExtent(), extent);
       assert.equal(preview.window_patch_count(), plan.length);
       for (const [index, [[x, y], [w, h], bounds, repeatX, repeatY]] of plan.entries()) {
@@ -1242,7 +1247,8 @@ test("Client and both Tools adapters agree on scaled slice patches and repeat ax
         assert.equal(patch.repeatX, repeatX ? w / (bounds[2] - bounds[0]) : 1);
         assert.equal(patch.repeatY, repeatY ? h / (bounds[3] - bounds[1]) : 1);
         const previewPatch = Array.from({length: 10}, (_, field) => preview.window_patch_value(index, field));
-        assert.deepEqual(previewPatch, [left, top, sw, sh, x, y, w, h, repeatX ? sw : w, repeatY ? sh : h]);
+        assert.deepEqual(previewPatch, [left - cropOrigin[0], top - cropOrigin[1], sw, sh,
+          x, y, w, h, repeatX ? sw : w, repeatY ? sh : h]);
       }
       assert.equal(prepare([1, 1]), 0);
       assert.equal(preview.window_patch_count(), 0);
@@ -1250,6 +1256,10 @@ test("Client and both Tools adapters agree on scaled slice patches and repeat ax
       assert.equal(prepare([0, 0], [8192, width * height - 1]), 0);
     }
   }
+  const narrow = runTools("window-geometry", {source, uv:[0.55, 0, 0.65, 1], size, scale,
+    edges:[5,5,0,0], mode:"horizontal", fill:"repeat", max_side:8192, max_pixels:16_777_216});
+  assert.equal(narrow.status, 1);
+  assert.match(narrow.stderr, /InvalidCrop/);
 });
 
 test("Tools isometric adapters agree and Client renders authored positions", async () => {
