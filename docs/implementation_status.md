@@ -35,6 +35,9 @@ current source signature with the captured signature before publishing.
 Tools generated-source migration reuses the frame geometry from its
 SceneLogic pre-scan when opening a relevant atlas (S16/S23).
 Pixel decoding, restoration and migration diagnostics stay in the host.
+SceneLogic exposes the legacy RGBA hash header separately so the Tools host
+can hash restored pixels without sending them through the native bridge (S23).
+Tools adoption requires the newer submodule pin.
 
 Client reference checks and animation playback share the same Armature and
 Widget model preparation (S15/S17). Both visit the shared parser's node

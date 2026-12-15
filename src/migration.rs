@@ -5,7 +5,7 @@ mod document;
 mod pixels;
 mod sources;
 pub use document::{DocumentUpgradeError, upgrade_document, upgrade_document_with_limit};
-pub use pixels::{Rgba, rewrite_matching_sources};
+pub use pixels::{Rgba, legacy_rgba_header, rewrite_matching_sources};
 pub use sources::{SourceRewriteError, SourceRewriteIssue, rewrite_generated_sources};
 
 pub const CURRENT_SCENE_VERSION: u32 = 2;

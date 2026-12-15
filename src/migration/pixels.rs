@@ -8,6 +8,14 @@ use serde_json::Value;
 
 const MAX_PIXELS: u64 = 16_777_216;
 
+/// Header for the legacy filename hash. Hosts can hash the header and decoded
+/// pixels incrementally without passing the pixel buffer through the bridge.
+pub fn legacy_rgba_header(size: TextureSize) -> String {
+    let [width, height] = size.extent();
+    // The legacy filename is the first sixteen bytes of SHA-256(ASCII("WxH:") || RGBA).
+    format!("{width}x{height}:")
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rgba<'a> {
     size: TextureSize,
@@ -40,9 +48,7 @@ impl<'a> Rgba<'a> {
         source: Source<'s>,
         mut sha256: impl FnMut(&[&[u8]]) -> Digest,
     ) -> Candidate<'s> {
-        let [width, height] = self.size.extent();
-        // The legacy filename is the first sixteen bytes of SHA-256(ASCII("WxH:") || RGBA).
-        let prefix = format!("{width}x{height}:");
+        let prefix = legacy_rgba_header(self.size);
         let digest = sha256(&[prefix.as_bytes(), self.bytes]);
         let mut legacy_identifier = [0; 16];
         legacy_identifier.copy_from_slice(&digest[..16]);
