@@ -64,6 +64,9 @@ current source signature with the captured signature before publishing.
 Tools also keys its shared ExportJson family results by the digest of the
 exact bytes passed to the parser, including replacements with unchanged
 timestamps and sizes.
+Tools binds each cached Armature or Widget model to the ExportJson bytes
+actually passed to the shared parser. It checks that source signature again
+before associating the loaded model with the observed dependencies.
 
 Tools generated-source migration reuses the frame geometry from its
 SceneLogic pre-scan when opening a relevant atlas (S16/S23).
