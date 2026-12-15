@@ -87,6 +87,10 @@ fn packed_rotation_and_trim_restore_into_original_sprite_coordinates() {
     let full = frame.restore(atlas, UvRect::FULL).unwrap();
     assert_eq!(full.output, [10, 10]);
     assert_eq!(full.copy.unwrap().origin, [3, 1]);
+    assert_eq!(
+        full.copy.unwrap().upright_transform().0,
+        [0.0, -1.0, 1.0, 0.0, 3.0, 5.0]
+    );
     let crop = UvRect::new([0.4, 0.2, 0.7, 0.4]).unwrap();
     let plan = frame.restore(atlas, crop).unwrap();
     assert_eq!(plan.output, [3, 2]);
@@ -94,13 +98,19 @@ fn packed_rotation_and_trim_restore_into_original_sprite_coordinates() {
     assert_eq!(copy.packed.origin(), [7, 10]);
     assert_eq!(copy.packed.size(), [2, 3]);
     assert_eq!(copy.origin, [0, 0]);
+    assert_eq!(copy.upright_transform().0, [0.0, -1.0, 1.0, 0.0, 0.0, 2.0]);
     let opposite = Frame {
         rotation: Rotation::Counterclockwise,
         ..frame
     }
     .restore(atlas, crop)
     .unwrap();
-    assert_eq!(opposite.copy.unwrap().packed.origin(), [7, 11]);
+    let opposite = opposite.copy.unwrap();
+    assert_eq!(opposite.packed.origin(), [7, 11]);
+    assert_eq!(
+        opposite.upright_transform().0,
+        [0.0, 1.0, -1.0, 0.0, 3.0, 0.0]
+    );
     assert!(
         frame
             .restore(atlas, UvRect::new([0.0, 0.8, 1.0, 1.0]).unwrap())

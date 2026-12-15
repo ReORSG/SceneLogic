@@ -1,3 +1,4 @@
+use crate::geometry::Affine;
 use crate::uv::{PixelRect, TextureSize, UvRect};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +36,21 @@ pub struct SpriteCopy {
     pub packed: PixelRect,
     pub origin: [u32; 2],
     pub rotation: Rotation,
+}
+
+impl SpriteCopy {
+    /// Maps the local packed rectangle's pixel edges into the upright output.
+    pub fn upright_transform(self) -> Affine {
+        let [x, y] = self.origin.map(f64::from);
+        let [width, height] = self.packed.size().map(f64::from);
+        // Clockwise packing: (u, v) -> (x+v, y+width-u).
+        // Counterclockwise packing: (u, v) -> (x+height-v, y+u).
+        match self.rotation {
+            Rotation::None => Affine([1.0, 0.0, 0.0, 1.0, x, y]),
+            Rotation::Clockwise => Affine([0.0, -1.0, 1.0, 0.0, x, y + width]),
+            Rotation::Counterclockwise => Affine([0.0, 1.0, -1.0, 0.0, x + height, y]),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -758,3 +758,8 @@ Client's atlas page fallback now follows the shared frame-shape test for
 scalar coordinates. A page containing a sprite named `x` remains a texture
 candidate. The shared frame parser with the corresponding rule is pending
 adoption through the updated submodule pin.
+
+Atlas restoration exposes an exact affine transform from the packed rectangle
+to its upright output, including clipping and both quarter-turn directions.
+The current Client Canvas and Tools raster adapters still apply the rotation
+from their pinned restoration results.
