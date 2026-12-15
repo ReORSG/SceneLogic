@@ -138,7 +138,7 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
 #[test]
 fn released_button_applies_scroll_then_resolves_allowed_transition() {
     use scene_logic::bindings::{Handler, InteractiveKind};
-    use scene_logic::document::{ActionOutcome, ControlIntent};
+    use scene_logic::document::{ActionOutcome, ActionTransitionError, ControlIntent};
     use scene_logic::input::{Context, Press, Release, Target};
     use scene_logic::window::OutputLimits;
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
@@ -211,14 +211,35 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
         .unwrap();
     assert_eq!(overrides.get("panel"), Some(&false));
     assert_eq!(intent.action, Some("start_action"));
+    let mut delegated = intent.begin_action().unwrap();
+    assert_eq!(delegated.delegate(), Ok(()));
     assert_eq!(
-        intent.next_scene(ActionOutcome::PreventTransition, |_| panic!()),
+        delegated.delegate(),
+        Err(ActionTransitionError::DelegationUnavailable)
+    );
+    assert_eq!(
+        intent.next_scene(delegated.complete(true, false).unwrap(), |_| panic!()),
         Ok(None)
     );
     assert_eq!(
-        intent.next_scene(ActionOutcome::AllowTransition, |condition| Some(
-            condition == "ready"
-        )),
+        intent.begin_action().unwrap().complete(true, false),
+        Err(ActionTransitionError::PermissionRequired)
+    );
+    assert_eq!(
+        intent.next_scene(
+            intent
+                .begin_action()
+                .unwrap()
+                .complete(false, true)
+                .unwrap(),
+            |_| panic!()
+        ),
+        Ok(None)
+    );
+    let allowed = intent.begin_action().unwrap().complete(true, true).unwrap();
+    assert_eq!(allowed, ActionOutcome::AllowTransition);
+    assert_eq!(
+        intent.next_scene(allowed, |condition| Some(condition == "ready")),
         Ok(SceneName::new("home"))
     );
 }

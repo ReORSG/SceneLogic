@@ -19,7 +19,8 @@ mod visibility;
 mod visual;
 mod window;
 pub use activation::{
-    ActionOutcome, BoundActions, ButtonIntent, ControlIndexError, ControlIntent, IntentError,
+    ActionOutcome, ActionTransition, ActionTransitionError, BoundActions, ButtonIntent,
+    ControlIndexError, ControlIntent, IntentError,
 };
 pub use audio::{AudioBindings, AudioRegistration, AudioSelection, AudioWireError};
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};

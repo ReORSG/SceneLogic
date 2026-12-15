@@ -16,6 +16,52 @@ pub enum ActionOutcome {
     DelegatedTransition,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActionTransitionError {
+    DelegationUnavailable,
+    PermissionRequired,
+}
+
+pub struct ActionTransition {
+    has_transition: bool,
+    delegated: bool,
+}
+
+impl ActionTransition {
+    pub fn new(has_transition: bool) -> Self {
+        Self {
+            has_transition,
+            delegated: false,
+        }
+    }
+
+    pub fn delegate(&mut self) -> Result<(), ActionTransitionError> {
+        if !self.has_transition || self.delegated {
+            return Err(ActionTransitionError::DelegationUnavailable);
+        }
+        self.delegated = true;
+        Ok(())
+    }
+
+    pub fn complete(
+        self,
+        succeeded: bool,
+        permits_transition: bool,
+    ) -> Result<ActionOutcome, ActionTransitionError> {
+        match (
+            succeeded,
+            self.has_transition,
+            self.delegated,
+            permits_transition,
+        ) {
+            (false, _, _, _) | (_, false, _, _) => Ok(ActionOutcome::PreventTransition),
+            (_, _, true, _) => Ok(ActionOutcome::DelegatedTransition),
+            (_, _, _, true) => Ok(ActionOutcome::AllowTransition),
+            _ => Err(ActionTransitionError::PermissionRequired),
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum IntentError<'a> {
     UnknownControl,
@@ -212,6 +258,11 @@ impl<'a> BoundActions<'a, '_> {
 }
 
 impl<'a> ButtonIntent<'a> {
+    pub fn begin_action(&self) -> Option<ActionTransition> {
+        self.action
+            .map(|_| ActionTransition::new(self.transition.is_some()))
+    }
+
     pub fn apply_scroll(
         &self,
         visible: &BTreeMap<&'a str, bool>,
