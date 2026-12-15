@@ -20,6 +20,9 @@ adapter supplies centered, Y-up geometry and passes UV metadata to the
 shader for horizontally flipped and repeated patches (S07–S09).
 The WASM comparison verifies SE gain and reservation capacity, including
 idempotent release after the slot has been reused (S20).
+Tools locates embedded preview children and their owner event positions in
+Rust/WASM. The browser retains the original editor records and looks them up
+by those positions. Root registry enumeration remains in the editor (S03).
 
 | Scope | Current status |
 |---|---|

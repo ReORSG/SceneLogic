@@ -102,7 +102,8 @@ and just outside its edges. It also verifies that Client suppresses hits
 when a scroll clip lies entirely outside the viewport.
 The layer order test (S03) compares the Client Scene view's order with the
 Tools WASM layer merger for nested toggle children and duplicate layer slots.
-Tools receives the same fixture as root and child indices, as its editor does.
+Tools receives the same fixture's event tree and derives the owner indices
+through its preview WASM API before assigning layer slots.
 The duplicate-slot case also checks that the Tools draft entry point produces
 an editable order while the strict validator continues to reject the layout.
 The audio test (S20) compares linear gain and the five-slot SE limit. It

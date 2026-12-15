@@ -192,11 +192,20 @@ test("Client and Tools merge root order with nested absolute layers", async () =
   };
   const references = [...scene.asset_order, "ui.toggle button.child", "ui.image.inner"];
   const toolsLayout = () => {
+    const bytes = new TextEncoder().encode(JSON.stringify([null, parent.events],
+      ["type", "asset", "group", "data", "events"]));
+    const ptr = preview.preview_events_buffer(bytes.length);
+    assert.notEqual(ptr, 0);
+    new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
+    assert.equal(preview.preview_events_read(), 2);
+    const ownerOf = index => preview.preview_event_child(index, 0);
+    assert.deepEqual([ownerOf(0), ownerOf(1)], [1, 2]);
+    assert.deepEqual([preview.preview_event_child(0, 1), preview.preview_event_child(1, 1)], [0, 0]);
     preview.preview_layout_start();
     preview.preview_layout_add(-1, -1, 0);
     preview.preview_layout_add(-1, -1, 1);
-    preview.preview_layout_add(1, child.asset.layer, 1);
-    preview.preview_layout_add(2, inner.asset.layer, 0);
+    preview.preview_layout_add(ownerOf(0), child.asset.layer, 1);
+    preview.preview_layout_add(ownerOf(1), inner.asset.layer, 0);
     return preview.preview_layout_run() === 1
       ? references.map((_, index) => references[preview.preview_layout_at(index)])
       : null;
