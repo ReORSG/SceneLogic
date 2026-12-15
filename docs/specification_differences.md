@@ -9,9 +9,11 @@ now exposes both operations explicitly. Pixel-authored UV uses ten decimal
 places and the left/top-inclusive, right/bottom-exclusive pixel rectangle.
 
 Consumer integration must compare actual dimensions and hit geometry before
-changing the default operation for ordinary images. The common unit tests
-cover nearest-even ties, collapsed bounds, authored round trips, and
-background cover. No cross-consumer comparison has run yet.
+changing the default operation for ordinary images. The synthetic
+cross-consumer test uses a 10×8 texture. UV boundaries authored from integer
+pixels yield the same dimensions within floating-point precision. The
+fractional UV `[0.25, 0.1875, 0.85, 0.8125]` yields 6×5 in Client and 6×4 in
+Tools. Comparison against existing Scene assets and hit bounds remains open.
 
 ## S08 Slice output bounds
 

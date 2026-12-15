@@ -238,7 +238,7 @@ async function loadPreview() {
   return instance.exports;
 }
 
-test("Client and Tools use the same centered background crop", async () => {
+test("Client and Tools compare normal image geometry, UV editing and background crops", async () => {
   const preview = await loadPreview();
   const readUv = () => Array.from({length: 8}, (_, i) => preview.preview_uv_value(i));
   const size = [10, 8];
@@ -255,6 +255,27 @@ test("Client and Tools use the same centered background crop", async () => {
   assert.deepEqual(readUv(), [x, y, w, h, ...uv]);
   assert.equal(preview.preview_uv_convert(...size, 1, x + 0.5, y, w, h), 0);
   assert.equal(preview.preview_uv_convert(...size, 0, 0.01, 0.01, 0.02, 0.02), 0);
+  const normalExtent = edges => {
+    const [u0, v0, u1, v1] = edges;
+    const result = JSON.parse(client.scene_geometry("imageGeometry", JSON.stringify([
+      {width: size[0], height: size[1]}, {uv: {u0, v0, u1, v1}},
+    ])));
+    assert.equal(result.ok, true, result.error);
+    return [result.value.width, result.value.height];
+  };
+  const assertExtent = (edges, width, height) => {
+    const [actualWidth, actualHeight] = normalExtent(edges);
+    assert.ok(Math.abs(actualWidth - width) < 1e-12);
+    assert.ok(Math.abs(actualHeight - height) < 1e-12);
+  };
+  assertExtent(uv, w, h);
+  // Existing Client normal images retain the continuous span at fractional edges.
+  assertExtent(authored, 6, 5);
+  assert.deepEqual([w, h], [6, 4]);
+  preview.preview_uv_projection(10, 8, 100, 40, 20, 32);
+  assert.deepEqual([preview.preview_uv_project(5, 3, 0), preview.preview_uv_project(5, 3, 1)], [110, 52]);
+  assert.deepEqual([preview.preview_uv_pointer(111, 54, 0), preview.preview_uv_pointer(111, 54, 1)], [6, 4]);
+  assert.deepEqual([preview.preview_uv_pointer(90, 100, 0), preview.preview_uv_pointer(90, 100, 1)], [0, 8]);
   for (const [width, height, expected] of [
     [1024, 576, [0, 0, 1024, 576]],
     [1024, 768, [0, 96, 1024, 576]],
