@@ -22,7 +22,9 @@ pub use activation::{
     ActionOutcome, ActionTransition, ActionTransitionError, BoundActions, ButtonIntent,
     ControlIndexError, ControlIntent, IntentError,
 };
-pub use audio::{AudioBindings, AudioRegistration, AudioSelection, AudioWireError};
+pub use audio::{
+    AudioBindings, AudioRegistration, AudioSelection, AudioWireError, EffectBindingError,
+};
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use frame::{FrameAsset, FrameState, SceneFrame};

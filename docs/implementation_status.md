@@ -27,6 +27,9 @@ Client startup and runtime reference diagnostics collect normal and embedded
 button routes from the same shared draw layout (S03/S14).
 Client Scene parsing validates BGM and SE registrations through the same
 runtime audio bindings as the Tools load-plan diagnostic (S20).
+The shared load plan resolves authored SE names against those bindings and
+rejects malformed values as well as unknown names. Existing Client and Tools
+adapters need the newer pin to use the same attached-effect lookup.
 Client startup uses that layout to validate root order and loading flags.
 Title filtering gets the original draw order from the shared layout before
 reindexing the surviving embedded assets (S03/S22).

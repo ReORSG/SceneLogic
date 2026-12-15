@@ -114,10 +114,10 @@ pub fn asset_dependencies<'a>(
                     role,
                 });
             }
-            if let Some(se) = node.data["se"].as_str().filter(|se| !se.is_empty()) {
-                let sound = audio
-                    .effect(se)
-                    .ok_or_else(|| DocumentLoadError::Sound(reference.clone()))?;
+            if let Some(sound) = audio
+                .attached_effect(node.data)
+                .map_err(|_| DocumentLoadError::Sound(reference.clone()))?
+            {
                 dependencies.push(Dependency {
                     path: sound.path.relative(),
                     role: Role::Se,

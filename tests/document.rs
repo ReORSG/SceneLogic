@@ -671,7 +671,7 @@ fn attached_text_on_an_embedded_asset_registers_the_original_font() {
 #[test]
 fn wire_audio_selection_preserves_registration_and_category_loop_rules() {
     use scene_logic::audio::{BgmSelection, Volume};
-    use scene_logic::document::{AudioBindings, AudioSelection};
+    use scene_logic::document::{AudioBindings, AudioSelection, EffectBindingError};
 
     let title = SceneName::new("title").unwrap();
     let mut document = SceneDocument::parse(SCENE, title).unwrap();
@@ -699,6 +699,25 @@ fn wire_audio_selection_preserves_registration_and_category_loop_rules() {
     assert!(track.track("verified-content", volume).looped);
     assert!(!effect.track("verified-content", volume).looped);
     assert!(audio.effect("se.confirm").is_none());
+    assert_eq!(
+        audio.attached_effect(&serde_json::json!({"se":"confirm"})),
+        Ok(Some(effect))
+    );
+    assert_eq!(audio.attached_effect(&serde_json::json!({})), Ok(None));
+    for invalid in [
+        serde_json::Value::Null,
+        serde_json::json!(false),
+        serde_json::json!(""),
+    ] {
+        assert_eq!(
+            audio.attached_effect(&serde_json::json!({"se":invalid})),
+            Err(EffectBindingError::InvalidName)
+        );
+    }
+    assert_eq!(
+        audio.attached_effect(&serde_json::json!({"se":"se.confirm"})),
+        Err(EffectBindingError::UnknownName("se.confirm"))
+    );
 }
 
 #[test]

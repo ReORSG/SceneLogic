@@ -36,6 +36,12 @@ pub struct AudioWireError {
     pub error: VisualError,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EffectBindingError<'a> {
+    InvalidName,
+    UnknownName(&'a str),
+}
+
 #[derive(Default)]
 pub struct AudioBindings<'r, 'a> {
     bgm: BTreeMap<&'r str, AudioRegistration<'r, 'a>>,
@@ -86,6 +92,22 @@ impl<'r, 'a> AudioBindings<'r, 'a> {
 
     pub fn effect(&self, name: &str) -> Option<AudioRegistration<'r, 'a>> {
         self.se.get(name).copied()
+    }
+
+    pub fn attached_effect<'v>(
+        &self,
+        data: &'v Value,
+    ) -> Result<Option<AudioRegistration<'r, 'a>>, EffectBindingError<'v>> {
+        let Some(name) = data.get("se") else {
+            return Ok(None);
+        };
+        let name = name
+            .as_str()
+            .filter(|name| !name.is_empty())
+            .ok_or(EffectBindingError::InvalidName)?;
+        self.effect(name)
+            .map(Some)
+            .ok_or(EffectBindingError::UnknownName(name))
     }
 }
 
