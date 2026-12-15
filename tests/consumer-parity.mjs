@@ -140,6 +140,24 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     [[-2, 0, 0, 3, 14, 5], [-2, 0, 0, 3, 18, 5], null, null]);
 });
 
+test("Tools samples fractional Armature frames without advancing discrete keys", () => {
+  const transform = x => [x, 0, 1, 1, 0, 0];
+  const key = (frame, x, display) => ({
+    frame, transform: transform(x), tween: 0, display, z: 0,
+    color: [255, 255, 255, 255],
+  });
+  const result = runTools("animation-bone-draws", {
+    parents: [null],
+    frames: [0.25, 1.25, 1.5, 1.75],
+    tracks: [{rest: transform(10), display: 0, keys: [
+      key(0.5, 0, 0), key(1.5, 8, 1), key(1.5, 12, -1),
+    ]}],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).map(([[matrix, , display]]) => [matrix[4], display]),
+    [[10, 0], [16, 0], [22, null], [22, null]]);
+});
+
 test("Tools validates the SceneID prefixes used by Client publication", () => {
   const names = ["home", "unit_hub", "title"];
   const entries = names.map(name => [name, [...createHash("sha256").update(name).digest()]]);

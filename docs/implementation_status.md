@@ -269,9 +269,10 @@ Tools' Scene animation framing evaluates its sampled motion frames with
 that same adapter before passing sprite quads to the shared bounds
 calculator. The authoring camera preserves its existing sample selection
 and padding (S18).
-Tools' on-demand integer Armature poses and pose cache generation also
-use the native pose adapter. Fractional legacy viewer samples still use
-the Python sampler (S18).
+Tools' on-demand Armature poses and integer pose cache generation use
+the native pose adapter. It preserves fractional sample positions and
+discrete key selection while using the pinned integer-frame API. Tracks
+with negative preroll keys still use the Python sampler (S18).
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native
