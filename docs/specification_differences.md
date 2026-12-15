@@ -12,3 +12,11 @@ Consumer integration must compare actual dimensions and hit geometry before
 changing the default operation for ordinary images. The common unit tests
 cover nearest-even ties, collapsed bounds, authored round trips, and
 background cover. No cross-consumer comparison has run yet.
+
+## S08 Slice output bounds
+
+The current Tools and Client apply different resource ceilings to the scaled
+output. The geometry core takes explicit side and pixel ceilings while
+consumer fixtures and the common publication limit are being verified.
+The 8192-pixel base-side limit, nearest-even output dimensions, and
+one-pixel minimum center match the current Scene window contract.
