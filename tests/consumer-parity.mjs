@@ -211,6 +211,10 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     inner.asset.layer = child.asset.layer;
     assert.equal(initialize().ok, false);
     assert.equal(toolsLayout(), null);
+    preview.preview_layout_run_draft();
+    const draft = references.map((_, index) => references[preview.preview_layout_at(index)]);
+    assert.deepEqual(draft, [references[0], references[1], references[3], references[2]]);
+    assert.equal(preview.preview_layout_run(), 0);
   } finally {
     view.free();
   }
