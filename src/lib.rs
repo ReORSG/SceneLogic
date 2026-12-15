@@ -11,4 +11,5 @@ pub mod scroll;
 pub mod transition;
 pub mod uv;
 pub mod visibility;
+pub mod widget;
 pub mod window;

@@ -13,9 +13,9 @@
 | S14 | Scene names, route validation and resolution, reference diagnostics, and transition tickets are implemented. Scene document traversal, resource readiness integration, and action dispatch remain pending. |
 | S15 | Typed asset bindings produce a ticket-scoped load plan with deduplicated resources, priority propagation through discovered dependencies, and critical readiness. Scene traversal and real loaders remain pending. |
 | S16 | Atlas frame restoration plans validate packed and original bounds, trim, rotation and UV applied in restored coordinates. Raw plist parsing, frame enumeration and consumer wiring are pending. |
-| S18 | Armature frame selection, easing, keyframe interpolation, and ordered bone poses are implemented. Widget poses, animation clocks and consumer wiring remain pending. |
+| S18 | Armature frame selection, easing, keyframe interpolation, and ordered bone poses are implemented. Widget sampling and poses now include sparse keys, anchors, inherited opacity and loading bars. Scene-level animation clocks, ExportJson integration and consumer wiring remain pending. |
 | S01–S04, S17, S19–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (23), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (25), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
