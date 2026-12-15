@@ -159,6 +159,32 @@ test("Tools samples fractional Armature frames without advancing discrete keys",
     [[10, 0], [16, 0], [22, null], [22, null]]);
 });
 
+test("Tools extracts validated text labels from a shared Scene layout", () => {
+  const label = {text: "日本語\nlabel", offset_x: 12, offset_y: -3,
+    font: "./assets/fonts/ui.ttc", font_size: 24, color: "#33669980"};
+  const document = {
+    version: 2, scene: "title",
+    assets: {bgm: {}, se: {}, background: {}, animation: {},
+      ui: {image: {panel: {texts: [label]}}, button: {}, "toggle button": {}, window: {}}},
+    asset_order: ["ui.image.panel"], critical: [], prefetch: [],
+  };
+  const valid = runTools("scene-text-labels", document);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.deepEqual(JSON.parse(valid.stdout), [[
+    "ui.image.panel.texts[0]",
+    {text: label.text, font: label.font, font_size: label.font_size},
+    {code: 0, spacing: 4, rgba: [51, 102, 153, 128], font_path: "assets/fonts/ui.ttc", font_face: 0},
+  ]]);
+  document.assets.background.main = {texts: []};
+  const invalid = runTools("scene-text-labels", document);
+  assert.equal(invalid.status, 0, invalid.stderr);
+  assert.match(JSON.parse(invalid.stdout).error, /InvalidOwner.*background\.main/);
+  document.asset_order = [];
+  const draft = runTools("scene-text-labels", document);
+  assert.equal(draft.status, 0, draft.stderr);
+  assert.equal(JSON.parse(draft.stdout), null);
+});
+
 test("Tools validates the SceneID prefixes used by Client publication", () => {
   const names = ["home", "unit_hub", "title"];
   const entries = names.map(name => [name, [...createHash("sha256").update(name).digest()]]);

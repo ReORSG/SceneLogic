@@ -20,8 +20,10 @@ identity and compares decoded color bytes. Consumer adoption is pending
 the newer pin (S19).
 Tools save validation now rejects a `texts` field on background, BGM and
 SE registrations, including an empty array. This matches the Client's
-shared document validator. Tools still walks its authoring draft so it can
-report label paths before the draft has a complete Scene layout (S19).
+shared document validator. Tools now extracts valid labels and font styles
+directly through that validator for complete v2 layouts. It still walks
+incomplete authoring drafts and rejected labels to report field-level
+diagnostics (S19).
 
 The shared frame planner selects idle, pressed image or scaled idle through
 the common button appearance API (S07/S09). Press scaling affects the draw
