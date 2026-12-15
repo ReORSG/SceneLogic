@@ -291,6 +291,9 @@ API (S18).
 The active Tools viewer has removed its separate Python Armature tween and
 parent-transform evaluation. Python binds native draw records to the
 decoded textures and retains particle rendering (S18).
+Client's standalone Armature key sampler now uses the shared timeline
+for transform and color interpolation. It retains authored fields from
+the active key and matches the Client pose sampler at fractional frames (S18).
 
 The consumer comparison in [test_report.md](test_report.md) verifies atlas
 restoration and dependency lookup through the Client WASM and Tools native
