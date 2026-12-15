@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Client `5d172781` extracts declared embedded particle textures through the
+shared plist parser and decodes them during animation preparation (S15/S18).
+Successful bitmaps belong to the animation's resource lifecycle. File-only
+probes retain their read and compression verification without decoding.
+The release WASM build, Clippy and combined 124 Node tests passed. The Node
+bitmap stub checks inflated PNG bytes and disposal. Particle display sampling
+and live browser decoding are still unverified.
+
 The shared Armature pose carries particle emission time and the unskinned
 bone matrix for particle displays (S18). The ExportJson test switches from a
 visible sprite to a particle display, hides it and shows it again. Emission
