@@ -47,7 +47,7 @@ impl<T> Default for Input<T> {
     }
 }
 
-impl<T: Copy> Input<T> {
+impl<T> Input<T> {
     pub fn available(&self, busy: bool, button: i16) -> bool {
         self.press.is_none() && !busy && button == 0
     }
@@ -59,7 +59,10 @@ impl<T: Copy> Input<T> {
         hits: &[Hit<T>],
         background: Option<T>,
         selection: HitSelection,
-    ) -> Option<Press<T>> {
+    ) -> Option<Press<T>>
+    where
+        T: Clone,
+    {
         if self.press.is_some() {
             return None;
         }
@@ -67,7 +70,7 @@ impl<T: Copy> Input<T> {
         let mut enabled = hits.iter().rev().filter(|hit| hit.enabled);
         let target = match enabled.next() {
             Some(hit) if selection == HitSelection::Frontmost || enabled.next().is_none() => {
-                hit.target
+                hit.target.clone()
             }
             None if hits.is_empty() => Target::Background(background?),
             _ => return None,
@@ -77,12 +80,19 @@ impl<T: Copy> Input<T> {
             target,
             context,
         };
-        self.press = Some(press);
+        self.press = Some(press.clone());
         Some(press)
     }
 
-    pub fn owner(&self, pointer: i32) -> Option<Press<T>> {
-        self.press.filter(|press| press.pointer == pointer)
+    pub fn owner(&self, pointer: i32) -> Option<Press<T>>
+    where
+        T: Clone,
+    {
+        self.owner_ref(pointer).cloned()
+    }
+
+    pub fn owner_ref(&self, pointer: i32) -> Option<&Press<T>> {
+        self.press.as_ref().filter(|press| press.pointer == pointer)
     }
 
     pub fn move_pointer(
@@ -91,11 +101,24 @@ impl<T: Copy> Input<T> {
         context: Context,
         stayed_inside: bool,
     ) -> Option<Press<T>> {
-        let press = self.owner(pointer)?;
+        let press = self.owner_ref(pointer)?;
         if press.context != context || !stayed_inside {
             return self.cancel();
         }
         None
+    }
+
+    pub fn move_over(
+        &mut self,
+        pointer: i32,
+        context: Context,
+        hit: Option<&Target<T>>,
+    ) -> Option<Press<T>>
+    where
+        T: PartialEq,
+    {
+        let inside = hit == self.owner_ref(pointer).map(|press| &press.target);
+        self.move_pointer(pointer, context, inside)
     }
 
     pub fn release(
@@ -105,15 +128,29 @@ impl<T: Copy> Input<T> {
         busy: bool,
         stayed_inside: bool,
     ) -> Option<Release<T>> {
-        let press = self.owner(pointer)?;
-        self.press = None;
+        self.owner_ref(pointer)?;
+        let press = self.press.take()?;
         Some(Release {
-            press,
             activate: !busy && stayed_inside && press.context == context,
+            press,
         })
     }
 
     pub fn cancel(&mut self) -> Option<Press<T>> {
         self.press.take()
+    }
+
+    pub fn release_over(
+        &mut self,
+        pointer: i32,
+        context: Context,
+        busy: bool,
+        hit: Option<&Target<T>>,
+    ) -> Option<Release<T>>
+    where
+        T: PartialEq,
+    {
+        let inside = hit == self.owner_ref(pointer).map(|press| &press.target);
+        self.release(pointer, context, busy, inside)
     }
 }

@@ -26,6 +26,41 @@ fn only_the_owner_can_activate_and_cancel_is_sticky() {
     assert!(input.release(2, CURRENT, false, true).is_none());
     assert!(input.move_pointer(1, CURRENT, false).is_some());
     assert!(input.release(1, CURRENT, false, true).is_none());
+
+    let mut owned = Input::default();
+    let target = Target::Button("ui.button.first".to_owned());
+    let replacement = Target::Button("ui.button.second".to_owned());
+    let owned_hits = [Hit {
+        target: target.clone(),
+        enabled: true,
+    }];
+    owned
+        .press(CURRENT, 1, &owned_hits, None, HitSelection::Unique)
+        .unwrap();
+    assert!(owned.move_over(2, CURRENT, Some(&replacement)).is_none());
+    assert_eq!(owned.owner_ref(1).unwrap().target, target);
+    assert!(owned.move_over(1, CURRENT, Some(&target)).is_none());
+    assert_eq!(
+        owned
+            .move_over(1, CURRENT, Some(&replacement))
+            .unwrap()
+            .target,
+        target
+    );
+    assert!(
+        owned
+            .release_over(1, CURRENT, false, Some(&target))
+            .is_none()
+    );
+    owned
+        .press(CURRENT, 1, &owned_hits, None, HitSelection::Unique)
+        .unwrap();
+    assert!(
+        !owned
+            .release_over(1, CURRENT, false, Some(&replacement))
+            .unwrap()
+            .activate
+    );
     input
         .press(CURRENT, 1, &hits, None, HitSelection::Unique)
         .unwrap();

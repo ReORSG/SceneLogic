@@ -40,6 +40,9 @@ Client pointer movement also delegates cancellation on exit or stale Scene
 context to SceneLogic and releases capture using the returned pointer.
 Client passes disabled physical hits through to the shared input selector.
 They block the background fallback without becoming eligible button targets.
+SceneLogic can retain owned control identifiers for a press and compare the
+current hit with that identifier on movement and release (S13). Using those
+entry points in the consumers requires the newer pin.
 Client Scene parsing validates BGM and SE registrations through the same
 runtime audio bindings as the Tools load-plan diagnostic (S20).
 The shared load plan resolves authored SE names against those bindings and
