@@ -241,3 +241,10 @@ its local `SceneLogic` directory passed `cargo check --offline --locked
 `wasm32-unknown-unknown`. This verifies that the existing Tools Rust sources
 compile against the newer crate before wiring newer APIs into the adapters.
 The live Tools submodule still points to `043e8c8`.
+
+An isolated Client `986904a6` copy with SceneLogic `43f8029` and the Client's
+GameLogic `3187ae2` passed native library checking, contract WASM compilation
+and Node bindings generation. GameLogic's tracked Quest fixture was included
+for the contract build. The test runner summary was lost to a console encoding
+error, so this result verifies compilation only. Client's live SceneLogic
+submodule remains at `043e8c8`.
