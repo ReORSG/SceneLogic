@@ -35,13 +35,17 @@ fn upgrades_only_v1_missing_arrays_and_keeps_explicit_order() {
 fn rewrites_nested_button_parts_and_blocks_unsupported_legacy_references() {
     let file = "./assets/.scene_generated/01010101010101010101010101010101.png";
     let mut document = serde_json::json!({"assets": {"ui": {
-        "toggle button": {"menu": {"events": [{"type": "show", "asset": {
+        "toggle button": {"menu/~": {"events": [{"type": "show", "asset": {
             "group": "button", "data": {"state": {"idle": {
                 "repeat": {"file": file, "uv": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}}
             }}}
         }}]}}
     }}});
-    let key = "/assets/ui/toggle button/menu/events/0/asset/data/state/idle/repeat";
+    let key = "/assets/ui/toggle button/menu~1~0/events/0/asset/data/state/idle/repeat";
+    let records = scene_logic::migration::generated_images(&document).unwrap();
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].pointer, key);
+    assert_eq!(records[0].record["file"], file);
     let candidate = Source {
         plist: "./assets/ui/atlas.plist",
         sprite: "tile.png",
@@ -66,6 +70,12 @@ fn rewrites_nested_button_parts_and_blocks_unsupported_legacy_references() {
         }})
     );
     document["assets"]["ui"]["window"] = serde_json::json!({"legacy": {"file": file}});
+    assert_eq!(
+        scene_logic::migration::generated_images(&document)
+            .unwrap()
+            .len(),
+        1
+    );
     let error = rewrite_generated_sources(&document, resolve).unwrap_err();
     assert_eq!(error.issue, SourceRewriteIssue::Unconverted);
     assert_eq!(error.pointer, "/assets/ui/window/legacy/file");
