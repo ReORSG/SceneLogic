@@ -34,6 +34,9 @@ Pillow adapter for measurement and drawing (S19).
 The shared `TextPlacement::new` accepts measured raster dimensions and an
 attachment offset directly. Tools already uses shared rectangular hit
 containment. Adopting the placement constructor requires a newer pin (S19).
+Tools resource validation also runs the shared button transition parser.
+It reports Client compatibility warnings alongside missing-resource findings
+and retains the editor's save-time name policy (S14).
 
 | Scope | Current status |
 |---|---|

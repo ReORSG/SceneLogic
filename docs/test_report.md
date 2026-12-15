@@ -83,7 +83,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All ten tests passed on Windows. They compare atlas restoration and bounds
+All eleven tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -112,6 +112,9 @@ duplicate release does not free its replacement.
 The attached text test (S19) compares the Client Scene validator with the
 Tools native and WASM validators for Unicode text, offsets, font size, font
 references and RGBA. It does not require a font file or a rasterizer.
+The transition test (S14) checks a valid route, a destination exceeding the
+Client name limit, and duplicate conditions. Tools continues to return the
+resource plan alongside the transition compatibility issue.
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
