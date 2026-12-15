@@ -30,9 +30,17 @@ modified for the check.
 
 With those changes, Client passed `cargo check --offline --locked --target
 wasm32-unknown-unknown`. Tools passed the native `scene-tools-bridge` check and
-the `scene-preview-clock` check for wasm32. These are compile checks of the
-candidate revision. Runtime equivalence and migration to the new APIs still
-need verification with both consumer gitlinks updated together.
+the `scene-preview-clock` check for wasm32.
+
+The temporary Client adapter then replaced its particle declaration and
+texture validators with `document::embedded_particle_plists` and
+`atlas::particle_texture`. Asset reads and errors still passed through the
+Client resolver. Client's contract WASM and both Tools bridges built against
+`be33eb0`. The Client animation, audio and Scene runtime suites passed all 84
+tests, and the cross-consumer suite passed all 28 tests against those builds.
+Neither consumer checkout has adopted this revision yet. Browser/WebView
+playback with existing assets and the remaining new API integrations still
+need verification.
 
 The first consumer comparison should use the same authored Scene, resource
 metadata, input sequence, and timestamps. Compare normalized references,
