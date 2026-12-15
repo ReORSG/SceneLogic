@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools preview resolves an explicitly entered test condition through the
+same route resolver as Client (S14). It reports the selected destination
+or no match without including the test condition in the saved Scene.
+The preview canvas still needs independent destination navigation.
+
 Tools submits preview hit candidates in draw order as one WASM request
 (S09/S13). The adapter returns the frontmost candidate admitted by the
 shared placement and scroll clipping rules. The comparison covers
