@@ -27,7 +27,7 @@ pub use audio::{
 };
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
-pub use frame::{FrameAsset, FrameLabel, FrameState, SceneFrame};
+pub use frame::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState, SceneFrame};
 pub use isometric::{IsometricBinding, IsometricBindingError};
 pub use layout::DocumentLayoutError;
 pub use loading::{

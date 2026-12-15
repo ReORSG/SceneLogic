@@ -1,4 +1,5 @@
 use super::PreparedDocument;
+use crate::animation::{SpriteGeometry, blend_factors};
 use crate::button::ButtonVisual;
 use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface, frontmost_hit_path};
 use crate::edit::{AssetRef, Kind};
@@ -25,6 +26,13 @@ pub struct FrameState<'a> {
 pub struct FrameLabel {
     pub raster: Raster,
     pub texture: u32,
+}
+
+#[derive(Clone, Copy)]
+pub struct FrameAnimationPart {
+    geometry: SpriteGeometry,
+    tint: [f64; 4],
+    blend: [u16; 2],
 }
 
 struct Entry<'a> {
@@ -120,10 +128,31 @@ impl<'a> SceneFrame<'a> {
         surface: Surface,
         rasters: &BTreeMap<AssetRef, Vec<Option<FrameLabel>>>,
     ) -> Vec<(&'a AssetRef, DrawPlan)> {
+        self.draw_with_resources(view, surface, rasters, &BTreeMap::new())
+    }
+
+    /// Includes animation parts in their evaluated order at each owner's
+    /// layer, then draws its attached labels. Parts use owner-local coordinates.
+    pub fn draw_with_resources(
+        &self,
+        view: Viewport,
+        surface: Surface,
+        rasters: &BTreeMap<AssetRef, Vec<Option<FrameLabel>>>,
+        animations: &BTreeMap<AssetRef, Vec<FrameAnimationPart>>,
+    ) -> Vec<(&'a AssetRef, DrawPlan)> {
         self.entries
             .iter()
             .filter_map(|entry| {
                 let mut plan = entry.placement.draw_plan(view, surface, entry.patches)?;
+                if entry.reference.parts().0 == Kind::Animation
+                    && let Some(parts) = animations.get(entry.reference)
+                {
+                    plan.quads.extend(
+                        parts
+                            .iter()
+                            .filter_map(|part| part.project(entry, view, surface)),
+                    );
+                }
                 if let Some(ready) = rasters.get(entry.reference) {
                     for (label, raster) in entry.labels.iter().zip(ready) {
                         if let Some(raster) = raster {
@@ -166,6 +195,34 @@ impl<'a> SceneFrame<'a> {
                 .then_some((entry.reference, &entry.placement))
         });
         frontmost_hit_path(visuals, view, points)
+    }
+}
+
+impl FrameAnimationPart {
+    pub fn new(geometry: SpriteGeometry, tint: [f64; 4], blend: [u16; 2]) -> Option<Self> {
+        if !tint.iter().all(|value| (0.0..=1.0).contains(value)) {
+            return None;
+        }
+        let [source, destination] = blend.map(f64::from);
+        Some(Self {
+            geometry,
+            tint,
+            blend: blend_factors(source, destination)?,
+        })
+    }
+
+    fn project(
+        &self,
+        owner: &Entry<'_>,
+        view: Viewport,
+        surface: Surface,
+    ) -> Option<crate::drawing::Quad> {
+        let draw = owner.placement.draw.compose(self.geometry.matrix);
+        draw.unproject([0.0; 2])?;
+        let mut quad = self.geometry.patch.project(draw, view, surface);
+        quad.tint = self.tint;
+        quad.blend = self.blend;
+        Some(quad)
     }
 }
 

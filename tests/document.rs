@@ -272,6 +272,102 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
 }
 
 #[test]
+fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
+    use scene_logic::animation::SpriteGeometry;
+    use scene_logic::document::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState};
+    use scene_logic::drawing::Surface;
+    use scene_logic::edit::AssetRef;
+    use scene_logic::geometry::{Affine, Viewport};
+    use scene_logic::text::Raster;
+    use scene_logic::window::OutputLimits;
+    use std::collections::BTreeMap;
+
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let reference = AssetRef::parse("animation.fx").unwrap();
+    document.asset_order.push(reference.as_str().into());
+    document.assets.animation.insert(
+        "fx".into(),
+        serde_json::json!({
+            "file":"./assets/fx.ExportJson","key":"idle","px":10,"py":0,"sx":2,"sy":1,"rotate":0,
+            "texts":[{"text":"Preview","offset_x":0,"offset_y":0,
+                      "font":"./assets/fonts/ui.ttf","font_size":24,"color":"#FFFFFFFF"}]
+        }),
+    );
+    document.scroll_groups.insert(
+        "clip".into(),
+        serde_json::json!({
+            "px":0,"py":0,"width":80,"height":60,"scroll_x":true,"scroll_y":false,
+            "members":[reference.as_str()]
+        }),
+    );
+    let prepared = document
+        .prepare(OutputLimits {
+            max_side: 8192,
+            max_pixels: 16_777_216,
+        })
+        .unwrap();
+    let group = prepared.scroll_groups["clip"].viewport;
+    let assets = BTreeMap::from([(
+        reference.clone(),
+        FrameAsset {
+            local_bounds: group.rect,
+            patches: &[],
+            enabled: false,
+        },
+    )]);
+    let positions = BTreeMap::from([("clip", group.position([3.0, 0.0]).unwrap())]);
+    let frame = prepared.frame(
+        &assets,
+        &FrameState {
+            visible: &prepared.initial_visible,
+            scroll_positions: &positions,
+            pressed: None,
+        },
+    );
+    let mut geometry = SpriteGeometry::new(
+        Affine([1.0, 0.0, 0.0, 1.0, 4.0, 0.0]),
+        TextureSize::new(6, 4).unwrap(),
+        [0.5; 2],
+        1.0,
+        8,
+    )
+    .unwrap()
+    .unwrap();
+    let tint = [0.5, 1.0, 0.25, 0.75];
+    let blend = [770, 1];
+    assert!(FrameAnimationPart::new(geometry, tint, [770, 776]).is_none());
+    let first = FrameAnimationPart::new(geometry, tint, blend).unwrap();
+    geometry.patch.texture = 3;
+    let second = FrameAnimationPart::new(geometry, [1.0; 4], [770, 771]).unwrap();
+    let order = BTreeMap::from([(reference.clone(), vec![first, second])]);
+    let rasters = BTreeMap::from([(
+        reference,
+        vec![Some(FrameLabel {
+            raster: Raster::from_measured_bounds([0.0, 0.0, 12.0, 8.0]).unwrap(),
+            texture: 5,
+        })],
+    )]);
+    let view = Viewport::show_all([1280.0, 720.0], [0.0; 4]).unwrap();
+    let surface = Surface {
+        css: [1280.0, 720.0],
+        framebuffer: [1280, 720],
+    };
+    let output = frame.draw_with_resources(view, surface, &rasters, &order);
+    let plan = &output[0].1;
+    assert_eq!(plan.scissor, [600.0, 330.0, 80.0, 60.0]);
+    assert_eq!(
+        plan.quads
+            .iter()
+            .map(|quad| quad.texture)
+            .collect::<Vec<_>>(),
+        [8, 3, 5]
+    );
+    assert_eq!(plan.quads[0].tint, tint);
+    assert_eq!(plan.quads[0].blend, blend);
+    assert_eq!((plan.quads[0].vertices[0][0] + 1.0) * 640.0, 649.0);
+}
+
+#[test]
 fn released_button_applies_scroll_then_resolves_allowed_transition() {
     use scene_logic::bindings::{Handler, InteractiveKind};
     use scene_logic::document::{ActionOutcome, ActionTransitionError, ControlIntent};

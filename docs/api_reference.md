@@ -33,6 +33,10 @@ particle drawing are separate from these checks.
 resolved label textures indexed by owner and authored label position.
 Unready slots can be left empty. Ready labels share their owner's scissor
 and are drawn after its visual patches.
+`SceneFrame::draw_with_resources` additionally accepts animation parts in
+evaluated order with their owner-local transforms. `FrameAnimationPart::new`
+validates normalized tint and blend factors. Each planned quad carries those
+values for the renderer, with the owner's transform and scroll clip applied.
 
 `animation::particle::GravityEmitter` parses the Gravity settings from a
 particle plist. `sample_visible` uses the authored display timeline to

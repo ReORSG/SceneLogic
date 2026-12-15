@@ -165,6 +165,8 @@ pub struct Quad {
     pub vertices: [[f64; 4]; 6],
     pub uv: UvRect,
     pub tiled: bool,
+    pub tint: [f64; 4],
+    pub blend: [u16; 2],
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -236,7 +238,7 @@ pub fn frontmost_hit_path<'a, T: PartialEq>(
 }
 
 impl DrawPatch {
-    fn project(self, draw: Affine, view: Viewport, surface: Surface) -> Quad {
+    pub(crate) fn project(self, draw: Affine, view: Viewport, surface: Surface) -> Quad {
         let [x, y] = self.local.origin;
         let [width, height] = self.local.size;
         let [mut u0, v0, mut u1, v1] = if let Some([u, v]) = self.repeat {
@@ -268,6 +270,8 @@ impl DrawPatch {
             vertices: [0, 2, 1, 1, 2, 3].map(|index| projected[index]),
             uv: self.uv,
             tiled: self.repeat.is_some(),
+            tint: [1.0; 4],
+            blend: crate::animation::DEFAULT_BLEND,
         }
     }
 }

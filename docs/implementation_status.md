@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+The shared Scene frame can compose evaluated animation parts and ready
+label textures in the same draw plan (S18/S19). Parts retain their order,
+normalized tint and blend pair, inherit owner placement and scroll offset,
+and share the owner's scissor with attached labels. The 23 document and
+drawing tests, WASM check and all-target Clippy passed. The Client and
+Tools renderers still need to adopt this API.
+
 Client `876a7910` requires a verified preparation ticket before it can commit
 through the shared Scene controller (S14/S15). A failed check against the
 current distribution revokes verification. A staged transition that reports
