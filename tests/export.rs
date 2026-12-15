@@ -1,0 +1,68 @@
+use scene_logic::asset::{AssetPath, PathUse};
+use scene_logic::export::{
+    Catalog, ExportError, Kind, MotionIndex, classify, default_armature_atlas,
+};
+
+fn path(text: &str) -> AssetPath<'_> {
+    AssetPath::new(text, PathUse::Runtime).unwrap()
+}
+
+#[test]
+fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
+    let export = path("./assets/models/a/export/Hero.ExportJson");
+    let a = path("./assets/models/a/textures/Hero0.PLIST");
+    let b = path("./assets/models/a/atlas/hero0.plist");
+    let catalog = Catalog::new(export, [a, b]).unwrap();
+    assert_eq!(default_armature_atlas(export).as_deref(), Ok("Hero0.plist"));
+    assert_eq!(catalog.resolve("textures\\hero0.plist"), Ok(Some(a)));
+    assert_eq!(
+        catalog.resolve("hero0.plist"),
+        Err(ExportError::AmbiguousDependency)
+    );
+    assert_eq!(
+        catalog.resolve("../hero0.plist"),
+        Err(ExportError::InvalidReference)
+    );
+    assert_eq!(catalog.resolve("missing.plist"), Ok(None));
+}
+
+#[test]
+fn motion_lookup_uses_structure_and_accepts_an_explicit_armature() {
+    assert_eq!(classify(true, false), Ok(Kind::Armature));
+    assert_eq!(classify(true, true), Err(ExportError::AmbiguousKind));
+    let motions = MotionIndex::new([("a", "idle"), ("b", "idle"), ("b", "attack")]).unwrap();
+    assert_eq!(
+        motions.resolve(None, "idle"),
+        Err(ExportError::AmbiguousMotion)
+    );
+    assert_eq!(motions.resolve(Some("b"), "idle"), Ok(("b", "idle")));
+    assert_eq!(motions.resolve(None, "attack"), Ok(("b", "attack")));
+    assert_eq!(
+        motions.resolve(Some("a"), "attack"),
+        Err(ExportError::MissingMotion)
+    );
+}
+
+#[test]
+fn sprite_names_resolve_uniquely_with_an_explicit_atlas() {
+    use scene_logic::export::{Sprite, SpriteIndex};
+    let atlas = path("./assets/models/a/hero.plist");
+    let first = Sprite {
+        atlas,
+        frame: "Hero.png",
+    };
+    let second = Sprite {
+        atlas: path("./assets/models/b/hero.plist"),
+        frame: "hero.jpg",
+    };
+    let index = SpriteIndex::new([first, second]);
+    assert_eq!(index.resolve("HERO", Some(atlas)), Ok(Some(first)));
+    assert_eq!(
+        index.resolve("hero", None),
+        Err(ExportError::AmbiguousSprite)
+    );
+    assert_eq!(
+        index.resolve("absent", Some(atlas)),
+        Err(ExportError::MissingSprite)
+    );
+}

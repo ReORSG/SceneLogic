@@ -8,6 +8,7 @@ pub mod bindings;
 pub mod button;
 pub mod drawing;
 pub mod edit;
+pub mod export;
 pub mod fingerprint;
 pub mod geometry;
 pub mod index;

@@ -1,0 +1,226 @@
+use crate::asset::{AssetPath, PathUse};
+use std::collections::{BTreeMap, BTreeSet};
+
+const RESOURCE_FOLDERS: &[&str] = &[
+    "export",
+    "exportjson",
+    "json",
+    "armature",
+    "armatures",
+    "animation",
+    "animations",
+    "res",
+    "resources",
+    "texture",
+    "textures",
+    "atlas",
+    "atlases",
+    "image",
+    "images",
+    "sprites",
+    "assets",
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Armature,
+    Widget,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportError {
+    Unrecognized,
+    AmbiguousKind,
+    InvalidReference,
+    AmbiguousDependency,
+    MissingMotion,
+    AmbiguousMotion,
+    DuplicateMotion,
+    MissingSprite,
+    AmbiguousSprite,
+}
+
+pub fn classify(armature_data: bool, widget_tree: bool) -> Result<Kind, ExportError> {
+    match (armature_data, widget_tree) {
+        (true, false) => Ok(Kind::Armature),
+        (false, true) => Ok(Kind::Widget),
+        (true, true) => Err(ExportError::AmbiguousKind),
+        (false, false) => Err(ExportError::Unrecognized),
+    }
+}
+
+pub struct Catalog<'a> {
+    canonical: BTreeMap<String, AssetPath<'a>>,
+    folders: BTreeSet<String>,
+}
+
+impl<'a> Catalog<'a> {
+    pub fn new(
+        base: AssetPath<'_>,
+        paths: impl IntoIterator<Item = AssetPath<'a>>,
+    ) -> Result<Self, ExportError> {
+        let mut canonical = BTreeMap::new();
+        let directory = base
+            .relative()
+            .rsplit_once('/')
+            .map_or("", |(folder, _)| folder);
+        let directory = folder_prefix(directory);
+        let mut parents = vec![directory.clone()];
+        if let Some((parent, leaf)) = directory.trim_end_matches('/').rsplit_once('/')
+            && parent.contains('/')
+            && RESOURCE_FOLDERS
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(leaf))
+        {
+            parents.push(folder_prefix(parent));
+        }
+        let mut folders: BTreeSet<_> = parents.iter().cloned().collect();
+        for path in paths {
+            if canonical.insert(path.key().into_owned(), path).is_some() {
+                return Err(ExportError::AmbiguousDependency);
+            }
+            for parent in &parents {
+                if let Some(rest) = path.relative().strip_prefix(parent)
+                    && let Some((child, _)) = rest.split_once('/')
+                {
+                    folders.insert(format!("{parent}{child}/"));
+                }
+            }
+        }
+        Ok(Self { canonical, folders })
+    }
+
+    pub fn resolve(&self, reference: &str) -> Result<Option<AssetPath<'a>>, ExportError> {
+        let reference = reference.replace('\\', "/");
+        let full = format!("./assets/{reference}");
+        AssetPath::new(&full, PathUse::Authoring).map_err(|_| ExportError::InvalidReference)?;
+        let basename = reference
+            .rsplit('/')
+            .next()
+            .ok_or(ExportError::InvalidReference)?;
+        // Exact relative references have priority over a basename search.
+        for fragment in [reference.as_str(), basename] {
+            let mut found = None;
+            for folder in &self.folders {
+                let candidate = format!("./assets/{folder}{fragment}");
+                let Ok(candidate) = AssetPath::new(&candidate, PathUse::Authoring) else {
+                    continue;
+                };
+                if let Some(&resolved) = self.canonical.get(candidate.key().as_ref()) {
+                    if found.is_some_and(|current| current != resolved) {
+                        return Err(ExportError::AmbiguousDependency);
+                    }
+                    found = Some(resolved);
+                }
+            }
+            if found.is_some() {
+                return Ok(found);
+            }
+        }
+        Ok(None)
+    }
+}
+
+fn folder_prefix(folder: &str) -> String {
+    if folder.is_empty() {
+        String::new()
+    } else {
+        format!("{folder}/")
+    }
+}
+
+pub fn default_armature_atlas(export: AssetPath<'_>) -> Result<String, ExportError> {
+    let filename = export.relative().rsplit('/').next().unwrap_or_default();
+    let (stem, extension) = filename
+        .rsplit_once('.')
+        .ok_or(ExportError::InvalidReference)?;
+    if stem.is_empty() || !extension.eq_ignore_ascii_case("exportjson") {
+        return Err(ExportError::InvalidReference);
+    }
+    Ok(format!("{stem}0.plist"))
+}
+
+pub struct MotionIndex<'a> {
+    entries: BTreeSet<(&'a str, &'a str)>,
+}
+
+impl<'a> MotionIndex<'a> {
+    pub fn new(entries: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<Self, ExportError> {
+        let mut index = BTreeSet::new();
+        for (armature, motion) in entries {
+            if armature.is_empty() || motion.is_empty() || !index.insert((armature, motion)) {
+                return Err(ExportError::DuplicateMotion);
+            }
+        }
+        Ok(Self { entries: index })
+    }
+
+    pub fn resolve(
+        &self,
+        armature: Option<&str>,
+        motion: &str,
+    ) -> Result<(&'a str, &'a str), ExportError> {
+        let mut candidates = self
+            .entries
+            .iter()
+            .copied()
+            .filter(|&(owner, key)| key == motion && armature.is_none_or(|name| name == owner));
+        let chosen = candidates.next().ok_or(ExportError::MissingMotion)?;
+        if candidates.next().is_some() {
+            return Err(ExportError::AmbiguousMotion);
+        }
+        Ok(chosen)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sprite<'a> {
+    pub atlas: AssetPath<'a>,
+    pub frame: &'a str,
+}
+
+pub struct SpriteIndex<'a>(BTreeMap<String, Vec<Sprite<'a>>>);
+
+impl<'a> SpriteIndex<'a> {
+    pub fn new(sprites: impl IntoIterator<Item = Sprite<'a>>) -> Self {
+        let mut index: BTreeMap<String, Vec<_>> = BTreeMap::new();
+        for sprite in sprites {
+            index
+                .entry(sprite_stem(sprite.frame))
+                .or_default()
+                .push(sprite);
+        }
+        Self(index)
+    }
+
+    pub fn resolve(
+        &self,
+        name: &str,
+        atlas: Option<AssetPath<'_>>,
+    ) -> Result<Option<Sprite<'a>>, ExportError> {
+        let stem = sprite_stem(name);
+        if stem.is_empty() {
+            return Err(ExportError::MissingSprite);
+        }
+        let mut matches = self
+            .0
+            .get(&stem)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|sprite| atlas.is_none_or(|atlas| atlas == sprite.atlas));
+        match (matches.next(), matches.next()) {
+            (Some(_), Some(_)) => Err(ExportError::AmbiguousSprite),
+            (None, _) if atlas.is_some() => Err(ExportError::MissingSprite),
+            (sprite, _) => Ok(sprite),
+        }
+    }
+}
+
+fn sprite_stem(name: &str) -> String {
+    let base = name.rsplit('/').next().unwrap_or_default();
+    base.rsplit_once('.')
+        .filter(|(_, extension)| !extension.is_empty())
+        .map_or(base, |(stem, _)| stem)
+        .to_lowercase()
+}

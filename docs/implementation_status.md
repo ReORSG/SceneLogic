@@ -25,8 +25,8 @@
 | S23 | Typed v1 header upgrade and exact legacy generated-PNG candidate selection are implemented. JSON traversal, byte hashing, rewrite and Tools integration remain pending. |
 | S24 | Root Action bindings and external identifiers resolve through a typed control index, with scope, ambiguity and transition checks. Scene traversal, Quest file parsing and consumer wiring remain pending. |
 | S25 | Client-compatible fingerprint framing, derived resource key framing, and material revision comparison are implemented. Canonical Scene inputs, hashing adapters and consumer integration remain pending. |
-| S17 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S17 | ExportJson structure classification, scoped dependency lookup, default atlas naming, and motion and sprite indexes are implemented. Raw ExportJson loading, model normalization, and adapter comparison remain pending. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (47), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (50), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
