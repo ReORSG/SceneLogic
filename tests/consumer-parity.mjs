@@ -1470,6 +1470,11 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
     const {resources, transition_issue: issue} = JSON.parse(result.stdout);
     assert.ok(resources.some(resource => resource.path === "ui/button.png"));
     assert.deepEqual(issue, expected);
+    if (!expected) {
+      const saved = runTools("preview-scene-document", scene);
+      assert.equal(saved.status, 0, saved.stderr);
+      assert.deepEqual(JSON.parse(saved.stdout).diagnostics, {Ok: JSON.parse(result.stdout)});
+    }
     const validation = JSON.parse(client.validate_scene(JSON.stringify(scene), scene.scene));
     assert.equal(validation.ok, expected === null, validation.error);
     const resolution = JSON.parse(client.resolve_transition(JSON.stringify(transition), '{"Available":true}'));

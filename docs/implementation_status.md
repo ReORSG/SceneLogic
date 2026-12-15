@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `1b1f3ca` builds the saved-preview layer order and resource diagnostics
+from one validated Scene layout (S03/S15). The Python host still checks actual
+files and displays any load-plan errors as warnings. The consumer contract
+compares preview diagnostics with the standalone validation operation.
+The native build, Clippy and combined 84 Node tests passed.
+
 The shared SceneFrame exposes the Tools frontmost-visual pointer path
 alongside Client's interactive hit list (S09/S13). The frame test covers an
 inclusive clip edge, a path that crosses another visual and returns, and an
