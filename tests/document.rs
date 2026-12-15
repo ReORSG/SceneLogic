@@ -7,7 +7,8 @@ use scene_logic::{
     },
     edit::Kind,
     json,
-    transition::SceneName,
+    loading::{Priority, Stage},
+    transition::{Controller, Identity, SceneName},
     uv::{TextureSize, UvRect},
 };
 
@@ -67,6 +68,33 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
     assert_eq!(geometry.size, [20, 6]);
     assert_eq!(geometry.patches.map(|part| part.width), [3, 12, 5]);
     assert_eq!(geometry.patches[2].texture, TextureRole::Right);
+    let title = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    document
+        .assets
+        .ui
+        .button
+        .insert("start".into(), wire.clone());
+    document.asset_order.push("ui.button.start".into());
+    document.critical.push("ui.button.start".into());
+    let layout = document.layout().unwrap();
+    let ticket = Controller::default()
+        .begin(
+            title,
+            Identity {
+                build: "test",
+                dictionary_generation: 1,
+            },
+        )
+        .unwrap();
+    let empty = Default::default();
+    let plan = document
+        .load_plan(&layout, ticket, Stage::Entry, &empty, &empty, None)
+        .unwrap();
+    assert_eq!(plan.resources().len(), 3);
+    for path in ["ui/left.png", "ui/tile.png", "ui/right.png"] {
+        assert_eq!(plan.resources()[path].priority(), Priority::Required);
+    }
     wire["state"]["idle"]["edge_layout"]["extra"] = true.into();
     assert_eq!(
         button_appearance(&wire, PathUse::Runtime),

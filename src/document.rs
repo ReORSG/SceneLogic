@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 mod button;
 mod layout;
+mod loading;
 mod scroll;
 mod transition;
 mod visibility;
@@ -12,6 +13,7 @@ mod visual;
 mod window;
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use layout::DocumentLayoutError;
+pub use loading::{DocumentLoadError, asset_dependencies};
 pub use scroll::{ScrollGroupBinding, ScrollGroupError, scroll_commands};
 pub use transition::{TransitionBinding, TransitionBindingError, button_transitions};
 pub use visibility::DocumentVisibilityError;
