@@ -119,15 +119,7 @@ impl<'a> Label<'a> {
     }
 
     pub fn placement(self, owner: Affine, flip: [bool; 2], raster: Raster) -> TextPlacement {
-        // Apply the parent's reflection to the offset, then cancel it for the glyphs.
-        let matrix = owner.compose(Affine::placement(self.offset, [1.0; 2], 0.0, flip));
-        let size = raster.size.map(f64::from);
-        // The raster is centered around its attachment point.
-        let origin = size.map(|axis| -axis / 2.0);
-        TextPlacement {
-            matrix,
-            bounds: Rect { origin, size },
-        }
+        TextPlacement::new(owner, flip, self.offset, raster.size)
     }
 }
 
@@ -164,4 +156,18 @@ impl Raster {
 pub struct TextPlacement {
     pub matrix: Affine,
     pub bounds: Rect,
+}
+
+impl TextPlacement {
+    /// Place an already measured, centered raster at an authored attachment.
+    pub fn new(owner: Affine, flip: [bool; 2], offset: [f64; 2], size: [u32; 2]) -> Self {
+        // The parent's reflection affects the offset. The local reflection cancels it for glyphs.
+        let matrix = owner.compose(Affine::placement(offset, [1.0; 2], 0.0, flip));
+        let size = size.map(f64::from);
+        let origin = size.map(|axis| -axis / 2.0);
+        Self {
+            matrix,
+            bounds: Rect { origin, size },
+        }
+    }
 }

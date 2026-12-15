@@ -1,5 +1,5 @@
 use scene_logic::geometry::Affine;
-use scene_logic::text::{FontRef, Label, Raster, TextError};
+use scene_logic::text::{FontRef, Label, Raster, TextError, TextPlacement};
 
 #[test]
 fn text_controls_and_font_paths_follow_the_existing_editor_contract() {
@@ -40,4 +40,8 @@ fn placement_reflects_the_attachment_but_preserves_glyph_direction() {
     assert_eq!(placement.matrix.project([0.0; 2]), [8.5, 22.0]);
     assert_eq!(placement.matrix.project([2.0, 0.0]), [9.5, 22.0]);
     assert_eq!(placement.bounds.size, [23.0, 10.0]);
+    assert_eq!(
+        placement,
+        TextPlacement::new(owner, [true, false], [3.0, 4.0], raster.size)
+    );
 }
