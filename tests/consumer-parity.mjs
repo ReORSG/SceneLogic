@@ -415,6 +415,17 @@ test("Client and Tools project and hit the same transformed image", async () => 
   }
 });
 
+test("Tools attached text reflects its offset while keeping glyphs readable", async () => {
+  const preview = await loadPreview();
+  preview.text_geometry(10, 20, 2, 3, 0, 1, 4, -5, 20, 12);
+  assert.deepEqual(Array.from({length: 6}, (_, index) => preview.text_matrix(index) + 0),
+    [2, 0, 0, 3, 642, 355]);
+  assert.deepEqual(Array.from({length: 4}, (_, i) => [preview.text_corner(i, 0), preview.text_corner(i, 1)]),
+    [[622, 337], [662, 337], [662, 373], [622, 373]]);
+  assert.equal(preview.text_hit(622, 337), 1);
+  assert.equal(preview.text_hit(621, 337), 0);
+});
+
 test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   const preview = await loadPreview();
   const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
