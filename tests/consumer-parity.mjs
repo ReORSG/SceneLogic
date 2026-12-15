@@ -254,6 +254,10 @@ test("Tools preview validates authored material paths with SceneLogic", () => {
   assert.equal(valid.status, 0, valid.stderr);
   assert.equal(JSON.parse(valid.stdout), "assets/Images/Actor.PNG");
   assert.equal(client.scene_asset_reference(path)[0], "Images/Actor.PNG");
+  const batch = runTools("scene-asset-path-errors", [path, "./assets/ui/../actor.png",
+    "./assets/ui/.scene_generated/a.png", "./assets/dict/active.json", path]);
+  assert.equal(batch.status, 0, batch.stderr);
+  assert.deepEqual(JSON.parse(batch.stdout), [null, "InvalidSegment", "Generated", "Reserved", null]);
   for (const [path, diagnostic] of [["assets/ui/../actor.png", /InvalidSegment/],
     ["assets/ui/.scene_generated/a.png", /Generated/], ["assets/dict/active.json", /Reserved/],
     ["out/ui/actor.png", /Prefix/]]) {
