@@ -12,8 +12,9 @@
 | S13 | Typed pointer capture, cancellation, and one-time release are implemented. Unique runtime and frontmost editor selection are available. Consumer wiring and action-intent dispatch are pending. |
 | S14 | Scene names, route validation and resolution, reference diagnostics, and transition tickets are implemented. Scene document traversal, resource readiness integration, and action dispatch remain pending. |
 | S15 | Typed asset bindings produce a ticket-scoped load plan with deduplicated resources, priority propagation through discovered dependencies, and critical readiness. Scene traversal and real loaders remain pending. |
-| S01–S04, S16–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
+| S16 | Atlas frame restoration plans validate packed and original bounds, trim, rotation and UV applied in restored coordinates. Raw plist parsing, frame enumeration and consumer wiring are pending. |
+| S01–S04, S17–S25 | Pending. The migration specification identifies compatibility decisions to verify before replacing differences in existing behavior. |
 
 The Client and Tools submodules, consumer parity tests, and the remaining requested documentation are pending.
 
-Native tests (19), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
+Native tests (21), Clippy and the wasm32-unknown-unknown compile check pass. Local submodule cloning for both consumers failed Git's ownership check. Neither consumer is linked to this crate yet.
