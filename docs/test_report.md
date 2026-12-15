@@ -28,6 +28,14 @@ After the Client input, toggle and BGM integrations, the WASM contract build
 and all 255 Node tests in the Client test script passed. These exercise the
 browser adapters in the Node harness; device and WebView checks remain separate.
 
+After the Armature hierarchy integration, the Client WASM contract suite
+passed all 261 Node tests and its standalone replay checks. A subsequent
+contract rebuild passed the 122-test run covering Client Scene runtime,
+audio, animation, and the cross-consumer comparisons. The Client WASM
+Clippy run stopped at `collapsible_else_if` in `src/quest/storage/resume.rs`.
+SceneLogic's native suite, all-target Clippy and formatting checks passed.
+The Tools preview WASM release build, WASM Clippy and formatting checks passed.
+
 The Tools Python migration entry point invoked the shared Rust bridge in a
 local smoke test, preserving the implicit draw order and existing v1 fields.
 The smoke test also covered invalid input and a repeated call on the v2
