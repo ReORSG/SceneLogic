@@ -208,3 +208,9 @@ At SceneLogic `e1cef36`, `cargo test --offline --locked --all-targets` passed
 95 tests on Windows. The WASM target check, Clippy with warnings denied, and
 `cargo fmt --check` passed at the same revision. This checks the standalone
 crate. The Client and Tools gitlinks still point to `043e8c8`.
+
+On Windows, `cargo test --offline --locked --all-targets` passed 139 tests
+against the Client working tree at `39dce625`, including the existing local
+changes and the staged `043e8c8` SceneLogic gitlink. This run verifies the
+current consumer tree and pin. A run against the newer shared crate remains
+required after both consumers update their submodules.
