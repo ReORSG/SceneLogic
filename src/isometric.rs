@@ -34,6 +34,14 @@ impl Isometric {
         self.grid
     }
 
+    pub fn tile(self) -> [f64; 2] {
+        self.tile
+    }
+
+    pub fn snap(self) -> bool {
+        self.snap
+    }
+
     pub fn world(self) -> [f64; 2] {
         let [x, y, z] = self.grid;
         let [width, height] = self.tile;

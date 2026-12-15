@@ -31,3 +31,22 @@ fn editor_snaps_half_ties_toward_positive_infinity() {
     let original = [world[0], world[1] + 0.125];
     assert_eq!(snapped.set_snap(false, original).unwrap().1, original);
 }
+
+#[test]
+fn scene_metadata_preserves_saved_coordinates_until_edited() {
+    let mut record = serde_json::json!({"px":224.0,"py":144.125,"isometric":{
+        "x":2.5,"y":-1,"z":3,"tile_width":128,"tile_height":64,"snap":false
+    }});
+    let binding = scene_logic::document::IsometricBinding::parse(&record)
+        .unwrap()
+        .unwrap();
+    assert_eq!(binding.position, [224.0, 144.125]);
+    let moved = binding.move_to([224.0, 142.5]).unwrap();
+    moved.write(&mut record).unwrap();
+    assert_eq!(
+        scene_logic::document::IsometricBinding::parse(&record),
+        Ok(Some(moved))
+    );
+    assert_eq!(moved.projection.grid()[2], 3.0);
+    assert_eq!(moved.position, [224.0, 142.5]);
+}

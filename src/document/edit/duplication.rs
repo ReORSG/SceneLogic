@@ -1,6 +1,6 @@
 use super::{DocumentEditError, SceneDocument, show_reference};
+use crate::document::IsometricBinding;
 use crate::edit::{AssetRef, EditError, Kind, deletion_set};
-use crate::isometric::Isometric;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -123,24 +123,12 @@ fn offset_copy(data: &mut Value) -> Result<(), DocumentEditError> {
         .map_err(|_| DocumentEditError::InvalidCopy)?
         .position;
     // The editor's duplicate offset is 32 Scene units right and down.
-    let mut position = [position[0] + 32.0, position[1] - 32.0];
-    if let Some(settings) = data.get_mut("isometric") {
-        let number = |key| settings[key].as_f64().ok_or(DocumentEditError::InvalidCopy);
-        let iso = Isometric::new(
-            [number("x")?, number("y")?, number("z")?],
-            [number("tile_width")?, number("tile_height")?],
-            settings["snap"]
-                .as_bool()
-                .ok_or(DocumentEditError::InvalidCopy)?,
-        )
-        .map_err(DocumentEditError::Isometric)?;
-        let (updated, snapped) = iso
-            .update_from_world(position)
-            .map_err(DocumentEditError::Isometric)?;
-        let [x, y, _] = updated.grid();
-        settings["x"] = x.into();
-        settings["y"] = y.into();
-        position = snapped;
+    let position = [position[0] + 32.0, position[1] - 32.0];
+    if let Some(binding) = IsometricBinding::parse(data).map_err(DocumentEditError::Isometric)? {
+        return binding
+            .move_to(position)
+            .and_then(|updated| updated.write(data))
+            .map_err(DocumentEditError::Isometric);
     }
     data["px"] = position[0].into();
     data["py"] = position[1].into();

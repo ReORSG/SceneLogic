@@ -8,6 +8,7 @@ mod audio;
 mod button;
 mod edit;
 mod frame;
+mod isometric;
 mod layout;
 mod loading;
 mod prepare;
@@ -24,6 +25,7 @@ pub use audio::{AudioBindings, AudioRegistration, AudioSelection, AudioWireError
 pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use frame::{FrameAsset, FrameState, SceneFrame};
+pub use isometric::{IsometricBinding, IsometricBindingError};
 pub use layout::DocumentLayoutError;
 pub use loading::{DocumentLoadError, asset_dependencies};
 pub use prepare::{DocumentPrepareError, PreparedDocument};

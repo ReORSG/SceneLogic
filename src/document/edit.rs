@@ -20,7 +20,7 @@ pub enum DocumentEditError {
     InitialToggle(String),
     InvalidConversion,
     InvalidCopy,
-    Isometric(crate::isometric::IsometricError),
+    Isometric(super::IsometricBindingError),
     Window(super::WindowBindingError),
     Group(String),
 }
