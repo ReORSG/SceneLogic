@@ -184,6 +184,14 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     hero: {frameRect: "{2,3,4,8}", rotated: true, sourceSize: "{12,10}", offset: "{1,-2}"},
   }])));
   assert.deepEqual(jsonFrames, {ok: true, value: atlas.value.frames});
+  const nativeFrames = runTools("atlas-frame-geometry", [
+    {frame: [2, 3, 8, 4], rotated: true, sourceSize: [12, 10], offset: [1, -2]},
+    {frame: [2, 3, 8, 4], sourceSize: [1, 1]},
+  ]);
+  assert.equal(nativeFrames.status, 0, nativeFrames.stderr);
+  assert.deepEqual(JSON.parse(nativeFrames.stdout), [
+    {frame: [2, 3, 8, 4, 12, 10, 3, 5, true]}, {error: "Invalid atlas frame geometry"},
+  ]);
   assert.deepEqual([...nativeBytes], [0, 1, 2, 255]);
   assert.deepEqual([...bytes], [...nativeBytes]);
 
