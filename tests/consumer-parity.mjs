@@ -496,7 +496,11 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   const particleResult = runTools("read-xml-atlas", records(particle));
   assert.equal(particleResult.status, 0, particleResult.stderr);
   const nativeParticle = JSON.parse(particleResult.stdout);
+  assert.equal(nativeParticle.kind, "particle");
   assert.deepEqual(nativeParticle.document.object.textureImageData, {data:"000102ff"});
+  const incomplete = runTools("read-xml-atlas", records(dict({maxParticles:leaf("integer", "1")})));
+  assert.equal(incomplete.status, 0, incomplete.stderr);
+  assert.equal(JSON.parse(incomplete.stdout).kind, "unknown");
   particle.children.at(-1).children[3].text = "256";
   assert.match(runTools("read-xml-atlas", records(particle)).stderr, /Invalid embedded particle image/);
   const [conflict] = client.read_xml_plist_atlas(JSON.stringify(embedded),

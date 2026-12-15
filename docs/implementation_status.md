@@ -707,3 +707,8 @@ is pending.
 Client particle preflight resolves `textureFileName` relative to the canonical
 plist path returned by installed asset storage. Its diagnostics identify the
 authored plist reference when no installed path can be resolved.
+
+Tools preview, resource diagnostics and migration now consume the plist kind
+from the native decoder. Particle classification uses the same SceneLogic
+extractor as Client, so a partial emitter or an atlas with emitter keys cannot
+be treated as a particle by only one Tools entry point.
