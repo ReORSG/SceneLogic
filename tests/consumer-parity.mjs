@@ -526,6 +526,20 @@ test("Client and Tools project and hit the same transformed image", async () => 
       assert.equal(Boolean(preview.sprite_hit(...screen, ...bounds)), expected);
       assert.equal(value(render("hit", [node, viewport, origin, ...screen])), expected);
     }
+    const idleEdge = project([49, -39]);
+    const idleCorner = project(corners[0]);
+    const center = project([0, 0]);
+    for (const factor of [0.02, 0.5, 1]) {
+      const press = preview.button_press_scale(factor);
+      assert.equal(press, factor);
+      preview.sprite_geometry(placement.px, placement.py, placement.sx, placement.sy, placement.rotate, flip, press);
+      const corner = project(corners[0]);
+      for (const [axis, coordinate] of corner.entries()) {
+        assert.ok(Math.abs(coordinate - (center[axis] + (idleCorner[axis] - center[axis]) * press)) < 1e-9);
+      }
+      assert.equal(Boolean(preview.sprite_hit(...idleEdge, ...bounds)), true);
+      assert.equal(value(render("hit", [node, viewport, origin, ...idleEdge])), true);
+    }
   }
   for (const [zoom, panX, panY] of [[1, 0, 0], [2, 37, -21], [0.5, -19, 42]]) {
     preview.editor_camera(zoom, panX, panY);
