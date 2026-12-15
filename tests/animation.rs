@@ -302,8 +302,14 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
             []
         ])
     );
-    request["settings"]["emitterType"] = serde_json::json!(1);
-    assert_eq!(raster(&request), serde_json::json!([[], [], [], []]));
+    for mode in [
+        serde_json::json!(1),
+        serde_json::json!(0.5),
+        serde_json::json!("unknown"),
+    ] {
+        request["settings"]["emitterType"] = mode;
+        assert_eq!(raster(&request), serde_json::json!([[], [], [], []]));
+    }
     request["display_keys"] = serde_json::json!([[30, 0], [0, -1]]);
     assert_eq!(
         raster_samples_json(&request.to_string()),

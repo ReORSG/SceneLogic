@@ -790,3 +790,7 @@ through the native bridge, alongside fractional and repeated timestamps.
 Client now uses an upper-bound search in normalized Armature tracks. This
 matches the shared Timeline and Tools sampling strategy without scanning all
 earlier keys on each drawn frame.
+
+Tools previews a particle emitter as Gravity only when its decoded mode is
+exactly zero, as in the shared sampler. Fractional and unrecognized mode
+values do not enter the Gravity renderer.
