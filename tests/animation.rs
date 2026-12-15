@@ -74,6 +74,31 @@ fn animation_sprite_bounds_include_pivot_rotation_and_all_visible_parts() {
 }
 
 #[test]
+fn sprite_pixel_projection_preserves_pivot_crop_and_uv_reflection() {
+    use scene_logic::animation::SpriteGeometry;
+    use scene_logic::geometry::Affine;
+    use scene_logic::uv::{TextureSize, UvRect};
+
+    let mut sprite = SpriteGeometry::new(
+        Affine([0.0, 1.0, -1.0, 0.0, 10.0, 20.0]),
+        TextureSize::new(8, 4).unwrap(),
+        [0.25, 0.75],
+        1.0,
+        0,
+    )
+    .unwrap()
+    .unwrap();
+    sprite.patch.uv = UvRect::new([0.25, 0.25, 0.75, 0.75]).unwrap();
+    let source = TextureSize::new(16, 8).unwrap();
+    let normal = sprite.pixel_to_world(source, [false; 2]).unwrap();
+    assert_eq!(normal.project([4.0, 2.0]), [9.0, 18.0]);
+    assert_eq!(normal.project([12.0, 6.0]), [13.0, 26.0]);
+    let flipped = sprite.pixel_to_world(source, [true; 2]).unwrap();
+    assert_eq!(flipped.project([4.0, 2.0]), [13.0, 26.0]);
+    assert_eq!(flipped.project([12.0, 6.0]), [9.0, 18.0]);
+}
+
+#[test]
 fn legacy_armature_timeline_samples_preroll_and_repeated_keys() {
     let key = |frame, x, display| Keyframe {
         frame,

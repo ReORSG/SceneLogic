@@ -53,6 +53,41 @@ impl SpriteGeometry {
             },
         }))
     }
+
+    /// Maps source pixel edges to the authored sprite quad. Pixel Y starts
+    /// at the top of the source; local sprite Y starts at the bottom.
+    pub fn pixel_to_world(
+        &self,
+        source: TextureSize,
+        flip_uv: [bool; 2],
+    ) -> Result<Affine, SpriteGeometryError> {
+        let local = self.patch.local;
+        let source = source.extent();
+        let [u0, v0, u1, v1] = self.patch.uv.edges();
+        let near = [u0, v0];
+        let span = [u1 - u0, v1 - v0];
+        let reversed = [flip_uv[0] ^ self.patch.flip_x, !flip_uv[1]];
+        // Each pixel step covers quad extent / sampled source extent.
+        let scale = std::array::from_fn(|axis| local.size[axis] / (source[axis] * span[axis]));
+        // The cropped source start maps to the near or far edge. Subtract
+        // the signed displacement to recover the full texture's pixel origin.
+        let origin = std::array::from_fn(|axis| {
+            let cropped_start = near[axis] * source[axis] * scale[axis];
+            local.origin[axis]
+                + if reversed[axis] {
+                    local.size[axis] + cropped_start
+                } else {
+                    -cropped_start
+                }
+        });
+        let result = self
+            .matrix
+            .compose(Affine::placement(origin, scale, 0.0, reversed));
+        if !result.0.into_iter().all(f64::is_finite) {
+            return Err(SpriteGeometryError::InvalidGeometry);
+        }
+        Ok(result)
+    }
 }
 
 pub fn sprite_bounds(

@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+SceneLogic can project source pixels through the same animation quad
+used for bounds and draw planning. It handles UV cropping and independent
+reflections, while preserving the authored pivot. Tools CPU and GPU
+preview adapters require a newer pin to adopt the pixel mapping (S18).
+
 Tools' preview route requests use the same transition ticket controller
 as Client. A newer preview request supersedes a pending request. Tools
 validates the destination identity before BGM preparation and commits

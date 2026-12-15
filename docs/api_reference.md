@@ -27,6 +27,10 @@ texture dimensions and owner transform and draws the resulting commands.
 `animation::blend_factors` validates integer source and destination factors
 for both sprites and particles. The particle plist adapter retains the
 legacy preview's numeric truncation before validation.
+Use `SpriteGeometry::pixel_to_world` to project source texture pixels
+through the sprite's UV crop, pivot and transform. It accepts horizontal
+and vertical UV reflections while keeping camera and screen projection
+in the calling adapter.
 
 `Label::raster_key` identifies a raster by its text, font reference, size
 and decoded RGBA. Use it to deduplicate labels before reserving pixels in
