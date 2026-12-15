@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {test} from "node:test";
@@ -20,6 +21,23 @@ function runTools(operation, input) {
   if (result.error) throw result.error;
   return result;
 }
+
+test("Tools validates the SceneID prefixes used by Client publication", () => {
+  const names = ["home", "unit_hub", "title"];
+  const entries = names.map(name => [name, [...createHash("sha256").update(name).digest()]]);
+  const valid = runTools("validate-scene-ids", entries);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.deepEqual(JSON.parse(valid.stdout), entries.map(([, bytes]) => Buffer.from(bytes).readUIntBE(0, 6)));
+
+  const [, titleDigest] = entries[2];
+  const otherDigest = titleDigest.map((byte, index) => index >= 6 ? byte ^ 255 : byte);
+  const collision = runTools("validate-scene-ids", [entries[2], ["other", otherDigest]]);
+  assert.equal(collision.status, 1);
+  assert.match(collision.stderr, /title, other: SceneID collision/);
+  const zero = runTools("validate-scene-ids", [["zero", Array(32).fill(0)]]);
+  assert.equal(zero.status, 1);
+  assert.match(zero.stderr, /zero: SceneID is zero/);
+});
 
 test("Client and Tools agree on atlas restoration and packed bounds", () => {
   for (const rotated of [false, true]) {

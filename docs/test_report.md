@@ -86,7 +86,7 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown --bin s
 node --test tests/consumer-parity.mjs
 ```
 
-All twenty-four tests passed on Windows. They compare atlas restoration and bounds
+All twenty-five tests passed on Windows. They compare atlas restoration and bounds
 rejection, animation dependency resolution, single-hit pointer input (S13) and
 animation timing (S18).
 The pointer test covers ownership, activation once, busy state, expired layout,
@@ -160,6 +160,8 @@ wrap and a finite clip's final held frame (S18).
 The BGM test compares automatic selection for zero, one and multiple tracks,
 as well as explicit valid and unknown names, through Client WASM and both
 Tools adapters (S20).
+The Tools save-time SceneID test checks the big-endian SHA-256 prefix and
+injects zero and colliding IDs through the native bridge (S02).
 
 End-to-end Client/Tools parity for drawing, input, playback and the remaining
 shared contracts still needs verification.
