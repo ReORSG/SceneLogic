@@ -6,6 +6,9 @@ the inclusive 1..7680 by 1..4320 viewport dimensions (S12).
 Tools save validation builds its scroll membership index with the same
 shared function as Client. Rejected drafts still list individual missing
 or duplicate references using the editor's diagnostics (S12).
+Tools uses the shared document transaction for creating, updating,
+renaming and removing scroll groups. Edits to incomplete drafts retain
+the editor's existing repair path (S22).
 Animation bounds and scroll content can use the same world-space bounds
 accumulator. The accumulator accepts rotated and reflected draw rectangles
 before clipping or applying a scroll offset. Animation framing uses it in
