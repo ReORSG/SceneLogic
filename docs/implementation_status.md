@@ -89,6 +89,9 @@ requires the newer submodule pin (S22).
 Tools checks the saved Scene name set for zero and colliding IDs before save.
 Python supplies SHA-256 digests and SceneLogic interprets their u48 prefixes.
 The save check retains the existing authoring name policy (S02).
+Tools' Quest route preflight passes exact authored button names to the shared
+control lookup. The native bridge now returns unique and ambiguous names
+directly. Saved Scene traversal still uses the Python adapter (S24).
 
 | Scope | Current status |
 |---|---|

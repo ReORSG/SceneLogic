@@ -39,6 +39,17 @@ test("Tools validates the SceneID prefixes used by Client publication", () => {
   assert.match(zero.stderr, /zero: SceneID is zero/);
 });
 
+test("Tools Quest button classification preserves exact authored names", () => {
+  const embedded = "日本語\nbutton";
+  const names = ["dup", "Root", embedded, "root", "dup"];
+  const result = runTools("classify-buttons", names);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [["Root", "root", embedded], ["dup"]]);
+  const invalid = runTools("classify-buttons", [" "]);
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /EmptyKey/);
+});
+
 test("Client and Tools agree on atlas restoration and packed bounds", () => {
   for (const rotated of [false, true]) {
     const frame = {x: 3, y: 7, sw: 4, sh: 8, width: 12, height: 14, ox: 2, oy: 1, rotated};
