@@ -13,44 +13,64 @@ impl SceneDocument {
         name: &str,
         child_names: &BTreeMap<AssetRef, String>,
     ) -> Result<Self, DocumentEditError> {
-        let layout = self.layout().map_err(DocumentEditError::Layout)?;
-        let node = layout
-            .nodes
-            .get(source)
-            .ok_or_else(|| DocumentEditError::Edit(EditError::UnknownAsset(source.clone())))?;
-        if node.owner.is_some() || !layout.layers.contains(source) {
+        if child_names.contains_key(source) {
             return Err(DocumentEditError::InvalidCopy);
         }
-        let subtree = deletion_set(
+        let mut names = child_names.clone();
+        names.insert(source.clone(), name.to_owned());
+        // Duplicate positions shift 32 Scene units right and down.
+        self.copy_roots(
+            self,
             &BTreeSet::from([source.clone()]),
+            &names,
+            [32.0, -32.0],
+        )
+    }
+
+    /// Copy root snapshots and their descendants as one edit.
+    ///
+    /// Names must be supplied for all copied nodes. The relative source layer
+    /// order is preserved as a block after the destination's existing layers.
+    pub fn copy_roots(
+        &self,
+        source: &Self,
+        roots: &BTreeSet<AssetRef>,
+        new_names: &BTreeMap<AssetRef, String>,
+        offset: [f64; 2],
+    ) -> Result<Self, DocumentEditError> {
+        let layout = source.layout().map_err(DocumentEditError::Layout)?;
+        let destination = self.layout().map_err(DocumentEditError::Layout)?;
+        for reference in roots {
+            let node = layout.nodes.get(reference).ok_or_else(|| {
+                DocumentEditError::Edit(EditError::UnknownAsset(reference.clone()))
+            })?;
+            if node.owner.is_some() || !layout.layers.contains(reference) {
+                return Err(DocumentEditError::InvalidCopy);
+            }
+        }
+        let subtree = deletion_set(
+            roots,
             layout
                 .nodes
                 .iter()
                 .map(|(reference, node)| (reference, node.owner.as_ref())),
         )
         .map_err(DocumentEditError::Edit)?;
-        if child_names.len() + 1 != subtree.len() {
+        if roots.is_empty() || new_names.len() != subtree.len() {
             return Err(DocumentEditError::InvalidCopy);
         }
         let mut names = BTreeMap::new();
         let mut destinations = BTreeSet::new();
         for reference in &subtree {
-            let new_name = if reference == source {
-                name
-            } else {
-                child_names
-                    .get(reference)
-                    .ok_or(DocumentEditError::InvalidCopy)?
-            };
-            let destination = AssetRef::new(reference.parts().0, new_name)
+            let new_name = new_names
+                .get(reference)
+                .ok_or(DocumentEditError::InvalidCopy)?;
+            let copied = AssetRef::new(reference.parts().0, new_name)
                 .ok_or(DocumentEditError::InvalidName)?;
-            if layout.nodes.contains_key(&destination) || !destinations.insert(destination.clone())
-            {
-                return Err(DocumentEditError::Edit(EditError::NameCollision(
-                    destination,
-                )));
+            if destination.nodes.contains_key(&copied) || !destinations.insert(copied.clone()) {
+                return Err(DocumentEditError::Edit(EditError::NameCollision(copied)));
             }
-            names.insert(reference.as_str(), destination);
+            names.insert(reference.as_str(), copied);
         }
         // The appended subtree retains its original relative draw order.
         let layers: BTreeMap<_, _> = layout
@@ -58,26 +78,38 @@ impl SceneDocument {
             .iter()
             .filter(|reference| subtree.contains(*reference))
             .enumerate()
-            .map(|(index, reference)| (reference.as_str(), layout.layers.len() + index))
+            .map(|(index, reference)| (reference.as_str(), destination.layers.len() + index))
             .collect();
-        let mut copy = node.data.clone();
-        offset_copy(&mut copy)?;
-        let kind = source.parts().0;
-        if kind == Kind::Toggle {
-            copy.as_object_mut()
-                .ok_or(DocumentEditError::InvalidCopy)?
-                .remove("group");
-            rename_copy_events(&mut copy, &names, &layers)?;
-        }
         let mut next = self.clone();
-        next.assets.registry_mut(kind).insert(name.to_owned(), copy);
-        let reference = names[source.as_str()].as_str();
-        next.asset_order.push(reference.to_owned());
-        for group in next.scroll_groups.values_mut() {
-            if let Some(members) = group.get_mut("members").and_then(Value::as_array_mut)
-                && members.iter().any(|member| member == source.as_str())
-            {
-                members.push(reference.into());
+        for reference in layout
+            .layers
+            .iter()
+            .filter(|reference| roots.contains(*reference))
+        {
+            let mut copy = layout.nodes[reference].data.clone();
+            offset_copy(&mut copy, offset)?;
+            let copied = &names[reference.as_str()];
+            let (kind, name) = copied.parts();
+            if kind == Kind::Toggle {
+                copy.as_object_mut()
+                    .ok_or(DocumentEditError::InvalidCopy)?
+                    .remove("group");
+                rename_copy_events(&mut copy, &names, &layers)?;
+            }
+            next.assets.registry_mut(kind).insert(name.to_owned(), copy);
+            next.asset_order.push(copied.as_str().to_owned());
+            for (name, group) in &source.scroll_groups {
+                let was_member = group["members"].as_array().is_some_and(|members| {
+                    members.iter().any(|member| member == reference.as_str())
+                });
+                if was_member
+                    && let Some(members) = next
+                        .scroll_groups
+                        .get_mut(name)
+                        .and_then(|group| group["members"].as_array_mut())
+                {
+                    members.push(copied.as_str().into());
+                }
             }
         }
         next.layout().map_err(DocumentEditError::Layout)?;
@@ -118,12 +150,15 @@ fn rename_copy_events(
     Ok(())
 }
 
-fn offset_copy(data: &mut Value) -> Result<(), DocumentEditError> {
+fn offset_copy(data: &mut Value, offset: [f64; 2]) -> Result<(), DocumentEditError> {
     let position = crate::document::placement(data)
         .map_err(|_| DocumentEditError::InvalidCopy)?
         .position;
-    // The editor's duplicate offset is 32 Scene units right and down.
-    let position = [position[0] + 32.0, position[1] - 32.0];
+    // The copied position is the source position plus the requested displacement.
+    let position = std::array::from_fn(|axis| position[axis] + offset[axis]);
+    if !position.into_iter().all(f64::is_finite) {
+        return Err(DocumentEditError::InvalidCopy);
+    }
     if let Some(binding) = IsometricBinding::parse(data).map_err(DocumentEditError::Isometric)? {
         return binding
             .move_to(position)

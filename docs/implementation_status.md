@@ -82,6 +82,10 @@ Client clips with durations beyond u32; adoption requires a newer pin (S18).
 Tools BGM picker and native preview request use the same SceneLogic
 registration selection. Both entry points were compared with Client WASM
 for automatic and explicit requests (S20).
+The shared document edit can copy several root snapshots as one transaction.
+It preserves their authored layer order, assigns an explicit name to each
+copied descendant and remaps references among them. Tools clipboard wiring
+requires the newer submodule pin (S22).
 
 | Scope | Current status |
 |---|---|

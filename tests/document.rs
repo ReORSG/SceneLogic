@@ -513,6 +513,55 @@ fn duplicate_toggle_keeps_text_and_appends_a_distinct_show_subtree() {
 }
 
 #[test]
+fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
+    use scene_logic::edit::AssetRef;
+    use serde_json::json;
+
+    let title = SceneName::new("title").unwrap();
+    let destination = SceneDocument::parse(SCENE, title).unwrap();
+    let mut source = destination.clone();
+    let place = json!({"px": 5, "py": 11, "sx": 1, "sy": 1, "rotate": 0});
+    source.assets.ui.image.insert("panel".into(), place.clone());
+    source.assets.ui.toggle.insert(
+        "menu".into(),
+        json!({
+            "px": 5, "py": 11, "sx": 1, "sy": 1, "rotate": 0, "group": "tabs",
+            "events": [
+                {"type": "show_existing", "target": "ui.image.panel"},
+                {"type": "show", "asset": {"group":"image", "name":"inner", "layer": 1,
+                    "critical": false, "prefetch": false, "data": place}}
+            ],
+        }),
+    );
+    source.asset_order = ["ui.toggle button.menu".into(), "ui.image.panel".into()].into();
+    let menu = AssetRef::parse("ui.toggle button.menu").unwrap();
+    let panel = AssetRef::parse("ui.image.panel").unwrap();
+    let inner = AssetRef::parse("ui.image.inner").unwrap();
+    let roots = [panel.clone(), menu.clone()].into();
+    let names = [
+        (panel, "panel_2".into()),
+        (menu, "menu_2".into()),
+        (inner, "inner_2".into()),
+    ]
+    .into();
+    let next = destination
+        .copy_roots(&source, &roots, &names, [64.0, -64.0])
+        .unwrap();
+    assert!(destination.asset_order.is_empty());
+    assert_eq!(
+        next.asset_order,
+        ["ui.toggle button.menu_2", "ui.image.panel_2"]
+    );
+    let copied = &next.assets.ui.toggle["menu_2"];
+    assert_eq!(copied["events"][0]["target"], "ui.image.panel_2");
+    assert_eq!(copied["events"][1]["asset"]["name"], "inner_2");
+    assert_eq!(copied["events"][1]["asset"]["layer"], 1);
+    assert_eq!(copied["px"], 69.0);
+    assert_eq!(copied["py"], -53.0);
+    assert!(next.copy_roots(&source, &roots, &names, [0.0; 2]).is_err());
+}
+
+#[test]
 fn attached_text_on_an_embedded_asset_registers_the_original_font() {
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file": "./assets/ui/tab.png", "uv": {
