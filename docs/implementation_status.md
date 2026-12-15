@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `f4a2be7` uses the shared font byte limit when reading project fonts.
+Its native and WebView adapters now reject missing and extra attached-label
+fields consistently with Client (S19). Both Tools builds, Clippy and the
+combined 84 Node tests passed. The Python font raster tests require Pillow
+and pytest, which were unavailable in the local environment.
+
 Tools `369ab08` applies the validated SceneLogic layer order to drawing,
 input and scroll membership in saved Scene previews (S03). Drafts still use
 the editable WASM layout. The cross-consumer test checks the saved preview

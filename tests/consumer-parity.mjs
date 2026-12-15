@@ -181,7 +181,8 @@ test("Tools extracts validated text labels from a shared Scene layout", () => {
   assert.deepEqual(JSON.parse(valid.stdout), [[
     "ui.image.panel.texts[0]",
     {text: label.text, font: label.font, font_size: label.font_size},
-    {code: 0, spacing: 4, rgba: [51, 102, 153, 128], font_path: "assets/fonts/ui.ttc", font_face: 0},
+    {code: 0, spacing: 4, rgba: [51, 102, 153, 128], font_path: "assets/fonts/ui.ttc", font_face: 0,
+      font_max_bytes: 32 * 1024 * 1024},
   ]]);
   const preview = runTools("preview-scene-document", document);
   assert.equal(preview.status, 0, preview.stderr);
@@ -1428,14 +1429,15 @@ test("Client and Tools agree on attached text field validation", async () => {
       animation: {}, background: {}, bgm: {}, se: {}},
     asset_order: ["ui.image.base"], critical: [], prefetch: [],
   };
-  const cases = [[{}, 0], [{text: "   "}, 2],
+  const cases = [[{}, 0], [{extra: true}, 1], [{color: undefined}, 1], [{text: "   "}, 2],
     [{offset_x: 1_000_001}, 3], [{font_size: 513}, 4],
     [{font: "./assets/../ui.ttf"}, 5], [{font: "./assets/.scene_generated/ui.ttf"}, 5],
     [{font: "./assets/font/ui%20.ttf"}, 5], [{color: "#ffffff"}, 6]];
   const native = runTools("validate-text-labels", cases.map(([fields]) => ({...label, ...fields})));
   assert.equal(native.status, 0, native.stderr);
   assert.deepEqual(JSON.parse(native.stdout), cases.map(([, code]) =>
-    code === 0 ? {code, spacing: 4, rgba: [255, 153, 51, 170], font_path: "assets/font/ui.TTC", font_face: 0} : {code}));
+    code === 0 ? {code, spacing: 4, rgba: [255, 153, 51, 170], font_path: "assets/font/ui.TTC",
+      font_face: 0, font_max_bytes: 32 * 1024 * 1024} : {code}));
   for (const [fields, code] of cases) {
     const text = {...label, ...fields};
     image.texts = [text];
