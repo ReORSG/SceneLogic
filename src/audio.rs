@@ -60,9 +60,12 @@ impl Volume {
     }
 }
 
+pub type Track<'a> = AudioTrack<&'a str>;
+pub type OwnedTrack = AudioTrack<String>;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Track<'a> {
-    pub content_id: &'a str,
+pub struct AudioTrack<Id> {
+    pub content_id: Id,
     pub looped: bool,
     pub volume: Volume,
 }
@@ -73,32 +76,60 @@ pub struct Token {
     sequence: u64,
 }
 
+impl Token {
+    pub fn generation(self) -> u64 {
+        self.generation
+    }
+
+    pub fn sequence(self) -> u64 {
+        self.sequence
+    }
+}
+
+pub type BgmIntent<'a> = BgmCommand<&'a str>;
+pub type EffectIntent<'a> = EffectCommand<&'a str>;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BgmIntent<'a> {
+pub enum BgmCommand<Id> {
     Keep,
     Stop,
-    Start(Track<'a>),
+    Start(AudioTrack<Id>),
     AwaitPermission,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EffectIntent<'a> {
-    Load { token: Token, reference: &'a str },
-    Play { token: Token, reference: &'a str },
+pub enum EffectCommand<Id> {
+    Load { token: Token, reference: Id },
+    Play { token: Token, reference: Id },
     Drop,
 }
 
-#[derive(Default)]
-pub struct Audio<'a> {
+pub type Audio<'a> = AudioState<&'a str>;
+pub type OwnedAudio = AudioState<String>;
+
+pub struct AudioState<Id> {
     generation: u64,
     serial: u64,
-    playing: Option<Track<'a>>,
-    pending_bgm: Option<(Token, Track<'a>)>,
-    seen_effects: BTreeSet<(u64, &'a str)>,
-    effects: BTreeMap<u64, (&'a str, bool)>,
+    playing: Option<AudioTrack<Id>>,
+    pending_bgm: Option<(Token, AudioTrack<Id>)>,
+    seen_effects: BTreeMap<u64, BTreeSet<Id>>,
+    effects: BTreeMap<u64, (Id, bool)>,
 }
 
-impl<'a> Audio<'a> {
+impl<Id> Default for AudioState<Id> {
+    fn default() -> Self {
+        Self {
+            generation: 0,
+            serial: 0,
+            playing: None,
+            pending_bgm: None,
+            seen_effects: BTreeMap::new(),
+            effects: BTreeMap::new(),
+        }
+    }
+}
+
+impl<Id: Clone + Ord> AudioState<Id> {
     pub fn begin_scene(&mut self) -> Result<Vec<Token>, AudioError> {
         let current = self.generation;
         self.generation = current.checked_add(1).ok_or(AudioError::Exhausted)?;
@@ -117,7 +148,7 @@ impl<'a> Audio<'a> {
         self.generation
     }
 
-    pub fn prepare_bgm(&mut self, track: Track<'a>) -> Result<Token, AudioError> {
+    pub fn prepare_bgm(&mut self, track: AudioTrack<Id>) -> Result<Token, AudioError> {
         let token = self.token()?;
         self.pending_bgm = Some((token, track));
         Ok(token)
@@ -127,29 +158,30 @@ impl<'a> Audio<'a> {
         &mut self,
         token: Token,
         permitted: bool,
-    ) -> Result<BgmIntent<'a>, AudioError> {
+    ) -> Result<BgmCommand<Id>, AudioError> {
         let (_, track) = self
             .pending_bgm
+            .as_ref()
             .filter(|(pending, _)| *pending == token && token.generation == self.generation)
             .ok_or(AudioError::Stale)?;
-        if self.playing == Some(track) {
+        if self.playing.as_ref() == Some(track) {
             self.pending_bgm = None;
-            return Ok(BgmIntent::Keep);
+            return Ok(BgmCommand::Keep);
         }
         if !permitted {
-            return Ok(BgmIntent::AwaitPermission);
+            return Ok(BgmCommand::AwaitPermission);
         }
-        self.pending_bgm = None;
-        self.playing = Some(track);
-        Ok(BgmIntent::Start(track))
+        let (_, track) = self.pending_bgm.take().ok_or(AudioError::Stale)?;
+        self.playing = Some(track.clone());
+        Ok(BgmCommand::Start(track))
     }
 
-    pub fn silence(&mut self) -> BgmIntent<'a> {
+    pub fn silence(&mut self) -> BgmCommand<Id> {
         self.pending_bgm = None;
         if self.playing.take().is_some() {
-            BgmIntent::Stop
+            BgmCommand::Stop
         } else {
-            BgmIntent::Keep
+            BgmCommand::Keep
         }
     }
 
@@ -157,29 +189,34 @@ impl<'a> Audio<'a> {
         &mut self,
         generation: u64,
         activation: u64,
-        reference: &'a str,
-    ) -> Result<EffectIntent<'a>, AudioError> {
+        reference: Id,
+    ) -> Result<EffectCommand<Id>, AudioError> {
         if generation != self.generation {
             return Err(AudioError::Stale);
         }
-        if self.seen_effects.contains(&(activation, reference)) {
+        let seen = self.seen_effects.entry(activation).or_default();
+        if seen.contains(&reference) {
             return Err(AudioError::DuplicateEffect);
         }
         if self.effects.len() >= MAX_SIMULTANEOUS_EFFECTS {
-            self.seen_effects.insert((activation, reference));
+            seen.insert(reference);
             return Err(AudioError::EffectLimit);
         }
         let token = self.token()?;
-        self.seen_effects.insert((activation, reference));
-        self.effects.insert(token.sequence, (reference, false));
-        Ok(EffectIntent::Load { token, reference })
+        self.seen_effects
+            .entry(activation)
+            .or_default()
+            .insert(reference.clone());
+        self.effects
+            .insert(token.sequence, (reference.clone(), false));
+        Ok(EffectCommand::Load { token, reference })
     }
 
     pub fn finish_effect(
         &mut self,
         token: Token,
         ready_and_permitted: bool,
-    ) -> Result<EffectIntent<'a>, AudioError> {
+    ) -> Result<EffectCommand<Id>, AudioError> {
         if token.generation != self.generation {
             return Err(AudioError::Stale);
         }
@@ -192,10 +229,13 @@ impl<'a> Audio<'a> {
         }
         if ready_and_permitted {
             *playing = true;
-            Ok(EffectIntent::Play { token, reference })
+            Ok(EffectCommand::Play {
+                token,
+                reference: reference.clone(),
+            })
         } else {
             self.effects.remove(&token.sequence);
-            Ok(EffectIntent::Drop)
+            Ok(EffectCommand::Drop)
         }
     }
 

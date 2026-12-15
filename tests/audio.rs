@@ -1,5 +1,6 @@
 use scene_logic::audio::{
-    Audio, AudioError, BgmIntent, BgmSelection, BgmTarget, EffectIntent, Track, Volume, select_bgm,
+    Audio, AudioError, BgmCommand, BgmIntent, BgmSelection, BgmTarget, EffectCommand, EffectIntent,
+    OwnedAudio, OwnedTrack, Track, Volume, select_bgm,
 };
 use std::collections::BTreeSet;
 
@@ -37,6 +38,46 @@ fn bgm_selection_and_generation_refuse_stale_playback() {
     let token = audio.prepare_bgm(track).unwrap();
     assert_eq!(audio.finish_bgm(token, true), Ok(BgmIntent::Keep));
     assert_eq!(audio.silence(), BgmIntent::Stop);
+}
+
+#[test]
+fn owned_audio_keeps_track_and_effect_names_across_loading_boundaries() {
+    let mut audio = OwnedAudio::default();
+    let track = OwnedTrack {
+        content_id: "theme".to_owned(),
+        looped: true,
+        volume: Volume::percent(100).unwrap(),
+    };
+    let music = audio.prepare_bgm(track.clone()).unwrap();
+    assert_eq!(
+        audio.finish_bgm(music, false),
+        Ok(BgmCommand::AwaitPermission)
+    );
+    assert_eq!(
+        audio.finish_bgm(music, true),
+        Ok(BgmCommand::Start(track.clone()))
+    );
+    let generation = audio.generation();
+    let EffectCommand::Load { token, reference } = audio
+        .reserve_effect(generation, 10, format!("se.{}", "hit"))
+        .unwrap()
+    else {
+        panic!("missing effect load");
+    };
+    drop(reference);
+    assert_eq!(token.generation(), generation);
+    assert!(token.sequence() > music.sequence());
+    assert_eq!(
+        audio.finish_effect(token, true),
+        Ok(EffectCommand::Play {
+            token,
+            reference: "se.hit".to_owned()
+        })
+    );
+    assert_eq!(audio.begin_scene().unwrap(), [token]);
+    assert_eq!(audio.finish_effect(token, true), Err(AudioError::Stale));
+    let next = audio.prepare_bgm(track).unwrap();
+    assert_eq!(audio.finish_bgm(next, true), Ok(BgmCommand::Keep));
 }
 
 #[test]
