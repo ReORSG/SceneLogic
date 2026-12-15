@@ -786,3 +786,7 @@ pose without evaluating interpolation at a zero-length progress boundary.
 The Tools Armature raster bridge observes the same key boundary using its
 current pin. Shared consumer coverage checks a negative-zero input frame
 through the native bridge, alongside fractional and repeated timestamps.
+
+Client now uses an upper-bound search in normalized Armature tracks. This
+matches the shared Timeline and Tools sampling strategy without scanning all
+earlier keys on each drawn frame.
