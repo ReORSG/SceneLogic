@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `e78388f` and SceneLogic distinguish a missing legacy image digest
+from a verified all-zero identifier (S23). Missing digests remain usable
+for exact RGBA matching. Tools uses a bridge guard for the installed pin;
+the current crate models absence directly. The native Tools build, Clippy
+and 86 combined Node tests passed.
+
 Tools `6077707` uses its Scene save path rules when opening a saved Scene
 in preview (S02/S14). A direct Python probe read a valid v2 file through
 the Rust bridge and rejected five invalid names. The current specifications

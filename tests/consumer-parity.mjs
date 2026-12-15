@@ -367,6 +367,12 @@ test("Tools selects only an exact generated source match", () => {
   assert.match(check([exact, other]).stderr, /AmbiguousCandidate/);
   assert.match(check([exact, mismatched], mismatched.source).stderr, /InvalidChoice/);
   assert.match(check([mismatched]).stderr, /NoCandidate/);
+  const zero = "0".repeat(32);
+  const legacy = candidates => runTools("select-generated-source", {key: [null, zero], candidates});
+  assert.match(legacy([exact]).stderr, /NoCandidate/);
+  const verifiedLegacy = legacy([exact, {...other, legacy: zero}]);
+  assert.equal(verifiedLegacy.status, 0, verifiedLegacy.stderr);
+  assert.deepEqual(JSON.parse(verifiedLegacy.stdout), other.source);
   const mixed = runTools("select-generated-sources", [
     {key, candidates: [exact, other]},
     {key, candidates: [exact, other], choice: other.source},

@@ -140,9 +140,18 @@ fn generated_png_needs_a_full_crop_and_exact_candidate() {
         source: a,
         restored_size: size,
         rgba_sha256: [4; 32],
-        legacy_identifier: [1; 16],
+        legacy_identifier: Some([1; 16]),
     };
     assert_eq!(choose_source(pixel_id, &[c], None), Ok(a));
+    let without_legacy = Candidate {
+        legacy_identifier: None,
+        ..c
+    };
+    assert_eq!(choose_source(pixel_id, &[without_legacy], None), Ok(a));
+    assert_eq!(
+        choose_source(Identity::LegacyFilename([0; 16]), &[without_legacy], None),
+        Err(MigrationError::NoCandidate)
+    );
     assert_eq!(
         choose_source(legacy, &[c, Candidate { source: b, ..c }], None),
         Err(MigrationError::AmbiguousCandidate)
@@ -179,7 +188,7 @@ fn migration_hashes_restored_rgba_and_only_falls_back_when_png_is_missing() {
     };
     let candidate = rgba.candidate(source, hash);
     assert_eq!(candidate.rgba_sha256, [7; 32]);
-    assert_eq!(candidate.legacy_identifier, [8; 16]);
+    assert_eq!(candidate.legacy_identifier, Some([8; 16]));
     let scene = serde_json::json!({"assets":{"ui":{"image":{"logo":{
         "file":"./assets/.scene_generated/08080808080808080808080808080808.png"
     }}}}});

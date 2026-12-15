@@ -56,7 +56,7 @@ impl<'a> Rgba<'a> {
             source,
             restored_size: self.size,
             rgba_sha256: sha256(&[self.bytes]),
-            legacy_identifier,
+            legacy_identifier: Some(legacy_identifier),
         }
     }
 }

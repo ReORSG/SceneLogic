@@ -114,7 +114,7 @@ pub struct Candidate<'a> {
     pub source: Source<'a>,
     pub restored_size: TextureSize,
     pub rgba_sha256: [u8; 32],
-    pub legacy_identifier: [u8; 16],
+    pub legacy_identifier: Option<[u8; 16]>,
 }
 
 pub fn choose_source<'a>(
@@ -126,7 +126,7 @@ pub fn choose_source<'a>(
         Identity::Rgba { size, sha256 } => {
             candidate.restored_size == size && candidate.rgba_sha256 == sha256
         }
-        Identity::LegacyFilename(identifier) => candidate.legacy_identifier == identifier,
+        Identity::LegacyFilename(identifier) => candidate.legacy_identifier == Some(identifier),
     });
     if let Some(choice) = explicit {
         return matches
