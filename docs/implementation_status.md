@@ -119,6 +119,8 @@ to SceneLogic. The Python host still decodes images, hashes RGBA bytes and
 scans candidate files (S23).
 The migration bridge also uses SceneLogic to choose a unique matching source
 or validate an explicit choice against the measured candidate data (S23).
+The migration planner submits those choices in bounded batches per scene.
+Each reference keeps its own diagnostic and the original report ordering.
 Candidate prescan uses the shared plist reader and passes the decoded
 document to the viewer once a relevant frame is found. Scene sprite preview
 and viewer export reuse the frame's batch-computed restoration plan (S16/S23).

@@ -180,6 +180,15 @@ test("Tools selects only an exact generated source match", () => {
   assert.match(check([exact, other]).stderr, /AmbiguousCandidate/);
   assert.match(check([exact, mismatched], mismatched.source).stderr, /InvalidChoice/);
   assert.match(check([mismatched]).stderr, /NoCandidate/);
+  const mixed = runTools("select-generated-sources", [
+    {key, candidates: [exact, other]},
+    {key, candidates: [exact, other], choice: other.source},
+    {key, candidates: [mismatched]},
+  ]);
+  assert.equal(mixed.status, 0, mixed.stderr);
+  assert.deepEqual(JSON.parse(mixed.stdout), [
+    {error: "AmbiguousCandidate"}, {source: other.source}, {error: "NoCandidate"},
+  ]);
 });
 
 test("Client and Tools agree on atlas restoration and packed bounds", () => {
