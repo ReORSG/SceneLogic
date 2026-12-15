@@ -1,5 +1,7 @@
 use scene_logic::edit::{AssetRef, Kind};
-use scene_logic::index::{IndexError, MAX_SCENE_ID, SceneId, SceneIndex};
+use scene_logic::index::{
+    IndexDocumentError, IndexError, MAX_SCENE_ID, SceneId, SceneIndex, SceneIndexDocument,
+};
 use scene_logic::transition::SceneName;
 
 fn sample_digest(name: &[u8]) -> [u8; 32] {
@@ -24,6 +26,15 @@ fn scene_index_matches_known_sha256_prefixes_and_round_trips() {
         .collect::<Vec<_>>();
     assert_eq!(entries, [(home, 0x4ea140588150), (title, 0xaaf232064610)]);
     assert_eq!(index.name(index.id(home).unwrap()), Some(home));
+    let json = serde_json::to_string(&SceneIndexDocument::from_index(&index)).unwrap();
+    let parsed = SceneIndexDocument::parse(&json).unwrap();
+    assert_eq!(parsed.verify(sample_digest).as_ref(), Ok(&index));
+    let bad =
+        SceneIndexDocument::parse(r#"{"scenes":[{"scene_id":1,"scene_name":"Title"}]}"#).unwrap();
+    assert_eq!(
+        bad.verify(sample_digest),
+        Err(IndexDocumentError::InvalidName("Title"))
+    );
     assert_eq!(SceneIndex::verify(entries, sample_digest), Ok(index));
     assert_eq!(
         SceneIndex::verify([(title, 1)], sample_digest),

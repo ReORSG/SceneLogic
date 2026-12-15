@@ -1,5 +1,7 @@
 use crate::fingerprint::Digest;
+use crate::json;
 use crate::transition::SceneName;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const MAX_SCENE_ID: u64 = (1 << 48) - 1;
@@ -39,6 +41,56 @@ pub enum IndexError<'a> {
 pub struct SceneIndex<'a> {
     by_name: BTreeMap<SceneName<'a>, SceneId>,
     by_id: BTreeMap<SceneId, SceneName<'a>>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SceneIndexDocument {
+    scenes: Vec<SceneIndexEntry>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct SceneIndexEntry {
+    scene_id: u64,
+    scene_name: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum IndexDocumentError<'a> {
+    InvalidName(&'a str),
+    InvalidIndex(IndexError<'a>),
+}
+
+impl SceneIndexDocument {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        json::parse(text)
+    }
+
+    pub fn from_index(index: &SceneIndex<'_>) -> Self {
+        Self {
+            scenes: index
+                .entries()
+                .map(|(name, id)| SceneIndexEntry {
+                    scene_id: id.value(),
+                    scene_name: name.as_str().to_owned(),
+                })
+                .collect(),
+        }
+    }
+
+    pub fn verify(
+        &self,
+        sha256: impl Fn(&[u8]) -> Digest,
+    ) -> Result<SceneIndex<'_>, IndexDocumentError<'_>> {
+        let entries = self.scenes.iter().map(|entry| {
+            let name = SceneName::new(&entry.scene_name)
+                .ok_or(IndexDocumentError::InvalidName(&entry.scene_name))?;
+            Ok((name, entry.scene_id))
+        });
+        SceneIndex::verify(entries.collect::<Result<Vec<_>, _>>()?, sha256)
+            .map_err(IndexDocumentError::InvalidIndex)
+    }
 }
 
 impl<'a> SceneIndex<'a> {
