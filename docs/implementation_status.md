@@ -698,3 +698,8 @@ report which plist has a missing texture. Tools particle preview, dependency
 inspection and Scene diagnostics use the same SceneLogic authoring path check
 for `textureFileName`. The filesystem adapter verifies that the resolved file
 stays under the plist directory. Client particle rendering remains pending.
+
+The shared Gravity sampler now excludes emission midpoints after the authored
+duration, including when the duration falls inside an emission interval. The
+Tools preview applies the same boundary while its shared sampler integration
+is pending.

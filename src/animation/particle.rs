@@ -281,7 +281,11 @@ impl GravityEmitter {
         (first..last)
             .filter_map(|index| {
                 // A particle is born halfway through its interval and lives for its sampled lifespan.
-                let age = elapsed - (index as f64 + 0.5) / rate;
+                let birth = (index as f64 + 0.5) / rate;
+                if birth > last_birth {
+                    return None;
+                }
+                let age = elapsed - birth;
                 let lifetime = self.life.sample(index, 17).max(0.01);
                 (age >= 0.0 && age < lifetime)
                     .then(|| self.particle(index, age, age / lifetime, texture, owner))

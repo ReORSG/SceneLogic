@@ -249,6 +249,15 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
     assert_eq!(particles[0].matrix.0, [0.45, 0.0, 0.0, 0.45, 12.0, 19.0]);
     assert_eq!(particles[0].color, [191, 255, 255, 255]);
     assert_eq!(particles[0].blend, [770, 1]);
+    for (duration, count) in [(0.49, 0), (0.5, 1)] {
+        let mut boundary = fields.clone();
+        boundary.insert("duration".into(), Rc::new(Value::Real(duration)));
+        let emitter = GravityEmitter::from_plist(&Value::Object(boundary)).unwrap();
+        assert_eq!(
+            emitter.sample(90.0, 30.0, [20, 10], owner).unwrap().len(),
+            count
+        );
+    }
     let tool_settings = serde_json::json!({
         "emitterType": false, "maxParticles": 2, "particleLifespan": " 2.0 ",
         "duration": 0.8, "speed": 4, "gravityy": -8, "startParticleSize": 10,
