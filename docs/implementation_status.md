@@ -33,6 +33,8 @@ sound registrations in one pass through shared layout nodes (S03/S04/S15).
 Tools validation checks the structure of planned ExportJson and plist files
 through its shared readers. Warnings identify the affected file, referencing
 assets and whether it is needed for initial display or prefetch (S15–S17).
+Atlas checks also resolve external textures through the same candidate order
+as the viewer, including grouped page names. This check needs no raster decode.
 SceneLogic uses one scroll event decoder for command execution and reference
 updates. It exposes affected event slots for Tools draft edits (S12/S22).
 The Tools adapter still projects slots into a Scene at its current pin.
