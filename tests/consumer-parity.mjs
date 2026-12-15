@@ -255,16 +255,16 @@ test("Client and Tools compare normal image geometry, UV editing and background 
   assert.deepEqual(readUv(), [x, y, w, h, ...uv]);
   assert.equal(preview.preview_uv_convert(...size, 1, x + 0.5, y, w, h), 0);
   assert.equal(preview.preview_uv_convert(...size, 0, 0.01, 0.01, 0.02, 0.02), 0);
-  const normalExtent = edges => {
+  const normalGeometry = edges => {
     const [u0, v0, u1, v1] = edges;
     const result = JSON.parse(client.scene_geometry("imageGeometry", JSON.stringify([
       {width: size[0], height: size[1]}, {uv: {u0, v0, u1, v1}},
     ])));
     assert.equal(result.ok, true, result.error);
-    return [result.value.width, result.value.height];
+    return result.value;
   };
   const assertExtent = (edges, width, height) => {
-    const [actualWidth, actualHeight] = normalExtent(edges);
+    const {width: actualWidth, height: actualHeight} = normalGeometry(edges);
     assert.ok(Math.abs(actualWidth - width) < 1e-12);
     assert.ok(Math.abs(actualHeight - height) < 1e-12);
   };
@@ -272,6 +272,27 @@ test("Client and Tools compare normal image geometry, UV editing and background 
   // Existing Client normal images retain the continuous span at fractional edges.
   assertExtent(authored, 6, 5);
   assert.deepEqual([w, h], [6, 4]);
+  const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
+  const origin = {left: 0, top: 0};
+  const matrix = [1, 0, 0, 1, 0, 0];
+  const clientHit = (geometry, point) => {
+    const result = JSON.parse(client.render_geometry("hit", JSON.stringify([{matrix, geometry}, viewport, origin, ...point])));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  const clientFractional = normalGeometry(authored);
+  const clientInteger = normalGeometry(uv);
+  preview.sprite_geometry(0, 0, 1, 1, 0, 0, 1);
+  for (const [point, fractionalHit, integerHit] of [
+    [[640, 360], true, true],
+    [[640, 357.75], true, false],
+    [[640, 362.25], true, false],
+    [[640, 363], false, false],
+  ]) {
+    assert.equal(clientHit(clientFractional, point), fractionalHit);
+    assert.equal(clientHit(clientInteger, point), integerHit);
+    assert.equal(Boolean(preview.sprite_hit(...point, -w / 2, -h / 2, w / 2, h / 2)), integerHit);
+  }
   preview.preview_uv_projection(10, 8, 100, 40, 20, 32);
   assert.deepEqual([preview.preview_uv_project(5, 3, 0), preview.preview_uv_project(5, 3, 1)], [110, 52]);
   assert.deepEqual([preview.preview_uv_pointer(111, 54, 0), preview.preview_uv_pointer(111, 54, 1)], [6, 4]);

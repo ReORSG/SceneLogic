@@ -13,7 +13,11 @@ changing the default operation for ordinary images. The synthetic
 cross-consumer test uses a 10×8 texture. UV boundaries authored from integer
 pixels yield the same dimensions within floating-point precision. The
 fractional UV `[0.25, 0.1875, 0.85, 0.8125]` yields 6×5 in Client and 6×4 in
-Tools. Comparison against existing Scene assets and hit bounds remains open.
+Tools. For a sprite centered in the scene at unit scale, Client hits at a
+vertical distance of 2.25 pixels from the center and Tools misses. Both miss at
+3 pixels and hit at the center. Using the pixel-authored UV makes the Client
+and Tools hits agree for these points. Existing Scene assets still need to be
+compared before selecting a rounding rule for ordinary images.
 
 ## S08 Slice output bounds
 
