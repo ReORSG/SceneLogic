@@ -560,6 +560,12 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   const [x, y, width, height] = [0, 1, 2, 3].map(index => preview.scroll_frame(index));
   assert.deepEqual({x, y, width, height}, {x: 540, y: 250, width: 120, height: 90});
   assert.deepEqual(render("clip", node, viewport), {x, y, width, height});
+  assert.equal(preview.scroll_geometry(-630, 65, 120, 90, 3), 1);
+  const partial = {...node, clip: {...clip, x: -690}};
+  const [left, top, clippedWidth, clippedHeight] = [0, 1, 2, 3].map(index => preview.scroll_clip(index));
+  assert.deepEqual({x: left, y: top, width: clippedWidth, height: clippedHeight},
+    render("clip", partial, viewport));
+  assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 3), 1);
   for (const [px, py, expected] of [[540, 250, true], [660, 340, true], [539, 250, false], [640, 341, false]]) {
     assert.equal(Boolean(preview.scroll_contains(px, py)), expected);
     assert.equal(render("hit", node, viewport, origin, px, py), expected);
