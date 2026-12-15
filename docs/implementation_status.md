@@ -41,6 +41,9 @@ axis by earlier wheel input, including while editing the viewport.
 Tools rechecks the shared sprite-sheet cache fingerprint after reading a
 cached sheet or rasterizing a new one. A result from changed input bytes is
 discarded, even if timestamps and file sizes match the starting snapshot (S25).
+Widget raster dependencies are resolved before fingerprinting, while images
+still decode on demand. The first decode of a standalone Widget image no
+longer changes the dependency list or invalidates its own sprite sheet.
 Client Scene preparation and geometry calls read sprite and window transforms
 through the shared placement parser. Window sizing still consumes axis scale
 before the shared placement matrix applies rotation and reflection (S05/S08).
