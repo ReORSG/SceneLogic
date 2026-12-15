@@ -174,6 +174,39 @@ fn attached_text_on_an_embedded_asset_registers_the_original_font() {
 }
 
 #[test]
+fn wire_audio_selection_preserves_registration_and_category_loop_rules() {
+    use scene_logic::audio::{BgmSelection, Volume};
+    use scene_logic::document::{AudioBindings, AudioSelection};
+
+    let title = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    let music = serde_json::json!({"file": "./assets/sound/theme.hca"});
+    document.assets.bgm.insert("main".into(), music.clone());
+    document
+        .assets
+        .bgm
+        .insert("alternate".into(), music.clone());
+    document.assets.se.insert("confirm".into(), music);
+    let layout = document.layout().unwrap();
+    let audio = AudioBindings::from_layout(&layout).unwrap();
+    assert_eq!(
+        audio.select_bgm(BgmSelection::Automatic),
+        Ok(AudioSelection::Keep)
+    );
+    let name = String::from("alternate");
+    let AudioSelection::Play(track) = audio.select_bgm(BgmSelection::Named(&name)).unwrap() else {
+        panic!("expected named BGM");
+    };
+    let effect = audio.effect("confirm").unwrap();
+    let volume = Volume::percent(80).unwrap();
+    assert_eq!(track.reference, "bgm.alternate");
+    assert_eq!(track.path, effect.path);
+    assert!(track.track("verified-content", volume).looped);
+    assert!(!effect.track("verified-content", volume).looped);
+    assert!(audio.effect("se.confirm").is_none());
+}
+
+#[test]
 fn embedded_button_transition_reads_conditions_in_wire_order() {
     let title = SceneName::new("title").unwrap();
     let mut document = SceneDocument::parse(SCENE, title).unwrap();

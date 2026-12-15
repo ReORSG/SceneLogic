@@ -1,5 +1,6 @@
 use super::{
-    ButtonState, RepeatEdges, SceneDocument, VisualError, button_appearance, image_source,
+    AudioBindings, AudioWireError, ButtonState, RepeatEdges, SceneDocument, VisualError,
+    button_appearance, image_source,
 };
 use crate::asset::{AssetPath, ImageSource, PathUse};
 use crate::edit::{AssetRef, Kind};
@@ -13,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub enum DocumentLoadError<'a> {
     Asset(AssetRef, VisualError),
     Sound(AssetRef),
+    Audio(AudioWireError),
     Text(super::DocumentTextError),
     Plan(PlanError<'a>),
 }
@@ -74,21 +76,32 @@ pub fn asset_dependencies<'a>(
     layout: &SceneLayout<'a, Value>,
 ) -> Result<BTreeMap<AssetRef, Vec<Dependency<'a>>>, DocumentLoadError<'a>> {
     let texts = super::attached_text(layout).map_err(DocumentLoadError::Text)?;
+    let audio = AudioBindings::from_layout(layout).map_err(DocumentLoadError::Audio)?;
     layout
         .nodes
         .iter()
         .map(|(reference, node)| {
-            let kind = reference.parts().0;
+            let (kind, name) = reference.parts();
             let mut dependencies = sources(kind, node.data)
                 .map_err(|error| DocumentLoadError::Asset(reference.clone(), error))?;
+            if let Some((sound, role)) = match kind {
+                Kind::Bgm => audio.bgm(name).map(|sound| (sound, Role::Bgm)),
+                Kind::Se => audio.effect(name).map(|sound| (sound, Role::Se)),
+                _ => None,
+            } {
+                dependencies.push(Dependency {
+                    path: sound.path.relative(),
+                    role,
+                });
+            }
             if let Some(se) = node.data["se"].as_str().filter(|se| !se.is_empty()) {
-                let sound = AssetRef::new(Kind::Se, se)
-                    .and_then(|key| layout.nodes.get(&key))
+                let sound = audio
+                    .effect(se)
                     .ok_or_else(|| DocumentLoadError::Sound(reference.clone()))?;
-                dependencies.push(
-                    file(sound.data, &["hca"], Role::Se)
-                        .map_err(|error| DocumentLoadError::Asset(reference.clone(), error))?,
-                );
+                dependencies.push(Dependency {
+                    path: sound.path.relative(),
+                    role: Role::Se,
+                });
             }
             if let Some(labels) = texts.get(reference) {
                 dependencies.extend(labels.iter().map(|label| Dependency {
@@ -130,8 +143,7 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
         Kind::Window => vec![file(data, &["png", "jpg"], Role::Image)?],
         Kind::Background => vec![file(data, &["png", "jpg"], Role::Background)?],
         Kind::Animation => vec![file(data, &["exportjson"], Role::Animation)?],
-        Kind::Bgm => vec![file(data, &["hca"], Role::Bgm)?],
-        Kind::Se => vec![file(data, &["hca"], Role::Se)?],
+        Kind::Bgm | Kind::Se => Vec::new(),
     })
 }
 

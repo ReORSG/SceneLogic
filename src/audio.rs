@@ -27,7 +27,7 @@ pub enum AudioError {
 
 pub fn select_bgm<'a>(
     names: &BTreeSet<&'a str>,
-    selection: BgmSelection<'a>,
+    selection: BgmSelection<'_>,
 ) -> Result<BgmTarget<'a>, AudioError> {
     match selection {
         BgmSelection::Silence => Ok(BgmTarget::Silence),
@@ -38,8 +38,11 @@ pub fn select_bgm<'a>(
                 _ => BgmTarget::Keep,
             })
         }
-        BgmSelection::Named(name) if names.contains(name) => Ok(BgmTarget::Play(name)),
-        BgmSelection::Named(_) => Err(AudioError::UnknownRegistration),
+        BgmSelection::Named(name) => names
+            .get(name)
+            .copied()
+            .map(BgmTarget::Play)
+            .ok_or(AudioError::UnknownRegistration),
     }
 }
 
