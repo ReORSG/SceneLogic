@@ -453,6 +453,27 @@ test("Tools selects only an exact generated source match", () => {
   ]);
 });
 
+test("Tools enumerates generated images at the same pointers used for rewriting", () => {
+  const file = "./assets/.scene_generated/01010101010101010101010101010101.png";
+  const record = {file};
+  const document = {version: 2, assets: {ui: {
+    button: {"a/b~c": {
+      state: {normal: {...record, repeat: record, edge_layout: {mode: "separate", right: record}}},
+      events: [{type: "show", asset: {group: "image", data: record}}],
+    }},
+    window: {fixed: record},
+  }}};
+  const result = runTools("generated-image-records", document);
+  assert.equal(result.status, 0, result.stderr);
+  const base = "/assets/ui/button/a~1b~0c";
+  assert.deepEqual(JSON.parse(result.stdout).map(([pointer, image]) => [pointer, image.file]), [
+    [base + "/state/normal", file],
+    [base + "/state/normal/repeat", file],
+    [base + "/state/normal/edge_layout/right", file],
+    [base + "/events/0/asset/data", file],
+  ]);
+});
+
 test("Tools rewrites large Scenes with a separate replacement payload", () => {
   const file = "./assets/.scene_generated/01010101010101010101010101010101.png";
   const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "tile", texture: "embedded"};

@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools integration `93407e0` enumerates migratable image records with the
+same SceneLogic traversal that rewrites them (S23). Python derives report
+labels and restores authored display order. The bridge test covers escaped
+keys, button repeat and separate edges, nested show images, and file-only
+windows. All 52 consumer parity tests passed with the local SceneLogic build.
+
 Tools integration `e450886` uses the shared generated-path predicate for
 missing Scene-relative images and the shared legacy identifier parser
 (`b314916`, S23). An absent digest remains absent through the bridge, so
