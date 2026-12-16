@@ -78,17 +78,14 @@ impl<'a> Catalog<'a> {
             .relative()
             .rsplit_once('/')
             .map_or("", |(folder, _)| folder);
+        // A conventional directory directly under the asset root has the
+        // asset root itself as its search parent.
+        let (parent, leaf) = directory.rsplit_once('/').unwrap_or(("", directory));
+        let parent = RESOURCE_FOLDERS
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(leaf))
+            .then(|| folder_prefix(parent));
         let directory = folder_prefix(directory);
-        let parent = directory
-            .trim_end_matches('/')
-            .rsplit_once('/')
-            .filter(|(parent, leaf)| {
-                parent.contains('/')
-                    && RESOURCE_FOLDERS
-                        .iter()
-                        .any(|name| name.eq_ignore_ascii_case(leaf))
-            })
-            .map(|(parent, _)| folder_prefix(parent));
         let mut direct = BTreeSet::new();
         let mut peers = BTreeSet::new();
         if let Some(parent) = &parent {

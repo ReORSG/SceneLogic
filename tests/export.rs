@@ -219,6 +219,22 @@ fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
 }
 
 #[test]
+fn export_peer_search_respects_the_asset_root_and_conventional_folders() {
+    let sibling = path("./assets/textures/hero.png");
+    let root_texture = path("./assets/root.png");
+    let nested = path("./assets/deep/textures/hidden.png");
+    let candidates = [sibling, root_texture, nested];
+    let catalog = Catalog::new(path("./assets/animation/hero.ExportJson"), candidates).unwrap();
+    assert_eq!(catalog.resolve("hero.png"), Ok(Some(sibling)));
+    assert_eq!(catalog.resolve("root.png"), Ok(Some(root_texture)));
+    assert_eq!(catalog.resolve("hidden.png"), Ok(None));
+
+    let catalog = Catalog::new(path("./assets/custom/hero.ExportJson"), candidates).unwrap();
+    assert_eq!(catalog.resolve("hero.png"), Ok(None));
+    assert_eq!(catalog.resolve("root.png"), Ok(None));
+}
+
+#[test]
 fn export_wire_dependencies_keep_missing_explicit_paths_and_scope_defaults() {
     let export = path("./assets/models/hero/export/hero.ExportJson");
     let nearby = path("./assets/models/hero/export/hero0.plist");
