@@ -238,8 +238,10 @@ impl FrameAnimationPart {
         image: TextureSize,
         texture: u32,
     ) -> Result<Vec<Self>, ParticleError> {
-        // Match the preview's byte color: round(unit tint × 255) before modulation.
-        let bone_tint = draw.tint.map(|channel| (channel * 255.0).round() as u8);
+        // Match the Tools raster: round(unit tint × 255) to even at exact ties.
+        let bone_tint = draw
+            .tint
+            .map(|channel| (channel * 255.0).round_ties_even() as u8);
         Ok(draw
             .particles(emitter, image.pixels())?
             .into_iter()

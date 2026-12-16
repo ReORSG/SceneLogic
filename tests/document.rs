@@ -349,7 +349,7 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
             "display_data":[{"name":"spark.plist","displayType":2}]}]}],
         "animation_data":[{"name":"test","mov_data":[{"name":"flash","dr":120,
             "mov_bone_data":[{"name":"emitter","frame_data":[{"fi":0,"dI":0,
-                "color":{"r":128,"g":255,"b":64,"a":192}}]}]}]}]
+                "color":{"r":128.5,"g":255,"b":63.5,"a":192}}]}]}]}]
     }"#,
         4096,
     )

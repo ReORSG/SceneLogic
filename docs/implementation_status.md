@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Armature particle draw parts round half-byte bone tints to even, matching the
+Tools raster before color modulation (S18). The shared frame regression covers
+both rounding directions at exact ties.
+
 Tools `938f65a` watches a missing particle texture at its configured path so
 adding the file to an existing nested directory invalidates the cached model
 (S15/S25). A local probe verified the missing, created and replaced states.
