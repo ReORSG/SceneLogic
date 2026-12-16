@@ -66,6 +66,18 @@ pub enum Identity {
     LegacyFilename([u8; 16]),
 }
 
+pub fn parse_legacy_identifier(hex: &str) -> Result<[u8; 16], MigrationError> {
+    if hex.len() != 32 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(MigrationError::MissingLegacyIdentifier);
+    }
+    let mut id = [0; 16];
+    for (index, byte) in id.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16)
+            .map_err(|_| MigrationError::MissingLegacyIdentifier)?;
+    }
+    Ok(id)
+}
+
 pub fn source_identity(
     path: &str,
     uv: Option<UvRect>,
@@ -91,15 +103,7 @@ pub fn source_identity(
     if uv != UvRect::FULL {
         return Err(MigrationError::PartialUv);
     }
-    if stem.len() != 32 || !stem.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(MigrationError::MissingLegacyIdentifier);
-    }
-    let mut id = [0; 16];
-    for (index, byte) in id.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&stem[index * 2..index * 2 + 2], 16)
-            .map_err(|_| MigrationError::MissingLegacyIdentifier)?;
-    }
-    Ok(Identity::LegacyFilename(id))
+    parse_legacy_identifier(stem).map(Identity::LegacyFilename)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
