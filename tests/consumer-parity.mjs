@@ -766,6 +766,22 @@ test("Client and Tools agree on animation dependency lookup", () => {
     JSON.stringify(["armature", {armature_data: []}, base])));
   assert.deepEqual(clientDependencies.value, {atlases: [atlas], images: []});
   assert.deepEqual([atlas, image], ["model0.plist", "model0.png"]);
+  for (const [document, expected] of [
+    [{armature_data: []}, [atlas]],
+    [{armature_data: [], config_file_path: []}, []],
+    [{armature_data: [], config_file_path: ["authored.plist"]}, ["authored.plist"]],
+    [{armature_data: [], config_png_path: ["authored.png"]}, [atlas, "authored.png"]],
+  ]) {
+    const native = spawnSync(tools, ["read-runtime-exportjson-references"], {
+      input: JSON.stringify("model.ExportJson") + "\n" + JSON.stringify(document),
+      encoding: "utf8",
+    });
+    assert.equal(native.status, 0, native.stderr);
+    const runtime = JSON.parse(client.animation_assets("dependencies", JSON.stringify(["armature", document, base])));
+    assert.equal(runtime.ok, true, runtime.error);
+    assert.deepEqual(JSON.parse(native.stdout), expected);
+    assert.deepEqual([...runtime.value.atlases, ...runtime.value.images], expected);
+  }
   const paths = [
     `${root}/animation/Page.PNG`, `${root}/animation/sub/page.png`,
     `${root}/animation/one/shared.png`, `${root}/animation/two/shared.png`,

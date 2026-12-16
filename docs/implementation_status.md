@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools `7bb1254` checks the inferred Armature plist when validating Scene
+readiness (S15/S17). The runtime diagnostic uses the real ExportJson
+filename and follows Client's fallback rule, including explicit empty
+plist lists and optional undeclared PNG companions. Motion import retains
+the authored reference list. Tools native build, Clippy and formatting,
+49 Tools Node tests and 54 consumer parity tests passed. The Python
+file-diagnostic path was not run locally.
+
 Tools `2cc94f5` computes draft window dimensions in Rust using the same
 nearest-even tie handling as the validated slice plan (S08). The tests
 cover both directions of a half-pixel tie. Tools preview WASM, Clippy and
