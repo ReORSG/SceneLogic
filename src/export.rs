@@ -168,7 +168,13 @@ pub fn default_armature_atlas(export: AssetPath<'_>) -> Result<String, ExportErr
     if stem.is_empty() || !extension.eq_ignore_ascii_case("exportjson") {
         return Err(ExportError::InvalidReference);
     }
-    Ok(format!("{stem}0.plist"))
+    let [atlas, _] = armature_companion_names(stem);
+    Ok(atlas)
+}
+
+/// Default page names for an Armature export whose stem is known.
+pub fn armature_companion_names(stem: &str) -> [String; 2] {
+    [format!("{stem}0.plist"), format!("{stem}0.png")]
 }
 
 pub struct MotionIndex<'a> {
