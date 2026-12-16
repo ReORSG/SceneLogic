@@ -771,7 +771,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   const inspected = runTools("check-xml-scene-atlas", records(external));
   assert.equal(inspected.status, 0, inspected.stderr);
   assert.deepEqual(JSON.parse(inspected.stdout).page_names, ["page.png"]);
-  const native = runTools("atlas-texture-candidates", {filename: "ui/hero.plist", metadata, pages: ["page.png"]});
+  const native = runTools("atlas-texture-candidates", {filename: "ui/hero.plist", metadata, pages: ["page.png"], runtime: true});
   assert.equal(native.status, 0, native.stderr);
   const [externalPlan] = client.read_xml_plist_atlas(JSON.stringify(external), JSON.stringify(source));
   const outcome = JSON.parse(externalPlan);
@@ -780,8 +780,11 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.deepEqual(tiers, JSON.parse(native.stdout));
   assert.deepEqual(tiers, [
     ["ui/real.png"], ["ui/fallback.png"],
-    ["ui/hero.png", "ui/hero.webp", "ui/hero.jpg", "ui/hero.jpeg"], ["ui/page.png"],
+    ["ui/hero.png", "ui/hero.jpg"], ["ui/page.png"],
   ]);
+  const editorTiers = runTools("atlas-texture-candidates", {filename: "ui/hero.plist", metadata, pages: ["page.png"]});
+  assert.equal(editorTiers.status, 0, editorTiers.stderr);
+  assert.deepEqual(JSON.parse(editorTiers.stdout)[2], ["ui/hero.png", "ui/hero.webp", "ui/hero.jpg", "ui/hero.jpeg"]);
   const unsafePage = dict({frames: dict({"../escape.png": dict({hero: frame})})});
   const [unsafePlan] = client.read_xml_plist_atlas(JSON.stringify(unsafePage), JSON.stringify(source));
   assert.match(JSON.parse(unsafePlan).error, /Unsafe external atlas page reference/);

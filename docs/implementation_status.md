@@ -1,6 +1,12 @@
 # SceneLogic implementation status
 
-Both consumers pin `2056ddc`. Client and Tools now start ordinary
+Both consumers now pin `8a83a18`. Tools uses the shared draft root ordering,
+canonical raster-key serialization, and scroll placement. The Client atlas
+adapter and the Tools runtime inspection command expose shared runtime
+texture tiers. Client dependency search uses the shared asset-root scope
+directly. Tools' incremental file diagnostic integration remains open.
+
+At `2056ddc`, Client and Tools started ordinary
 button-opened scroll groups closed and use the shared visibility graph to
 open them. Tools Canvas and Pillow adapters select linear scaling for Scene
 slices. The release Client WASM build, 323 Client and comparison tests,
@@ -1671,12 +1677,10 @@ and viewer export reuse the frame's batch-computed restoration plan (S16/S23).
 | S25 | Client's byte-slice preimage path uses shared fingerprint framing, and Quest display-model checks use the shared model identity and Armature comparison. Tools uses the shared derived pose preimage for persistent sprite-sheet keys, hashing the animation source and referenced file contents and including the raster version, clip and frame range. The Tools adapter uses file content digests for in-memory model, bounds and sheet lookups and retains directory observations for resolution changes. Material revision comparison is implemented in SceneLogic. The WASM browser-buffer path uses the shared sizing and payload-framing API. SceneLogic exposes canonical bytes for parsed Scene documents. Object key order and JSON whitespace do not affect those bytes, while authored layer order and source changes do. The consumers do not yet use this API for their cache keys. |
 | S17 | Client WASM and the Tools native file reader parse ExportJson through the shared document API, reject duplicate keys, and use the shared structural check for an Armature array or Widget object. Client also validates Armature motion ownership through the shared index. Client and Tools use shared default Armature companion naming. Client uses scoped motion selection and atlas sprite resolution. Tools uses the shared sprite index to reject ambiguous Armature and Widget sprites. Tools Armature rendering respects display-level atlas references over texture-level references. Both consumers use the shared dependency catalog. Client retains an owned filename index between WASM calls and passes the relevant bucket to the shared catalog. Tools supplies candidates confined to the selected material root. The Tools Scene Widget raster loader also uses the common file reader and keeps its existing 12,000,000-byte limit. Consumer tests compare the file readers for both document families, UTF-8 BOM input and duplicate keys. Source timeline normalization and pose sampling still have consumer-specific paths. |
 
-Client and Tools each record the same `SceneLogic` submodule revision, `2056ddc`, in their committed Git trees. The shared draft root ordering, canonical JSON value serialization, and incremental diagnostics are available in the newer standalone checkout and await consumer integration. Consumer setup is documented in both repositories. The shared parity harness covers the implemented contracts listed in the [test report](test_report.md). See also the [architecture overview](architecture.md), [Scene contract](scene_contract.md), [API reference](api_reference.md) and [migration record](migration.md).
+Client and Tools each record the same `SceneLogic` submodule revision, `8a83a18`, in their committed Git trees. Consumer setup is documented in both repositories. The shared parity harness covers the implemented contracts listed in the [test report](test_report.md). See also the [architecture overview](architecture.md), [Scene contract](scene_contract.md), [API reference](api_reference.md) and [migration record](migration.md).
 
-The local submodule updater stopped at Git's ownership check for
-`Client/SceneLogic`. The consumer checkouts still need a matching updated
-reference before integrating the new APIs, including runtime atlas texture
-tiers. Ordinary image UV rounding (S06), slice output limits (S08), and the
+The updated consumer references make the newer APIs available. Ordinary
+image UV rounding (S06), slice output limits (S08), and the
 wheel policy for overlapping scroll groups (S12) still need a decision.
 Attached-text publication remains reserved by UI-35 (S19). The browser pixel
 comparison uses standard-library `unittest` and requires Playwright and
