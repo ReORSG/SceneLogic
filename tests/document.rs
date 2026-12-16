@@ -426,6 +426,11 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
 
     let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     let reference = AssetRef::parse("animation.fx").unwrap();
+    let background = AssetRef::parse("background.main").unwrap();
+    document.assets.background.insert(
+        "main".into(),
+        serde_json::json!({"file":"./assets/back.png"}),
+    );
     document.asset_order.push(reference.as_str().into());
     document.assets.animation.insert(
         "fx".into(),
@@ -449,14 +454,34 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
         })
         .unwrap();
     let group = prepared.scroll_groups["clip"].viewport;
-    let assets = BTreeMap::from([(
-        reference.clone(),
-        FrameAsset {
-            local_bounds: group.rect,
-            patches: &[],
-            enabled: false,
+    let backdrop = [scene_logic::drawing::DrawPatch {
+        texture: 1,
+        local: scene_logic::drawing::Rect {
+            origin: [-640.0, -360.0],
+            size: [1280.0, 720.0],
         },
-    )]);
+        uv: scene_logic::uv::UvRect::FULL,
+        flip_x: false,
+        repeat: None,
+    }];
+    let assets = BTreeMap::from([
+        (
+            background.clone(),
+            FrameAsset {
+                local_bounds: backdrop[0].local,
+                patches: &backdrop,
+                enabled: false,
+            },
+        ),
+        (
+            reference.clone(),
+            FrameAsset {
+                local_bounds: group.rect,
+                patches: &[],
+                enabled: false,
+            },
+        ),
+    ]);
     let positions = BTreeMap::from([("clip", group.position([3.0, 0.0]).unwrap())]);
     let frame = prepared.frame(
         &assets,
@@ -524,7 +549,12 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
         framebuffer: [1280, 720],
     };
     let output = frame.draw_with_resources(view, surface, &rasters, &order);
-    let plan = &output[0].1;
+    let [(first_ref, first_plan), (_, plan)] = output.as_slice() else {
+        panic!("background and animation plans");
+    };
+    assert_eq!(*first_ref, &background);
+    assert_eq!(first_plan.scissor, [0.0, 0.0, 1280.0, 720.0]);
+    assert_eq!(first_plan.quads[0].texture, 1);
     assert_eq!(plan.scissor, [600.0, 330.0, 80.0, 60.0]);
     assert_eq!(
         plan.quads
