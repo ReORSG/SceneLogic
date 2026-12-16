@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client integration `8c1596d8` uses SceneLogic to distinguish atlas page
+groups from sprite records and to construct the final external texture
+fallback tier (S16). The consumer fixture verifies priority and rejection
+of a page outside the atlas directory. The Client release WASM build and
+66 animation and consumer parity tests passed with local SceneLogic.
+
 Client integration `7b9322a3` applies SceneLogic's atlas restoration matrix
 directly to Canvas (S16). The asymmetric synthetic pixel fixture checks
 upright corner pixels and transparent padding. The cross-consumer fixture

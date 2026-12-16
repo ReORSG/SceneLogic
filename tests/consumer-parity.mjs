@@ -660,6 +660,12 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     ["ui/real.png"], ["ui/fallback.png"],
     ["ui/hero.png", "ui/hero.webp", "ui/hero.jpg", "ui/hero.jpeg"], ["ui/page.png"],
   ]);
+  const unsafePage = dict({frames: dict({"../escape.png": dict({hero: frame})})});
+  const [unsafePlan] = client.read_xml_plist_atlas(JSON.stringify(unsafePage), JSON.stringify(source));
+  assert.match(JSON.parse(unsafePlan).error, /Unsafe external atlas page reference/);
+  assert.equal(runTools("atlas-texture-candidates", {
+    filename: "ui/hero.plist", metadata, pages: ["../escape.png"],
+  }).status, 1);
   const root = await mkdtemp(join(tmpdir(), "scene-logic-atlas-"));
   t.after(() => rm(root, {recursive: true}));
   await mkdir(join(root, "ui"));
