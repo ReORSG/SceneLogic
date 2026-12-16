@@ -744,6 +744,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     frames: dict({"page.png": dict({hero: frame}), "icon.png": frame}),
     metadata: dict(Object.fromEntries(Object.entries(metadata).map(([key, value]) => [key, leaf("string", value)]))),
   });
+  const inspected = runTools("check-xml-scene-atlas", records(external));
+  assert.equal(inspected.status, 0, inspected.stderr);
+  assert.deepEqual(JSON.parse(inspected.stdout).page_names, ["page.png"]);
   const native = runTools("atlas-texture-candidates", {filename: "ui/hero.plist", metadata, pages: ["page.png"]});
   assert.equal(native.status, 0, native.stderr);
   const [externalPlan] = client.read_xml_plist_atlas(JSON.stringify(external), JSON.stringify(source));

@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `45dd273` consumes the shared atlas page names for strict Scene
+diagnostics. The comparison fixture distinguishes a texture page
+from an ordinary sprite whose name ends in PNG. Native build, Clippy,
+formatting, 52 Tools Node tests and 54 consumer comparisons passed.
+Python warning rendering remains unverified.
+
 Tools `54ba1e1` retains explicit atlas texture storage requirements
 per Scene binding. The diagnostic adapter compares them with the storage
 detected from the plist and reports the affected references. The native
