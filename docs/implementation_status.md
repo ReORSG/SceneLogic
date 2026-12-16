@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Both consumers now commit and check out SceneLogic `1530003` through
+their local Git submodules. Tools `a78cd33` includes the reviewed
+integration merge `2663f4c` on `codex_migration_rust`. Client `0e4d34c1`
+records the same pin on `codex_client_particle_integration`. The normal
+offline Tools native and preview WASM builds and all 46 Tools Node tests
+passed without a Cargo override. Client release WASM also built from its
+checked-out submodule, and the Client Node and consumer parity suites
+passed 321 tests.
+
 The Gravity particle regression from `codex_tools_particle_parity`
 now runs in the primary consumer suite (`075ef3a`, `9e80808`, S15/S18).
 All 54 tests passed. The original checkout still has staging-only
