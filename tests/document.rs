@@ -645,6 +645,19 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
 }
 
 #[test]
+fn single_button_wire_state_rejects_an_extra_state() {
+    let image = serde_json::json!({"file":"./assets/ui/start.png",
+        "uv":{"u0":0,"v0":0,"u1":1,"v1":1}});
+    let mut wire = serde_json::json!({"state":{"idle":image,"on push":image}});
+    assert!(button_appearance(&wire, PathUse::Runtime).is_ok());
+    wire["state"]["hover"] = image;
+    assert_eq!(
+        button_appearance(&wire, PathUse::Runtime),
+        Err(VisualError::Field("state"))
+    );
+}
+
+#[test]
 fn json_rejects_duplicate_nested_keys_and_oversized_input() {
     let error = json::parse_value(r#"{"parent":[{"a":1,"\u0061":2}]}"#).unwrap_err();
     assert!(error.contains("duplicate JSON key"));

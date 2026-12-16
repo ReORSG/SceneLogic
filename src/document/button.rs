@@ -75,9 +75,9 @@ pub fn button_appearance(
         })
         .transpose()?;
     let states = &value["state"];
-    if (width.is_some() || press_scale.is_some())
-        && states.as_object().is_none_or(|fields| fields.len() != 2)
-    {
+    if states.as_object().is_none_or(|fields| {
+        fields.len() != 2 || !fields.contains_key("idle") || !fields.contains_key("on push")
+    }) {
         return Err(VisualError::Field("state"));
     }
     Ok(ButtonAppearance {
