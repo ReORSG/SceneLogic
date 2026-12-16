@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `616b402` (integration branch `b20e4a8`) cancels a preview press if
+browser pointer capture fails (S13). A Node probe with the production pointer
+handler and WASM input state verified that the failed press cannot activate
+and the next pointer can start a new press.
+
 Tools `7f04098` (integration branch `dacddf6`) clears a normal-button press
 when the preview accepts a wheel gesture, including at a scroll limit (S13).
 A Node probe called the preview wheel handler with its real WASM input state
