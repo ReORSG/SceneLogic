@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `0a4561d` applies SceneLogic's paste membership without reordering
+the authored scroll groups. Duplicate and paste now apply members through
+the same adapter. The editor regression verifies nonalphabetical group
+order, membership and a single Undo step. All 52 Tools Node tests passed.
+
 Tools `d75e7a0` applies the duplicated asset, layer order and scroll
 membership returned by the shared edit transaction. The editor preserves
 the existing scroll-group registration order when applying the members.
