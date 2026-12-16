@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `1f04b55` guards preview image cache publication with the owning
+request identity (S15/S25). Clearing the cache invalidates both pending
+bridge replies and pending browser decodes, even when the next request
+has the same raster key. All 47 Tools Node tests and 54 consumer parity
+tests passed. The regression controls the asynchronous browser boundary.
+
 Tools `f921a4e` validates Scene names in the create, rename and route
 forms using the shared Scene name type (S02). The filesystem adapter
 continues to exclude Windows device names. The consumer parity fixture
