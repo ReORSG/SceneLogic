@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `541e746` reads draft show links from SceneLogic
+(`6490783`, S03). The strict Scene layout and draft preview share show
+event and asset kind detection. Draft previews retain original event
+indices and can display assets before name, layer and loading fields are
+set. All 25 document tests and 53 consumer parity tests passed. Tools
+preview WASM built and passed target Clippy and formatting checks.
+
 The Client integration branch at `8c1596d8` and Tools integration branch
 at `a57842f` both built with a local Cargo path override to SceneLogic
 `62cc80a`. Client release WASM and Tools release preview WASM built.

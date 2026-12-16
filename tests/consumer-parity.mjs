@@ -1230,8 +1230,8 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     critical: [], prefetch: [],
   };
   const references = [...scene.asset_order, "ui.toggle button.child", "ui.image.inner"];
-  const toolsLayout = () => {
-    const bytes = new TextEncoder().encode(JSON.stringify([null, parent.events],
+  const toolsLayout = (events = parent.events, childIndex = 0) => {
+    const bytes = new TextEncoder().encode(JSON.stringify([null, events],
       ["type", "asset", "group", "data", "events"]));
     const ptr = preview.preview_layout_buffer(bytes.length);
     assert.notEqual(ptr, 0);
@@ -1239,7 +1239,7 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     assert.equal(preview.preview_events_read(), 2);
     const ownerOf = index => preview.preview_event_child(index, 0);
     assert.deepEqual([ownerOf(0), ownerOf(1)], [1, 2]);
-    assert.deepEqual([preview.preview_event_child(0, 1), preview.preview_event_child(1, 1)], [0, 0]);
+    assert.deepEqual([preview.preview_event_child(0, 1), preview.preview_event_child(1, 1)], [childIndex, 0]);
     const rows = [[references[0], null, null], [references[1], null, null],
       [references[2], ownerOf(0), child.asset.layer], [`ui.image.${inner.asset.name}`, ownerOf(1), inner.asset.layer]];
     const input = new TextEncoder().encode(JSON.stringify(rows));
@@ -1259,6 +1259,7 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     assert.equal(saved.status, 0, saved.stderr);
     assert.deepEqual(JSON.parse(saved.stdout).layers, result.value.order);
     assert.deepEqual(toolsLayout(), result.value.order);
+    assert.deepEqual(toolsLayout([{type: "hide"}, ...parent.events], 1), result.value.order);
 
     inner.asset.layer = child.asset.layer;
     assert.equal(initialize().ok, false);
