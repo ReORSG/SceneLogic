@@ -211,6 +211,26 @@ test("Tools preflight includes particle displays outside the ExportJson config l
   assert.deepEqual(JSON.parse(result.stdout), ["defined.plist", "additional.plist"]);
 });
 
+test("Tools native pose batches include shared Gravity draws with the owner's tint", () => {
+  const rest = [10, 20, 1, 1, 0, 0];
+  const keys = [[0, -1], [30, 0], [100, 1], [110, -1]];
+  const settings = {emitterType:0, maxParticles:2, particleLifespan:2, duration:0.8,
+    speed:4, gravityy:-8, startParticleSize:10, finishParticleSize:6,
+    finishColorRed:0, blendFuncDestination:1};
+  const request = {parents:[null], frames:[29, 90, 100, 110], tracks:[{
+    rest, display:-1, skins:[null, null], keys:keys.map(([frame, display]) => ({
+      frame, display, transform:[0, 0, 1, 1, 0, 0], z:2, tween:null,
+      color:[128,255,0,128], blend:[770,771],
+    })),
+    particles:{displays:[{settings, texture:[20,10]},
+      {settings:{...settings, emitterType:1}, texture:[20,10]}], keys, default:-1},
+  }]};
+  const result = runTools("animation-bone-draws", request);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).map(([draw]) => draw[6]),
+    [[], [[[0.45,0,0,0.45,12,19], [96,255,0,128], [770,1]]], [], []]);
+});
+
 test("Tools extracts validated text labels from a shared Scene layout", () => {
   const label = {text: "日本語\nlabel", offset_x: 12, offset_y: -3,
     font: "./assets/fonts/ui.ttc", font_size: 24, color: "#33669980"};
