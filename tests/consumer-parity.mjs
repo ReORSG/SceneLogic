@@ -1126,6 +1126,7 @@ test("Client and Tools project and hit the same transformed image", async () => 
 test("Tools attached text reflects its offset while keeping glyphs readable", async () => {
   const preview = await loadPreview();
   preview.text_geometry(10, 20, 2, 3, 0, 1, 4, -5, 20, 12, 1);
+  assert.deepEqual([0, 1, 2, 3].map(index => preview.text_destination(index)), [-10, -6, 20, 12]);
   assert.deepEqual(Array.from({length: 6}, (_, index) => preview.text_matrix(index) + 0),
     [2, 0, 0, 3, 642, 355]);
   assert.deepEqual(Array.from({length: 4}, (_, i) => [preview.text_corner(i, 0), preview.text_corner(i, 1)]),

@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `c506301` uses the shared Canvas projection for attached text, and
+`85beba1` draws its raster using the same bounds as selection and hit
+testing. The 107 Tools and comparison tests, WASM Clippy, and formatting
+passed after rebuilding the preview WASM.
+
 Both consumers pin `19be60c`, which projects Canvas sprites and WebGL
 quads with the same surface transform. The rotated and reflected fixture
 compares Tools' actual Canvas raster matrix with Client's WebGL vertices.
