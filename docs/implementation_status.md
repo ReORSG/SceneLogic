@@ -1786,6 +1786,11 @@ track once per batch and no longer reconstructs an interpolation segment
 for each frame. The existing parity cases for preroll, duplicate key times,
 fractional frames, tint and particles passed in the 56-test suite.
 
+The Tools Widget adapter prepares scene geometry once per native batch
+(`9c1a397`, S17). It samples the shared preview tracks at each requested
+frame and passes the sampled state to the shared pose planner. The Widget
+batch regression and all 56 consumer parity tests passed.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
