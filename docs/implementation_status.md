@@ -358,6 +358,11 @@ over a declared prefetch and a failed check retiring from the queue. All
 29 document and loading tests and Clippy passed. Tools integration awaits
 the updated submodule reference.
 
+The Tools all-target Cargo check and Client WASM library Cargo check also
+passed against the standalone SceneLogic checkout at `fba8c0d` using a
+command-line Cargo path override. This verifies compatibility with the
+newer core while the checked-in consumer references stay at `2056ddc`.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
