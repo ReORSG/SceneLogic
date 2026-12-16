@@ -378,11 +378,11 @@ test("Tools Quest button classification preserves exact authored names", () => {
   const old = runTools("quest-scene-buttons", {...wire, version:1});
   assert.equal(old.status, 1);
   const routes = runTools("validate-quest-routes", [
-    [[embedded, 17], ["Root", 17], ["root", 17], ["dup", 31]],
-    [embedded, "Root", "dup", "dup"], [17],
+    [[embedded, 17], ["Root", 17], ["root", 17], ["dup", 31], ["valid-button", 31]],
+    [embedded, "Root", "dup", "dup", "valid-button"], [17],
   ]);
   assert.equal(routes.status, 0, routes.stderr);
-  assert.deepEqual(JSON.parse(routes.stdout), [[2, "button"], [3, "button"], [3, "quest"]]);
+  assert.deepEqual(JSON.parse(routes.stdout), [[2, "button"], [3, "button"], [3, "quest"], [4, "quest"]]);
   const repeated = runTools("validate-quest-routes", [[["Root", 17], ["Root", 31]], ["Root"], [17, 31]]);
   assert.equal(repeated.status, 1);
   assert.match(repeated.stderr, /DuplicateKey/);

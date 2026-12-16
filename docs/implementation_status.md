@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `fa0094c` uses SceneLogic's wire control index and direct
+button lookup (`1fd3e38`, S24). It no longer constructs a partial Scene or a
+temporary mapping per Quest route. The parity fixture checks separate and
+combined button and Quest ID errors, including ambiguous embedded buttons.
+All 27 shared bindings/document tests and 50 consumer parity tests passed.
+Tools native Clippy and formatting passed with a Cargo override.
+
 Tools integration `7d2f1f3` parses each Widget track once per preview batch
 and samples using SceneLogic `30c3e96` (S18). The editor keeps its repeat-key
 ordering and base fallback for malformed authored fields. The shared
