@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Both consumers pin `3cf4a14`. Client `3935854e` uses the shared plan to
+identify bindings blocked by required files. The regression in `3c2e6da0`
+checks that a prepared binding still reports its missing resource when a
+discovered file is unfinished. The Client release WASM build, 323 Client
+and comparison tests, and 53 Tools tests passed.
+
 Tools `01ba4e8` resolves attached preview effects with the same SceneLogic
 function as Client. The WASM test covers absent, exact, mismatched case,
 and malformed references. All 52 Tools tests and 56 comparison tests
