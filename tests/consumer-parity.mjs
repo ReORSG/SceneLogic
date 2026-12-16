@@ -813,6 +813,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   await writeFile(join(root, "ui", "hero.webp"), "");
   assert.equal(resolve().path.replaceAll("\\", "/"), "ui/hero.webp");
   assert.equal(resolve(["page.png"], true).path.replaceAll("\\", "/"), "ui/page.png");
+  assert.equal(resolve(["PAGE.PNG"], true).path.replaceAll("\\", "/"), "ui/page.png");
   assert.deepEqual(resolve([], true), {});
   assert.equal(runTools("resolve-atlas-texture", {root, filename:"ui/hero.plist",
     metadata:{textureFileName:null},pages:[],runtime:true}).status, 1);
