@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `7d2f1f3` parses each Widget track once per preview batch
+and samples using SceneLogic `30c3e96` (S18). The editor keeps its repeat-key
+ordering and base fallback for malformed authored fields. The shared
+interpolation also serves strict runtime tracks. Fourteen shared Widget and
+ExportJson tests, 46 Tools Node tests and 50 parity tests passed. Tools used
+a Cargo override; native Clippy and formatting passed.
+
 Client integration `3276aa0d` builds the browser Widget keyframes from
 SceneLogic's normalized values and original tween codes (`4fbc677`, S17/S18).
 The parity fixture checks sparse transform fields, visibility, fractional
