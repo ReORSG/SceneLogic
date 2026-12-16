@@ -1751,3 +1751,10 @@ Client atlas decode errors include the dictionary-resolved external texture
 path (`f4d72e58`, S16). The animation tests cover both the critical preflight
 and the sprite decode failure against the same binary plist fixture. All 13
 animation tests passed.
+
+Client Scene View initialization, critical bindings and file scheduling
+use the shared envelope validation (`1a1adeff`, S01). The startup and
+binding entry points reject unsupported versions and invalid Scene names.
+File scheduling also checks that the document matches the preparation
+ticket's Scene. Five native Scene View tests and 82 WASM Scene and
+animation tests passed.
