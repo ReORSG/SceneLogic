@@ -144,6 +144,24 @@ pub struct Surface {
 }
 
 impl Surface {
+    /// Resolves the backing size from the CSS extent and device pixel ratio.
+    /// A zero-sized backing axis is valid while the canvas is waiting for layout.
+    pub fn from_css(css: [f64; 2], pixel_ratio: f64) -> Option<Self> {
+        if !pixel_ratio.is_finite() || pixel_ratio <= 0.0 {
+            return None;
+        }
+        let mut framebuffer = [0; 2];
+        for (extent, pixels) in css.into_iter().zip(&mut framebuffer) {
+            // Backing pixels = floor(CSS extent × device pixel ratio + 0.5).
+            let rounded = (extent * pixel_ratio + 0.5).floor();
+            if !extent.is_finite() || extent < 0.0 || rounded > f64::from(u32::MAX) {
+                return None;
+            }
+            *pixels = rounded as u32;
+        }
+        Some(Self { css, framebuffer })
+    }
+
     pub fn scissor(self, clip: Rect) -> Option<[f64; 4]> {
         if !self.css.iter().all(|&axis| axis.is_finite() && axis > 0.0)
             || self.framebuffer.contains(&0)

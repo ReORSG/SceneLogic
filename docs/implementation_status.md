@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+`Surface::from_css` provides shared backing-buffer sizing for S09. The
+drawing tests cover fractional device ratios, collapsed axes, and invalid
+or overflowing dimensions. Clients can adopt it after updating their pin.
+
 Tools `1fdc80e` uses the same preview viewport for drawing and input. The
 consumer comparison now verifies the visible width, pointer boundary, and
 empty clip for scroll groups that extend beyond the canvas. All 55
