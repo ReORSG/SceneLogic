@@ -4,7 +4,10 @@
 coordinates for Canvas adapters. It shares visibility, invertibility, and
 clip checks with WebGL quad planning. The 29 drawing and document tests
 passed, including the comparison between the Canvas projection and the
-WebGL plan. Consumer integration is pending the next shared pin.
+WebGL plan. Both consumers pin `c3a20ab`, and Tools `cbb3112` uses the
+shared Canvas transform for sprite drawing. Its 52 tests and the 55
+consumer comparisons passed. The Canvas group clip is still applied
+separately around the sprite and its attached labels.
 
 `SceneLayout::draw_order` includes `background.main` before the validated
 visual layers and is used by the prepared frame. Client `d9c4a0c9` and the
