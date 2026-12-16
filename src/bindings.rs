@@ -136,6 +136,10 @@ impl<'a> Controls<'a> {
         Ok(result)
     }
 
+    pub fn external_button(&self, name: &'a str) -> Result<Control<'a>, BindingError<'a>> {
+        lookup(&self.buttons, name)
+    }
+
     pub fn external_mapping<T>(
         &self,
         rows: impl IntoIterator<Item = (&'a str, T)>,
@@ -143,7 +147,7 @@ impl<'a> Controls<'a> {
     ) -> Result<BTreeMap<&'a str, T>, BindingError<'a>> {
         let mut result = BTreeMap::new();
         for (name, target) in rows {
-            lookup(&self.buttons, name)?;
+            self.external_button(name)?;
             if result.contains_key(name) {
                 return Err(BindingError::DuplicateKey(name));
             }

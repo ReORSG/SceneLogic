@@ -86,59 +86,64 @@ impl SceneDocument {
         if self.version != CURRENT_SCENE_VERSION || SceneName::new(&self.scene).is_none() {
             return Err(ControlIndexError::Identity);
         }
-        let mut controls = Vec::new();
-        for (name, data) in &self.assets.ui.button {
-            controls.push(wire_control(name, data, InteractiveKind::Button, true)?);
-        }
-        let mut pending: Vec<_> = self
-            .assets
-            .ui
-            .toggle
-            .iter()
-            .map(|(name, data)| (name.as_str(), data, 0))
-            .collect();
-        while let Some((name, data, depth)) = pending.pop() {
-            controls.push(wire_control(
-                name,
-                data,
-                InteractiveKind::Toggle,
-                depth == 0,
-            )?);
-            let events = match data.get("events") {
-                None => &[][..],
-                Some(value) => value.as_array().ok_or(ControlIndexError::InvalidEvent)?,
-            };
-            for event in events {
-                if !event.is_object() {
-                    return Err(ControlIndexError::InvalidEvent);
-                }
-                if event["type"] != "show" {
-                    continue;
-                }
-                if depth == MAX_EMBEDDED_DEPTH {
-                    return Err(ControlIndexError::TooDeep);
-                }
-                let show = event["asset"]
-                    .as_object()
-                    .ok_or(ControlIndexError::InvalidEvent)?;
-                let kind = show.get("group").and_then(serde_json::Value::as_str);
-                if !matches!(kind, Some("button" | "toggle button")) {
-                    continue;
-                }
-                let name = show
-                    .get("name")
-                    .and_then(serde_json::Value::as_str)
-                    .ok_or(ControlIndexError::InvalidControl)?;
-                let data = show.get("data").ok_or(ControlIndexError::InvalidControl)?;
-                if kind == Some("button") {
-                    controls.push(wire_control(name, data, InteractiveKind::Button, false)?);
-                } else {
-                    pending.push((name, data, depth + 1));
-                }
+        wire_control_index(&self.assets.ui.button, &self.assets.ui.toggle)
+    }
+}
+
+/// Indexes controls from a pair of wire registries after the caller checks Scene identity.
+pub fn wire_control_index<'a>(
+    buttons: &'a BTreeMap<String, serde_json::Value>,
+    toggles: &'a BTreeMap<String, serde_json::Value>,
+) -> Result<Controls<'a>, ControlIndexError> {
+    let mut controls = Vec::new();
+    for (name, data) in buttons {
+        controls.push(wire_control(name, data, InteractiveKind::Button, true)?);
+    }
+    let mut pending: Vec<_> = toggles
+        .iter()
+        .map(|(name, data)| (name.as_str(), data, 0))
+        .collect();
+    while let Some((name, data, depth)) = pending.pop() {
+        controls.push(wire_control(
+            name,
+            data,
+            InteractiveKind::Toggle,
+            depth == 0,
+        )?);
+        let events = match data.get("events") {
+            None => &[][..],
+            Some(value) => value.as_array().ok_or(ControlIndexError::InvalidEvent)?,
+        };
+        for event in events {
+            if !event.is_object() {
+                return Err(ControlIndexError::InvalidEvent);
+            }
+            if event["type"] != "show" {
+                continue;
+            }
+            if depth == MAX_EMBEDDED_DEPTH {
+                return Err(ControlIndexError::TooDeep);
+            }
+            let show = event["asset"]
+                .as_object()
+                .ok_or(ControlIndexError::InvalidEvent)?;
+            let kind = show.get("group").and_then(serde_json::Value::as_str);
+            if !matches!(kind, Some("button" | "toggle button")) {
+                continue;
+            }
+            let name = show
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .ok_or(ControlIndexError::InvalidControl)?;
+            let data = show.get("data").ok_or(ControlIndexError::InvalidControl)?;
+            if kind == Some("button") {
+                controls.push(wire_control(name, data, InteractiveKind::Button, false)?);
+            } else {
+                pending.push((name, data, depth + 1));
             }
         }
-        Ok(Controls::new(controls))
     }
+    Ok(Controls::new(controls))
 }
 
 fn wire_control<'a>(

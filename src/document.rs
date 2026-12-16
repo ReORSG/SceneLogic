@@ -20,7 +20,7 @@ mod visual;
 mod window;
 pub use activation::{
     ActionOutcome, ActionTransition, ActionTransitionError, BoundActions, ButtonIntent,
-    ControlIndexError, ControlIntent, IntentError,
+    ControlIndexError, ControlIntent, IntentError, wire_control_index,
 };
 pub use audio::{
     AudioBindings, AudioRegistration, AudioSelection, AudioWireError, EffectBindingError,
