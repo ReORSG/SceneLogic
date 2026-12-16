@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `8ee4f5ab` resolves the texture and prepares the emitter in one
+WASM plist parse (S15/S18). The runtime passes embedded bytes to the image
+decoder without a separate gzip validation pass. The regression requires
+embedded data when the Scene explicitly declares an embedded texture.
+
 Client draft `9a4256dc` includes referenced particle plist bytes in its
 ExportJson structure fingerprint (S25). The WASM suite checks the framed
 input, rejects a model after its emitter changes, and confirms that external
