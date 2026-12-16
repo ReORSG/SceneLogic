@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools integration `d416a3d` constructs the atlas page fallback tier with
+the same SceneLogic API as Client (S16). The adapter still discovers legacy
+page groups before lookup. The consumer fixture verifies that duplicate
+paths resolve once and distinct existing pages in the fallback tier are
+ambiguous. The native build, Clippy, format check and 53 parity tests passed.
+
 Client integration `8c1596d8` uses SceneLogic to distinguish atlas page
 groups from sprite records and to construct the final external texture
 fallback tier (S16). The consumer fixture verifies priority and rejection

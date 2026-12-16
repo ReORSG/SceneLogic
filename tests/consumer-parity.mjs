@@ -673,9 +673,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     // The lookup tests file availability. The decoder does not run here.
     await writeFile(join(root, "ui", file), "");
   }
-  const resolve = () => {
+  const resolve = (pages = ["page.png"]) => {
     const result = runTools("resolve-atlas-texture", {
-      root, filename: "ui/hero.plist", metadata, pages: ["page.png"],
+      root, filename: "ui/hero.plist", metadata, pages,
     });
     assert.equal(result.status, 0, result.stderr);
     return JSON.parse(result.stdout);
@@ -686,6 +686,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   await rm(join(root, "ui", "hero.png"));
   await rm(join(root, "ui", "hero.jpg"));
   assert.equal(resolve().path.replaceAll("\\", "/"), tiers[3][0]);
+  assert.equal(resolve(["page.png", "page.png"]).path.replaceAll("\\", "/"), tiers[3][0]);
+  await writeFile(join(root, "ui", "second.webp"), "");
+  assert.deepEqual(resolve(["page.png", "second.webp"]), {ambiguous: true});
   const [unsafe] = client.read_xml_plist_atlas(JSON.stringify(external),
     JSON.stringify({...source, image: "../outside.png"}));
   assert.match(JSON.parse(unsafe).error, /Unsafe external atlas reference/);
