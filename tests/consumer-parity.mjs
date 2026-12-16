@@ -438,6 +438,8 @@ test("Tools Quest button classification preserves exact authored names", () => {
     }};
     const check = routes => JSON.parse(runtime.call("questRouteIssue", JSON.stringify([scene, routes])));
     assert.deepEqual(check({Root:17, [embedded]:17}), {ok:true, value:null});
+    assert.deepEqual(check({Root:0}), {ok:true, value:null});
+    assert.deepEqual(check({Root:2 ** 32}), {ok:false, error:"Invalid Quest route binding"});
     assert.deepEqual(check({root:17}), {ok:true, value:{name:"root", reason:"missing"}});
     assert.deepEqual(check({dup:17}), {ok:true, value:{name:"dup", reason:"ambiguous"}});
   } finally {
@@ -459,6 +461,11 @@ test("Tools Quest button classification preserves exact authored names", () => {
   ]);
   assert.equal(routes.status, 0, routes.stderr);
   assert.deepEqual(JSON.parse(routes.stdout), [[2, "button"], [3, "button"], [3, "quest"], [4, "quest"]]);
+  for (const [known, expected] of [[[0], []], [[], [[0, "quest"]]]]) {
+    const zero = runTools("validate-quest-routes", [[["Root", 0]], ["Root"], known]);
+    assert.equal(zero.status, 0, zero.stderr);
+    assert.deepEqual(JSON.parse(zero.stdout), expected);
+  }
   const repeated = runTools("validate-quest-routes", [[["Root", 17], ["Root", 31]], ["Root"], [17, 31]]);
   assert.equal(repeated.status, 1);
   assert.match(repeated.stderr, /DuplicateKey/);

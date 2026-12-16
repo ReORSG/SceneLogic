@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `384a47d1` validates the full QuestID u32 range at the Scene
+binding boundary. The active catalogue still requires every ID to
+resolve to a verified Quest file. Comparison coverage exercises zero
+with and without a known Quest and a value larger than u32. The release
+WASM build and 321 combined Node tests passed.
+
 Tools `1f8af24` reports a typed scroll edit failure if the original
 Scene graph is valid. This keeps the draft repair fallback available for
 already invalid graphs while preventing a second membership for a
