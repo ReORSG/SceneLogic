@@ -358,6 +358,14 @@ over a declared prefetch and a failed check retiring from the queue. All
 29 document and loading tests and Clippy passed. Tools integration awaits
 the updated submodule reference.
 
+Tools Scene readiness and preview rendering now use runtime texture
+selection for direct atlases, Armature and Widget animation, and particle
+textures. Runtime catalog lookup filters unavailable formats and reserved
+paths before matching names. The standalone viewer keeps its authoring
+fallbacks. The native bridge tests cover filename case folding, exact
+directory spelling, and ambiguous texture references. Python preview
+integration tests still require pytest and Pillow.
+
 The Tools all-target Cargo check and Client WASM library Cargo check also
 passed against the standalone SceneLogic checkout at `fba8c0d` using a
 command-line Cargo path override. This verifies compatibility with the
