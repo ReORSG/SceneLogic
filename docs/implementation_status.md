@@ -5,6 +5,11 @@ button visual selector (S07/S09). Tests cover the pressed image without a
 scale and a scaled idle image with independent hit geometry. Two shared
 button tests, 314 Client and parity tests, and 42 Tools Node tests passed.
 Both consumers passed WASM Clippy with a Cargo override to `0846cc9`.
+The consumer parity suite also compares pressed sprite positions for four
+flip combinations, three scales, and the separate pressed image. It checks
+the Client draw output against Tools canvas positions and checks that the
+Client input transform keeps its unpressed dimensions. All 49 parity tests
+passed using the rebuilt integration binaries.
 
 The paired consumer verification was refreshed on parity branch `5f5a142`
 with the latest Client and Tools integration commits. The 129 Client Scene,

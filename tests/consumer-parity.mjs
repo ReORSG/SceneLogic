@@ -829,9 +829,9 @@ test("Client and Tools project and hit the same transformed image", async () => 
     const idleEdge = project([49, -39]);
     const idleCorner = project(corners[0]);
     const center = project([0, 0]);
-    for (const factor of [0.02, 0.5, 1]) {
-      const press = preview.button_press_scale(factor);
-      assert.equal(press, factor);
+    for (const factor of [undefined, 0.02, 0.5, 1]) {
+      const press = preview.button_press_scale(factor ?? 1);
+      assert.equal(press, factor ?? 1);
       preview.sprite_geometry(placement.px, placement.py, placement.sx, placement.sy, placement.rotate, flip, press);
       const corner = project(corners[0]);
       for (const [axis, coordinate] of corner.entries()) {
@@ -839,6 +839,33 @@ test("Client and Tools project and hit the same transformed image", async () => 
       }
       assert.equal(Boolean(preview.sprite_hit(...idleEdge, ...bounds)), true);
       assert.equal(value(render("hit", [node, viewport, origin, ...idleEdge])), true);
+
+      const view = new client.SceneViewCore();
+      try {
+        const call = (method, args) => value(view.call(method, JSON.stringify(args)));
+        const reference = "ui.button.preview";
+        const state = {file: "./assets/button.png", uv: {u0: 0, v0: 0, u1: 1, v1: 1}};
+        const button = {...placement, press_scale: factor, state: {idle: state, "on push": state}};
+        call("initialize", [{version: 2, scene: "home", asset_order: [reference], critical: [], prefetch: [],
+          assets: {bgm: {}, se: {}, background: {}, animation: {},
+            ui: {image: {}, button: {preview: button}, "toggle button": {}, window: {}}}}]);
+        const [pressed] = call("spriteNodes", [[[reference, node.matrix]], reference]);
+        assert.equal(pressed.sprite.key, factor === undefined ? "on push" : "idle");
+        if (preview.button_uses_pressed_image) {
+          assert.equal(Boolean(preview.button_uses_pressed_image(Number(factor !== undefined), press)),
+            pressed.sprite.key === "on push");
+        }
+        assert.equal(pressed.node.matrix.length, node.matrix.length);
+        pressed.node.matrix.forEach((component, index) =>
+          assert.ok(Math.abs(component - node.matrix[index]) < 1e-12));
+        const [a, b, c, d, x, y] = pressed.node.drawMatrix ?? pressed.node.matrix;
+        const [localX, localY] = corners[0];
+        const clientCorner = [surface.width / 2 + a * localX + c * localY + x,
+          surface.height / 2 - (b * localX + d * localY + y)];
+        clientCorner.forEach((coordinate, axis) => assert.ok(Math.abs(coordinate - corner[axis]) < 1e-9));
+      } finally {
+        view.free();
+      }
     }
   }
   for (const [zoom, panX, panY] of [[1, 0, 0], [2, 37, -21], [0.5, -19, 42]]) {
