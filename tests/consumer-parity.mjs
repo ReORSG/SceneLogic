@@ -814,6 +814,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.equal(resolve().path.replaceAll("\\", "/"), "ui/hero.webp");
   assert.equal(resolve(["page.png"], true).path.replaceAll("\\", "/"), "ui/page.png");
   assert.equal(resolve(["PAGE.PNG"], true).path.replaceAll("\\", "/"), "ui/page.png");
+  const particleTexture = runTools("particle-texture-path", {root, plist: "./assets/ui/emitter.plist", name: "PAGE.PNG"});
+  assert.equal(particleTexture.status, 0, particleTexture.stderr);
+  assert.equal(JSON.parse(particleTexture.stdout).replaceAll("\\", "/"), "ui/page.png");
   assert.deepEqual(resolve([], true), {});
   assert.equal(runTools("resolve-atlas-texture", {root, filename:"ui/hero.plist",
     metadata:{textureFileName:null},pages:[],runtime:true}).status, 1);
