@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `24cd67f` shares the raster conversion of SceneLogic slice patches
+between its native bridge and WebView WASM (S08). Both adapters use the
+same crop pixels and repeat axes. The existing comparison covers nine,
+horizontal and vertical slicing, repeat and stretch and cropped inputs.
+Both Tools builds, native and WASM Clippy, 49 Tools Node tests and 54
+consumer parity tests passed. Pillow execution remains unavailable.
+
 Tools `d3ee7d1` shares window UV normalization and the existing source
 image limit between save validation and native preview (S08). Save
 validation also checks the source limit for a window without UV. The
