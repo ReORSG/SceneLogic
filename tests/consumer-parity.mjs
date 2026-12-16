@@ -466,7 +466,7 @@ test("Tools diagnoses generated references in extension fields and arrays", () =
   ]);
 });
 
-test("Tools enumerates generated images at the same pointers used for rewriting", () => {
+test("Tools rewrites enumerated Scene images and leaves a second migration unchanged", () => {
   const file = "./assets/.scene_generated/01010101010101010101010101010101.png";
   const record = {file};
   const document = {version: 2, assets: {ui: {
@@ -479,12 +479,38 @@ test("Tools enumerates generated images at the same pointers used for rewriting"
   const result = runTools("generated-image-records", document);
   assert.equal(result.status, 0, result.stderr);
   const base = "/assets/ui/button/a~1b~0c";
-  assert.deepEqual(JSON.parse(result.stdout).map(([pointer, image]) => [pointer, image.file]), [
+  const records = JSON.parse(result.stdout);
+  assert.deepEqual(records.map(([pointer, image]) => [pointer, image.file]), [
     [base + "/state/normal", file],
     [base + "/state/normal/repeat", file],
     [base + "/state/normal/edge_layout/right", file],
     [base + "/events/0/asset/data", file],
   ]);
+  const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "tile", texture: "embedded"};
+  const replacements = Object.fromEntries(records.map(([pointer, image]) => [pointer, {file: image.file, source}]));
+  const rewrite = (scene, sources) => spawnSync(tools, ["rewrite-generated-sources"], {
+    input: JSON.stringify(scene) + "\n" + JSON.stringify(sources),
+    encoding: "utf8",
+  });
+  const blocked = rewrite(document, replacements);
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /\/assets\/ui\/window\/fixed\/file: Unconverted/);
+
+  delete document.assets.ui.window;
+  const first = rewrite(document, replacements);
+  assert.equal(first.status, 0, first.stderr);
+  const converted = JSON.parse(first.stdout);
+  const button = converted.assets.ui.button["a/b~c"];
+  assert.deepEqual(button.state.normal, {
+    source, repeat: {source}, edge_layout: {mode: "separate", right: {source}},
+  });
+  assert.deepEqual(button.events[0].asset.data, {source});
+  const rescan = runTools("generated-document-references", converted);
+  assert.equal(rescan.status, 0, rescan.stderr);
+  assert.deepEqual(JSON.parse(rescan.stdout), []);
+  const second = rewrite(converted, {});
+  assert.equal(second.status, 0, second.stderr);
+  assert.equal(second.stdout, first.stdout);
 });
 
 test("Tools rewrites large Scenes with a separate replacement payload", () => {

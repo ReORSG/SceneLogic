@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+The S23 bridge regression now scans, enumerates and rewrites one Scene,
+including an embedded show image and separate button edge. It verifies
+rejection while a file-only window still references generated material,
+then verifies that a second rewrite of the converted Scene returns
+identical output. All 53 consumer parity tests passed.
+
 Tools integration `e527419` uses the same generated-reference traversal
 for preflight diagnostics and SceneLogic's post-rewrite validation
 (`9cf27e2`, S23). The adapter reconstructs diagnostic labels and authored
