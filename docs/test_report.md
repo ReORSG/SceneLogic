@@ -20,6 +20,15 @@ cargo build --offline --locked --target wasm32-unknown-unknown
 
 ## Consumer verification
 
+Regression `b423324` on `codex_tools_particle_parity` ran against Client
+`58ab8b9c` and Tools `aeab09e` with the SceneLogic source at `18645b2`.
+It compared native and WASM particle matrices, RGBA and blend factors for six
+frames, including Radius mode and a return from an out-of-range display key.
+The 49 shared parity tests and 78 Client animation and Scene runtime tests
+passed. The consumer builds used a local Cargo override for validation. The
+normal submodule references and real browser or WebView rendering still
+need verification.
+
 The audit at SceneLogic `8d750b8` passed the full native Rust suite,
 all-target Clippy, format checking and the release WASM build. Client
 `43c1387a` passed its 16 Scene runtime, Scene view and static-source tests
