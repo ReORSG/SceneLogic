@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `fe2848d4` delegates pre-commit checks for the pending ticket,
+distribution identity, prepared Scene and critical readiness to the shared
+transition controller (S14). The WASM regression shows that invalid readiness
+revokes a previous verification while leaving the pending ticket available.
+
 Client draft `b082ddda` uses the shared `RouteEvaluation` for asynchronous
 conditional routes and parses each definition once (S14). Parity tests verify
 that a reply for another condition leaves the request pending and that a
