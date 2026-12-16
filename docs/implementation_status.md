@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `d8e3748a` checks a named sprite against the shared atlas frame
+plan during both startup inspection and runtime loading, before opening
+the texture. The regression verifies that a missing frame reports the
+plist path through both entry points. All 321 Client and consumer
+parity Node tests passed.
+
 Tools `8b690fc` uses the shared embedded texture precedence for strict
 Scene atlas diagnostics. Both Client and Tools now reject an invalid
 higher-priority field even when a later texture is valid. Tools'
