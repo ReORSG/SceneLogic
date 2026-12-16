@@ -1807,6 +1807,12 @@ Action and Quest route bindings (`7b11b025`, S01/S24). Client and Tools
 now both reject a v1 Quest selection document at the binding entry point.
 The Client Scene and consumer parity suites passed 125 tests together.
 
+Client also uses the shared envelope and condition-name contracts when
+checking transition destinations (`21d9367b`, S14). The route check rejects
+unsupported Scene versions and malformed condition registries before
+reporting missing destinations or conditions. All ten native Scene runtime
+tests passed.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
