@@ -1207,11 +1207,12 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
   let capturedReference = "";
   const press = (id, {busy = false, button = 0, toggle = false} = {}) => {
     const reference = toggle ? "ui.toggle button.switch" : "ui.button.play";
+    const key = toggle ? "toggle button/switch" : "button/play";
     const accepted = call("available", [busy, button]) && call("press", [id, [reference], false]);
-    previewReference(reference);
+    previewReference(JSON.stringify([key, reference]));
     const captured = preview.preview_input_press(id, button, Number(busy), revision, toggle ? 2 : 1);
     assert.equal(accepted, Boolean(captured), "press acceptance");
-    if (captured) capturedReference = reference;
+    if (captured) capturedReference = key;
     return accepted;
   };
   const release = (id, {busy = false, current = true, inside = true} = {}) => {
@@ -1230,10 +1231,10 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     for (const reference of ["ui.image.play", "ui.button.", "ui.toggle button.bad\nname"]) {
       assert.equal(classify(reference).ok, false);
       assert.equal(JSON.parse(input.call("press", JSON.stringify([1, [reference], false]))).ok, false);
-      previewReference(reference);
+      previewReference(JSON.stringify(["button/play", reference]));
       assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 0);
     }
-    previewReference("ui.toggle button.switch");
+    previewReference(JSON.stringify(["toggle button/switch", "ui.toggle button.switch"]));
     assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 0);
     assert.equal(press(1, {busy: true}), false);
     assert.equal(press(1, {button: 2}), false);
@@ -1260,6 +1261,18 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     assert.equal(preview.preview_input_move(1, revision), 1);
     call("move", [1, true, false]);
     assert.equal(release(1), false);
+
+    const child = "toggle button/owner:show:0";
+    previewReference(JSON.stringify([child, "ui.button.play"]));
+    assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 1);
+    previewReference("button/play");
+    assert.equal(preview.preview_input_release(1, revision, 0), 0);
+
+    const animation = "animation/spark";
+    previewReference(JSON.stringify([animation, "animation.spark"]));
+    assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 1);
+    previewReference(animation);
+    assert.equal(preview.preview_input_release(1, revision, 0), 1);
   } finally {
     runtime.free();
     input.free();

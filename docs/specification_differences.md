@@ -53,6 +53,14 @@ The consumer parity test covers a group controlled by both a toggle and
 ordinary buttons. Both consumers keep a confirmed hide through toggle
 changes, and keep a subsequent confirmed show after the toggle turns off.
 
+## S19 Attached text publication
+
+The current Scene schema's UI-35 boundary reserves attached-text publication
+until the label structure, redistributable project font identity and delivery,
+and common glyph handling are specified. Editor text measurements and shared
+placement tests do not establish a Client publication contract. Client drawing
+and font distribution remain pending that contract.
+
 ## S25 Particle structure and raster cache identities
 
 The Client ExportJson adapter uses `client.exportjson.v2` for models that

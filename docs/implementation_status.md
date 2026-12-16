@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools `700bc44` passes the canonical reference and editor instance key
+separately when beginning a preview press (S13). The integration branch
+`a3f7825` stores that key in the shared input target and uses its move/release
+checks. Parity tests use editor-form keys, distinguish an embedded button
+from a root button with the same reference, and exercise animation presses.
+The pinned Tools branch passed 40 Node tests and the 50 parity tests. The
+integration branch passed 43 Node tests and the same parity suite with a
+Cargo override. Tools WASM Clippy and formatting passed.
+
 The consumer parity suite exercises scroll groups with both button commands
 and a toggle owner (S11/S12). The Client and Tools WASM adapters agree on
 confirmed hide/show precedence while the toggle is switched on and off. All
