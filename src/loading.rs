@@ -159,6 +159,20 @@ impl<'a> Plan<'a> {
         &self.resources
     }
 
+    /// Lists files to check during this stage, with required files ahead of prefetch.
+    /// Within a priority, paths are ordered lexicographically for stable diagnostics.
+    pub fn scheduled_resources(&self) -> Vec<(&'a str, &Resource<'a>)> {
+        let mut scheduled: Vec<_> = self
+            .resources
+            .iter()
+            .filter_map(|(&path, resource)| {
+                (resource.priority() != Priority::OnDemand).then_some((path, resource))
+            })
+            .collect();
+        scheduled.sort_by_key(|(_, resource)| std::cmp::Reverse(resource.priority()));
+        scheduled
+    }
+
     /// Records readiness and the complete discovery result for the resource.
     pub fn complete(
         &mut self,

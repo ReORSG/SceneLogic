@@ -170,6 +170,10 @@ impl<'a> LoadDiagnostics<'a> {
     pub fn resources(&self) -> &BTreeMap<&'a str, Resource<'a>> {
         self.plan.resources()
     }
+
+    pub fn scheduled_resources(&self) -> Vec<(&'a str, &Resource<'a>)> {
+        self.plan.scheduled_resources()
+    }
 }
 
 pub(super) struct DependencyInspection<'a> {
