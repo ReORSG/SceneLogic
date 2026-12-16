@@ -375,3 +375,14 @@ At `fa123be`, all 114 standalone Rust tests passed with `cargo test --offline
 harness passed 59 tests using the available Client WASM and Tools adapter
 artifacts. This run did not use rebuilt consumers at the latest standalone
 SceneLogic source revision.
+
+To select separately built artifacts for `tests/consumer-parity.mjs`, set
+`SCENE_CLIENT_WASM_JS` to the absolute path of the Node-target wasm-bindgen
+module, `SCENE_TOOLS_PREVIEW_WASM` to the preview WASM file, and
+`SCENE_TOOLS_BRIDGE` to the native executable. Unset variables use the usual
+sibling repository build outputs.
+
+All 59 cases also passed with freshly built Client WASM, Tools preview WASM,
+and the Tools native bridge using standalone SceneLogic `8346bf4`. Cargo's
+temporary path override emitted a warning for the changed `serde_json`
+feature set. The checked-in submodule references were unchanged.

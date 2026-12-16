@@ -9,8 +9,8 @@ import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 
 const require = createRequire(import.meta.url);
-const client = require("../../Client/target/contract-wasm/reorsg_client.js");
-const tools = fileURLToPath(new URL(
+const client = require(process.env.SCENE_CLIENT_WASM_JS ?? "../../Client/target/contract-wasm/reorsg_client.js");
+const tools = process.env.SCENE_TOOLS_BRIDGE ?? fileURLToPath(new URL(
   "../../Tools/target/debug/scene-tools-bridge" + (process.platform === "win32" ? ".exe" : ""),
   import.meta.url,
 ));
@@ -932,7 +932,7 @@ test("Client and Tools parse and classify the same ExportJson families", () => {
 });
 
 async function loadPreview() {
-  const wasm = await readFile(new URL(
+  const wasm = await readFile(process.env.SCENE_TOOLS_PREVIEW_WASM ?? new URL(
     "../../Tools/target/wasm32-unknown-unknown/release/scene-preview-clock.wasm",
     import.meta.url,
   ));
