@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Both consumers pin `e3e3c54`. Client uses the shared pending-file and
+binding pairs in entry and toggle diagnostics. A blocked toggle retains
+its old state and invalidates the incomplete model so that the next
+attempt reloads it. The Client release WASM build, 323 Client and
+comparison tests, and 53 Tools tests passed with this pin.
+
 Client readiness now retains the discovered paths even when the decoded
 model reports completion. The runtime regression checks that an unfinished
 pressed image blocks the transition and that prepared images are disposed.
