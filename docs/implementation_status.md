@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Unknown Armature display kinds are skipped by the shared render pose and the
+Client loader and pose (`2915984f`), matching the Tools renderer (S17/S18).
+The tests exercise an unknown display next to visible sprites through the
+Client playback entry point and the shared ExportJson render pose.
+
 The shared Scene draw planner can bind a sampled Armature particle display
 to its resolved texture (S18). The Scene frame test now starts with an
 ExportJson pose and checks the resulting WebGL quad data, including its scroll

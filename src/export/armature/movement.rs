@@ -132,14 +132,18 @@ impl<'a> ArmatureMovement<'a> {
             let Some(&display) = bone.displays.get(index as usize) else {
                 continue;
             };
-            let (matrix, particle_interval) = if display.kind == PARTICLE_DISPLAY {
-                let start = self
-                    .timeline(bone.name)?
-                    .visible_since(sample.frame, bone.display);
-                (pose.matrix, start.map(|start| [sample.frame, start]))
-            } else {
-                // Apply the selected sprite skin before the world-space bone transform.
-                (pose.matrix.compose(display.skin.matrix()), None)
+            let (matrix, particle_interval) = match display.kind {
+                0 => {
+                    // Apply the selected sprite skin before the world-space bone transform.
+                    (pose.matrix.compose(display.skin.matrix()), None)
+                }
+                PARTICLE_DISPLAY => {
+                    let start = self
+                        .timeline(bone.name)?
+                        .visible_since(sample.frame, bone.display);
+                    (pose.matrix, start.map(|start| [sample.frame, start]))
+                }
+                _ => continue,
             };
             draw.push(ArmatureDraw {
                 source_bone_index: bone.source_index,

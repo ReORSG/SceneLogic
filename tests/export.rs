@@ -102,6 +102,7 @@ fn armature_movement_samples_fractional_keys_and_retains_raw_duration() {
 fn armature_draw_uses_selected_skin_and_discrete_blend_in_z_order() {
     let fixture = br#"{"armature_data":[{"name":"hero","bone_data":[
         {"name":"front","z":3,"display_data":[{"name":"front.png"}]},
+        {"name":"unsupported","display_data":[{"displayType":99}]},
         {"name":"body","x":10,"display_data":[{"name":"body.png","skin_data":[{"x":2},{"x":99}]}]}
     ]}],"animation_data":[{"name":"hero","mov_data":[{"name":"idle","dr":2,
         "mov_bone_data":[{"name":"body","frame_data":[
@@ -110,6 +111,7 @@ fn armature_draw_uses_selected_skin_and_discrete_blend_in_z_order() {
     let document = ExportDocument::parse(fixture, 4096).unwrap();
     let movement = document.armature_movement(None, "idle").unwrap();
     let first = movement.render_pose(0.0).unwrap();
+    assert_eq!(first.draw.len(), 2);
     assert_eq!(first.draw[1].display.name, Some("body.png"));
     assert_eq!(first.draw[1].matrix.project([0.0, 0.0]), [12.0, 0.0]);
     assert_eq!(first.draw[1].blend, [1, 1]);
