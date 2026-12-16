@@ -1624,6 +1624,11 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
   };
   let capturedReference = "";
+  const pressedKey = currentRevision => {
+    const length = preview.preview_pressed_key_len(currentRevision);
+    return length ? new TextDecoder().decode(new Uint8Array(
+      preview.memory.buffer, preview.preview_pressed_key_data(currentRevision), length)) : null;
+  };
   const press = (id, {busy = false, button = 0, toggle = false} = {}) => {
     const reference = toggle ? "ui.toggle button.switch" : "ui.button.play";
     const key = toggle ? "toggle button/switch" : "button/play";
@@ -1662,11 +1667,14 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     assert.equal(press(1, {button: 2}), false);
     assert.equal(press(1), true);
     assert.equal(press(2), false);
+    assert.equal(pressedKey(revision), "button/play");
+    assert.equal(pressedKey(revision + 1), null);
     assert.deepEqual(call("pointer", []), {id:1, ref:"ui.button.play"});
     assert.equal(call("referenceFor", [1]), "ui.button.play");
     assert.equal(call("referenceFor", [2]), null);
     assert.equal(release(2), false);
     assert.equal(release(1), true);
+    assert.equal(pressedKey(revision), null);
     assert.equal(call("pointer", []), null);
     assert.equal(release(1), false);
 
@@ -1685,6 +1693,7 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     assert.equal(press(1), true);
     previewReference("ui.button.other");
     assert.equal(preview.preview_input_move(1, revision), 1);
+    assert.equal(pressedKey(revision), null);
     call("move", [1, true, false]);
     assert.equal(release(1), false);
 

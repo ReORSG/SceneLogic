@@ -326,6 +326,12 @@ inputs (`cd1faac`, S13). The parity suite covers rejected noninteractive hits,
 the background fallback, pointer ownership and cancellation. All 98 preview
 and parity tests and WASM Clippy passed.
 
+Tools renders the pressed button appearance directly from the shared input
+state (`7b4b6c4`, S13). The browser tracks capture ownership for DOM events.
+The parity test checks the active visual key and verifies that a stale
+layout revision, release or cancellation clears that visual. All 98
+preview and parity tests and WASM Clippy passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
