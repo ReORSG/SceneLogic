@@ -824,12 +824,13 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.equal(JSON.parse(wrongDirectory.stdout), null);
   await writeFile(join(root, "ui", "effect.ExportJson"), "");
   const directMaterials = runTools("resolve-scene-material-paths", {
-    root, paths: ["ui/PAGE.PNG", "UI/page.png", "ui/missing.png", "ui/EFFECT.exportjson", "fonts/main.ttf"],
+    root, paths: ["ui/PAGE.PNG", "UI/page.png", "ui/missing.png", "ui/EFFECT.exportjson", "fonts/main.ttf", "data/page.png"],
   });
   assert.equal(directMaterials.status, 0, directMaterials.stderr);
   assert.deepEqual(JSON.parse(directMaterials.stdout), [
     {path: "ui/page.png"}, {error: "Scene material file missing"}, {error: "Scene material file missing"},
     {path: "ui/effect.ExportJson"}, {unsupported: true},
+    {error: "Reserved Scene material path", authoring_only: true},
   ]);
   assert.deepEqual(resolve([], true), {});
   assert.equal(runTools("resolve-atlas-texture", {root, filename:"ui/hero.plist",
