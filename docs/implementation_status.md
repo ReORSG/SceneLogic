@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+The prepared frame now checks a captured control's full pointer path
+against its input bounds and scroll clip. The document regression covers
+overlapping layers, a path that exits the clip, disabled controls, and
+empty paths. The native suite, all-target Clippy, and formatting passed.
+Client continues to call the lower-level shared hit primitive at its
+current pin. Prepared-frame integration remains open.
+
 Tools already contains `codex_tools_particle_integration`. The Client
 branch's pointer-path change is present in `7683b767`, and the Gravity
 particle comparison is present in the shared suite. The focused Client

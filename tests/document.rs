@@ -312,7 +312,7 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
         flip_x: false,
         repeat: None,
     }];
-    let assets = prepared
+    let mut assets: BTreeMap<_, _> = prepared
         .layout
         .layers
         .iter()
@@ -394,6 +394,23 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
         None
     );
     assert_eq!(frame.frontmost_visual_path(view, &[]), None);
+    assert!(frame.captured_control_path(drawn[0].0, view, &[[640.0, 360.0], [655.0, 360.0]]));
+    assert!(!frame.captured_control_path(drawn[1].0, view, &[[640.0, 360.0], [655.0, 360.0]]));
+    assert!(!frame.captured_control_path(drawn[2].0, view, &[[655.0, 360.0]]));
+    assert!(!frame.captured_control_path(drawn[0].0, view, &[]));
+
+    let disabled = drawn[1].0.clone();
+    assets.get_mut(&disabled).unwrap().enabled = false;
+    let frame = prepared.frame(
+        &assets,
+        &FrameState {
+            visible: &prepared.initial_visible,
+            scroll_positions: &Default::default(),
+            pressed: None,
+        },
+    );
+    assert_eq!(frame.hits(view, [640.0, 360.0]).len(), 2);
+    assert!(!frame.captured_control_path(&disabled, view, &[[640.0, 360.0]]));
 }
 
 #[test]

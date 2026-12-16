@@ -187,6 +187,29 @@ impl<'a> SceneFrame<'a> {
             .collect()
     }
 
+    /// Checks every sample against the captured control's input bounds.
+    /// Other layers participate in capture selection, then the control owns the path.
+    pub fn captured_control_path(
+        &self,
+        reference: &AssetRef,
+        view: Viewport,
+        points: &[[f64; 2]],
+    ) -> bool {
+        if !matches!(reference.parts().0, Kind::Button | Kind::Toggle) {
+            return false;
+        }
+        let control = self
+            .entries
+            .iter()
+            .find(|entry| entry.reference == reference && entry.enabled);
+        frontmost_hit_path(
+            control.into_iter().map(|entry| ((), &entry.placement)),
+            view,
+            points,
+        )
+        .is_some()
+    }
+
     /// Applies the Tools preview's visual ordering to a sequence of pointer
     /// samples. The background is handled separately by the input adapter.
     pub fn frontmost_visual_path(
