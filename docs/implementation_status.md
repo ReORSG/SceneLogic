@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools integration `e9b54e8` uses the shared initial file-level plan for
+readiness diagnostics (S15). The plan promotes visible assets to required,
+retains hidden prefetches, and deduplicates shared files. The full native
+SceneLogic suite, 41 Tools Node tests, 49 parity tests and Tools Clippy passed.
+The Tools verification used a build-time override to SceneLogic `d79ca7c`.
+
 Tools `f27ec4b` (integration branch `4db419f`) validates authored button and
 background transition objects through shared `TransitionBinding::parse` in
 one batch (S14). The file boundary continues to reject Windows reserved names.
