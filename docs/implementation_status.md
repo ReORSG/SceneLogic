@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Client `e840dc9a` connects the ticket-scoped dependency discovery and
+finish methods to entry and toggle readiness. Browser reports now
+distinguish discovered paths, completed files and prepared bindings.
+The checks reject a partially ready report even if its binding reports
+completion. Client still performs discovery while reading or decoding
+source files. Four Scene view Rust tests, the release WASM build, WASM
+Clippy and 321 Node tests passed.
+
 Both consumers now commit SceneLogic `d5eab5b`. Client `33e19936` uses
 the shared dictionary declarations, extension list and filename keys
 in startup and compatibility checks. Tools `239d5eb` applies pasted
