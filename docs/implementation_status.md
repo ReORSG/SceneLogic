@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Client integration `6438a34b` applies shared button appearance validation
+at Scene load to ordinary buttons as well as the repeated or scaled variants
+(S04/S07). Malformed states report the asset reference before image I/O. An
+ordinary button with valid idle and pressed images is accepted, while an
+extra state and missing pressed-state UV are rejected. All 315 Client and
+parity tests passed, as did the release WASM build, Clippy and formatting,
+using a Cargo override to SceneLogic `b20978f`.
+
 Client integration `f2cdc770` and Tools integration `77760c7` use the shared
 button visual selector (S07/S09). Tests cover the pressed image without a
 scale and a scaled idle image with independent hit geometry. Two shared
