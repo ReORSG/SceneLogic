@@ -609,7 +609,12 @@ call for both direct Armature loads and Armature/Widget dispatch.
 SceneLogic exposes the Armature playback duration calculation separately
 from timeline parsing. It preserves the authored duration on the model
 and applies end-exclusive fallback to the display duration (S17/S18).
-Client and Tools duration adapters still require the newer pin.
+Client integration `49cc23f0` and Tools integration `e6f04d9` use this
+calculation for normal playback. Client keeps the raw authored duration for
+hit timing. Tools retains its legacy input conversion, the one-frame default
+for missing `dr`, and its preview ceiling. All 317 Client and parity tests,
+45 Tools Node tests, Clippy and formatting passed with a Cargo override.
+Tools Python parsing and live WebView playback remain unverified.
 Client now enumerates dependency fields via the same ExportDocument API,
 retaining its existing default atlas and explicit image acquisition behavior.
 Client animation loading and display-model preparation derive dependencies
