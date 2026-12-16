@@ -7,8 +7,14 @@ use scene_logic::uv::UvRect;
 fn surface_rounds_backing_axes_independently() {
     let surface = Surface::from_css([101.0, 99.0], 1.5).unwrap();
     assert_eq!(surface.framebuffer, [152, 149]);
+    let clip = Rect {
+        origin: [1.0, 1.0],
+        size: [1.0, 1.0],
+    };
+    assert_eq!(surface.scissor(clip), Some([2.0, 146.0, 1.0, 1.0]));
     let collapsed = Surface::from_css([0.25, 99.0], 1.5).unwrap();
     assert_eq!(collapsed.framebuffer, [0, 149]);
+    assert_eq!(collapsed.scissor(clip), None);
     assert!(Surface::from_css([1.0, 1.0], 0.0).is_none());
     assert!(Surface::from_css([f64::NAN, 1.0], 1.0).is_none());
     assert!(Surface::from_css([f64::from(u32::MAX), 1.0], 2.0).is_none());
