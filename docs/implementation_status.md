@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `2092dd3` (integration branch `b64fbd1`) shares a bounded gzip reader
+between its atlas and particle image loaders (S15/S18). Like Client, Tools
+reads concatenated members and rejects truncated later members. A local probe
+covered both loaders with a stub at the unavailable Pillow boundary.
+
 Tools `a5149d0` (integration branch `3861172`) fixes the embedded particle
 image decoder's input binding (S15/S18). A Python probe verified that raw,
 gzip and Base64 PNG inputs all reach the image decoder. The pixel regression
