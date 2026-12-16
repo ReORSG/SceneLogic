@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `b88df45` stops an effects player and releases its shared reservation
+if the authored source changes during asynchronous playback startup.
+The WebView adapter regression uses the actual WASM audio controller
+and a delayed browser player. All 52 Tools Node tests passed.
+
 Tools `b4b9347` calculates preview sheet ranges in the Rust/WASM adapter
 after selecting the frame with SceneLogic. Frame zero has a separate
 request, and the final sheet is trimmed to the clip duration. WASM build,
