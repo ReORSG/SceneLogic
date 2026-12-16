@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `01a5350` resolves Scene particle texture references from the
+logical plist path using shared runtime path validation. The native
+bridge test compares the resulting path with Client and checks that
+unsupported Scene image extensions remain available to the standalone
+authoring bridge. Build, Clippy, formatting, 52 Tools Node tests and
+54 consumer comparisons passed. Python integration remains unrun.
+
 Tools `9ccbf99` computes the required atlas texture extent from shared
 frame geometry and compares it with the image dimensions during Scene
 diagnostics. The bridge comparison verifies the same packed extent as

@@ -243,6 +243,16 @@ test("Client WASM and the Tools native bridge agree on Gravity particle draws", 
   const emitter = gravity.take_emitter();
   try {
     assert.equal(gravity.external_path(), "./assets/fx/particle.png");
+    const nativePath = runTools("particle-texture-path", {
+      plist:"./assets/fx/gravity.plist", name:"particle.png",
+    });
+    assert.equal(nativePath.status, 0, nativePath.stderr);
+    assert.equal("./assets/" + JSON.parse(nativePath.stdout), gravity.external_path());
+    const unsupported = runTools("particle-texture-path", {
+      plist:"./assets/fx/gravity.plist", name:"particle.webp",
+    });
+    assert.match(unsupported.stderr, /Unsupported Scene particle texture format/);
+    assert.equal(runTools("particle-texture-path", {name:"particle.webp"}).status, 0);
     assert.equal(radius.take_emitter(), undefined);
     const wire = JSON.parse(client.parse_export_json(new TextEncoder().encode(JSON.stringify({
       armature_data:[{name:"effect",bone_data:[{name:"bone",x:10,y:20,dI:-1,
