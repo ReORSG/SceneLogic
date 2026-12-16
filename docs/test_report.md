@@ -386,3 +386,10 @@ All 59 cases also passed with freshly built Client WASM, Tools preview WASM,
 and the Tools native bridge using standalone SceneLogic `8346bf4`. Cargo's
 temporary path override emitted a warning for the changed `serde_json`
 feature set. The checked-in submodule references were unchanged.
+
+The Tools Python adapter was also exercised against the native bridge using
+temporary synthetic material files. It resolved mixed-case PNG and HCA
+filenames, rejected a mismatched directory spelling, and returned a separate
+result for a font path. The resolved HCA reached the existing decoder consent
+check without invoking a decoder. All 59 Node consumer cases passed with the
+updated Tools bridge.
