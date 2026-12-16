@@ -3,6 +3,12 @@ use crate::geometry::{Affine, Viewport};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const MAX_CENTER_COORDINATE: f64 = 1_000_000.0;
+const MAX_GROUP_NAME_LENGTH: usize = 128;
+
+pub(crate) fn valid_group_registry<'a>(mut names: impl ExactSizeIterator<Item = &'a str>) -> bool {
+    names.len() <= crate::scene::MAX_SCROLL_GROUPS
+        && names.all(|name| !name.is_empty() && name.chars().count() <= MAX_GROUP_NAME_LENGTH)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GroupCommand {

@@ -75,7 +75,9 @@ changes, and keep a subsequent confirmed show after the toggle turns off.
 The Scene schema allows each center coordinate from −1,000,000 through
 +1,000,000. Tools validates and edits within that range (`72fe0db`).
 The shared viewport constructor enforces the same range. Tools previously
-limited coordinates to ±100,000. The runtime wheel policy remains open.
+limited coordinates to ±100,000. Typed and JSON Scene validation also use
+the same registry check for the schema's 128-character group name limit.
+The runtime wheel policy remains open.
 
 ## S15/S20 Background button effects
 

@@ -1387,6 +1387,19 @@ fn wire_toggle_switches_exclusive_group_and_existing_assets() {
     let groups = document.scroll_group_bindings().unwrap();
     assert_eq!(groups["panels"].viewport.rect.origin, [-8.0, -2.0]);
     assert_eq!(groups["panels"].viewport.axes, [false, false]);
+    let mut renamed_group = document.clone();
+    let viewport = renamed_group.scroll_groups.remove("panels").unwrap();
+    renamed_group
+        .scroll_groups
+        .insert("枠".repeat(128), viewport.clone());
+    assert!(renamed_group.scroll_group_bindings().is_ok());
+    renamed_group
+        .scroll_groups
+        .insert("枠".repeat(129), viewport);
+    assert_eq!(
+        renamed_group.scroll_group_bindings(),
+        Err(scene_logic::document::ScrollGroupError::Registry)
+    );
     let button = serde_json::json!({"events": [{"type": "hide_scroll_group", "group": "panels"}]});
     let commands = scene_logic::document::scroll_commands(&button).unwrap();
     let mut overrides = Default::default();

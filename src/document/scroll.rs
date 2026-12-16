@@ -1,6 +1,5 @@
 use super::SceneDocument;
-use crate::scene::MAX_SCROLL_GROUPS;
-use crate::scroll::{GroupCommand, ScrollViewport};
+use crate::scroll::{GroupCommand, ScrollViewport, valid_group_registry};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -21,7 +20,7 @@ impl SceneDocument {
     pub fn scroll_group_bindings(
         &self,
     ) -> Result<BTreeMap<&str, ScrollGroupBinding<'_>>, ScrollGroupError<'_>> {
-        if self.scroll_groups.len() > MAX_SCROLL_GROUPS || self.scroll_groups.contains_key("") {
+        if !valid_group_registry(self.scroll_groups.keys().map(String::as_str)) {
             return Err(ScrollGroupError::Registry);
         }
         self.scroll_groups

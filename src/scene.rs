@@ -5,7 +5,7 @@ use crate::geometry::Affine;
 use crate::layout::{Definition, LayoutError, SceneLayout};
 use crate::loading::{Binding, Dependency, Plan, PlanError, Priority, Role, Stage};
 use crate::migration::CURRENT_SCENE_VERSION;
-use crate::scroll::{ScrollViewport, membership_index};
+use crate::scroll::{ScrollViewport, membership_index, valid_group_registry};
 use crate::text::{Label, MAX_OWNER_LABELS, MAX_SCENE_LABELS};
 use crate::transition::{SceneName, Ticket, Transition};
 use crate::visibility::{Graph, Node, Toggle};
@@ -245,7 +245,7 @@ impl<'a> Scene<'a> {
         if self.version != CURRENT_SCENE_VERSION {
             return Err(SceneError::Version);
         }
-        if self.scroll_groups.len() > MAX_SCROLL_GROUPS || self.scroll_groups.contains_key("") {
+        if !valid_group_registry(self.scroll_groups.keys().copied()) {
             return Err(SceneError::ScrollGroups);
         }
         let layout = SceneLayout::build(self.roots, self.asset_order, self.critical, self.prefetch)
