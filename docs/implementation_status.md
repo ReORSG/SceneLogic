@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client integration `20031a31` uses the SceneLogic BGM retention rule
+(`98a56a2`, S20) at Scene activation. Keeping an active track and keeping a
+pending request are distinct decisions. Four SceneLogic audio tests and two
+Client native playback tests passed, along with Clippy and formatting.
+Live browser playback remains unverified.
+
 The full native Client Rust suite passed 139 tests with SceneLogic
 `540f5f4` and Client integration `6ec0e32a`. The two failing fixtures used
 incomplete toggle states or atlas source fields. They now supply the
