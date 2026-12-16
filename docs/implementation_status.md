@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools integration `8da0b59` sends each normalized frame directly to
+`FrameGeometry::from_plist_record`, removing the single-entry atlas used to
+invoke the shared parser (S16). Client integration `bd6ff331` checks the
+Canvas adapter's unrotated and rotated pixel placement with an asymmetric
+RGBA fixture and verifies that trim margins stay empty. All 63 animation and
+parity tests passed. Tools native Clippy and formatting passed with a Cargo
+override. The pixel fixture uses a Canvas test double; browser and Pillow
+output comparison remains open.
+
 Tools editor diagnostics now follow the background button's effect binding
 from `background.main` (S15/S20). SceneLogic `2150d52` restricts this
 dependency to editor inspection. Tools integration `de78c09` covers the
