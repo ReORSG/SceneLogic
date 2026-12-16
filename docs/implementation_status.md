@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+The Client integration branch at `8c1596d8` and Tools integration branch
+at `a57842f` both built with a local Cargo path override to SceneLogic
+`62cc80a`. Client release WASM and Tools release preview WASM built.
+The Tools native bridge build, native Clippy and format check passed.
+The Client Node suite and consumer parity passed 320 tests in total.
+The Tools Node suite passed 46 tests. These builds exercise the same
+SceneLogic source but do not verify committed Git submodule pins.
+
 The full SceneLogic Rust suite at `62e0f01` passed all 108 tests. The
 `wasm32-unknown-unknown` check, native Clippy with warnings denied and
 formatting check also passed. The status table incorporates the consumer
