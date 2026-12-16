@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+ExportJson Armature draw keys use the same blend-factor validation as
+particle emitters and Scene draw parts (S18). Client `f2db242a` verifies
+draw order, RGBA tint and blend changes through the WebGL adapter calls.
+
 Client `5061d90f` prepares particle plist references in Rust and reports particle
 poses using the bone transform before sprite skin (S17/S18). The external
 texture preflight consumes those references. The regression covers an explicit

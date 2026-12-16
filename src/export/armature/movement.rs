@@ -2,7 +2,7 @@ use super::{
     ArmatureDisplay, ArmatureError, ExportDocument, Skeleton, list, named, number, transform,
 };
 use crate::animation::{
-    ARMATURE_FPS, Bone, BonePose, DrawProperties, Keyframe, Timeline,
+    ARMATURE_FPS, Bone, BonePose, DEFAULT_BLEND, DrawProperties, Keyframe, Timeline, blend_factors,
     particle::{GravityEmitter, Particle, ParticleError},
     pose_at, sample_frame,
 };
@@ -254,27 +254,19 @@ fn keyframe(data: &Value) -> Result<Keyframe, ArmatureError<'_>> {
         tween: flag(data, "tweenFrame", true)?.then_some(easing),
         draw: DrawProperties {
             z: number(data, "z", 0.0)?,
-            blend: [
-                blend(data, "bd_src", 770, 776)?,
-                blend(data, "bd_dst", 771, 775)?,
-            ],
+            blend: blend(data)?,
         },
     })
 }
 
-fn blend<'a>(
-    data: &'a Value,
-    key: &'static str,
-    default: u16,
-    max: u16,
-) -> Result<u16, ArmatureError<'a>> {
-    let value = number(data, key, f64::from(default))?;
-    if value.fract() != 0.0
-        || !(value == 0.0 || value == 1.0 || (768.0..=f64::from(max)).contains(&value))
-    {
-        return Err(ArmatureError::InvalidField(key));
+fn blend(data: &Value) -> Result<[u16; 2], ArmatureError<'_>> {
+    let [default_source, default_destination] = DEFAULT_BLEND.map(f64::from);
+    let source = number(data, "bd_src", default_source)?;
+    if blend_factors(source, default_destination).is_none() {
+        return Err(ArmatureError::InvalidField("bd_src"));
     }
-    Ok(value as u16)
+    let destination = number(data, "bd_dst", default_destination)?;
+    blend_factors(source, destination).ok_or(ArmatureError::InvalidField("bd_dst"))
 }
 
 fn flag<'a>(data: &'a Value, key: &'static str, default: bool) -> Result<bool, ArmatureError<'a>> {
