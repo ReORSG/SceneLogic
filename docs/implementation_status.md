@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `d3ee7d1` shares window UV normalization and the existing source
+image limit between save validation and native preview (S08). Save
+validation also checks the source limit for a window without UV. The
+output allocation policy is unchanged. Three native window tests,
+54 consumer parity tests and 49 Tools Node tests passed. The Pillow
+regression has not run locally.
+
 Tools `7ab5d1a` gives save validation and preview rendering the same
 unclipped source dimensions and authored UVs before SceneLogic composes
 repeat buttons (S07). The Pillow regression fixture uses an edge whose
