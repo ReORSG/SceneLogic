@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `1f8af24` reports a typed scroll edit failure if the original
+Scene graph is valid. This keeps the draft repair fallback available for
+already invalid graphs while preventing a second membership for a
+valid Scene asset. Native build, Clippy, formatting, 52 Tools Node tests
+and 54 consumer comparisons passed.
+
 Tools `f9c2411` removes the extra background SE rewrite from the typed
 edit bridge. The editor test runs the real native rename and delete
 commands and verifies background and embedded button references.

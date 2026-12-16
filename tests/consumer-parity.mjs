@@ -106,6 +106,11 @@ test("Tools rewrites a validated scroll group and its button commands together",
   const renamed=edit(document,"before","after",{...settings,width:350});
   assert.deepEqual(renamed.scroll_groups,{after:{...settings,width:350}});
   assert.deepEqual(renamed.assets.ui.button.action.events,[{type:"show_scroll_group",group:"after"}]);
+  const duplicate = runTools("edit-scroll-group", {
+    document:renamed,previous:null,replacement:"overlap",settings,
+  });
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /Duplicate.*ui\.image\.cell/);
   const removed=edit(renamed,"after",null,null);
   assert.deepEqual(removed.scroll_groups,{});
   assert.deepEqual(removed.assets.ui.button.action.events,[]);
