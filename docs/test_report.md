@@ -368,6 +368,9 @@ installed Chromium executable to use it with Playwright. The fixture checks
 fixed borders and interior linear interpolation on synthetic horizontal and
 vertical slices without installed game assets. Python and JavaScript syntax checks passed. The
 browser cases are skipped when Playwright or Chromium is unavailable.
+Both cases share one isolated build of each WASM adapter. The test runner
+removes its temporary Cargo target directories at teardown, including after
+a failed test or build. The regular Client and Tools targets are untouched.
 
 From the Tools repository, `python -B -m unittest discover -s tests -p
 test_scene_animation_startup.py -v` runs the Scene animation regression
