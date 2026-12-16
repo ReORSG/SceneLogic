@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+After the particle integration merge (`2663f4c`), Client `6588ffba` and
+Tools `7bb1254` both build against their checked-out SceneLogic submodule at
+`1530003`. Client passed 139 native Rust tests, the release WASM build,
+and 321 Node tests including 54 consumer comparisons. Tools passed 49 Node
+tests, native and WASM Clippy, and formatting. These checks do not cover
+Python/Pillow integration or browser pixel output.
+
 Tools `7bb1254` checks the inferred Armature plist when validating Scene
 readiness (S15/S17). The runtime diagnostic uses the real ExportJson
 filename and follows Client's fallback rule, including explicit empty
