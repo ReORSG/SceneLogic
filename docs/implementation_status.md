@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client `1530e812` turns a dictionary path rejected by the shared path
+validator into a compatibility failure with the original authored path.
+The Scene runtime regression covers an invalid generated path in a
+verified build Scene. All 68 Scene runtime tests passed.
+
 SceneLogic now enumerates declared dictionary paths for root and embedded
 assets without discarding declarations that a compatibility check must
 report. The test covers both toggle states, a repeated button with a
