@@ -1,4 +1,6 @@
-use scene_logic::widget::{Keyframe, Node, State, Track, WidgetError, pose};
+use scene_logic::widget::{
+    Keyframe, Node, PreviewKey, PreviewTrack, State, Track, WidgetError, pose,
+};
 
 const BASE: State = State {
     position: [0.0; 2],
@@ -46,6 +48,32 @@ fn widget_tracks_interpolate_only_authored_fields_and_hold_discrete_visibility()
         [4.0, 7.0]
     );
     assert!(Track::new(&[first, first]).is_err());
+}
+
+#[test]
+fn preview_track_keeps_repeat_order_and_uses_base_for_invalid_start_fields() {
+    let key = |frame, x, use_base| PreviewKey {
+        key: Keyframe {
+            frame,
+            position: [x, None],
+            scale: [None; 2],
+            rotation_degrees: None,
+            opacity: None,
+            visible: None,
+            linear: true,
+        },
+        use_base_if_invalid: [use_base, false, false, false, false, false],
+    };
+    let keys = [
+        key(2, Some(8.0), false),
+        key(2, None, true),
+        key(6, Some(12.0), false),
+    ];
+    let track = PreviewTrack::new(&keys).unwrap();
+    assert_eq!(track.sample(BASE, 1).position[0], 8.0);
+    assert_eq!(track.sample(BASE, 2).position[0], 0.0);
+    assert_eq!(track.sample(BASE, 4).position[0], 6.0);
+    assert_eq!(track.sample(BASE, 6).position[0], 12.0);
 }
 
 #[test]

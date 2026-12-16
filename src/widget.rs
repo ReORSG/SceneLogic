@@ -47,29 +47,76 @@ impl<'a> Track<'a> {
             return base;
         };
         let end = self.0.get(index + 1).unwrap_or(start);
-        // Linear progress = elapsed frames since the source key / span between keys.
-        let ratio = if start.linear && end.frame != start.frame {
-            frame.saturating_sub(start.frame) as f64 / (end.frame - start.frame) as f64
-        } else {
-            0.0
-        };
-        // An absent start field uses the base. An absent end field holds the start value.
-        let blend = |base, start: Option<f64>, end: Option<f64>| {
-            start.map_or(base, |value| value + (end.unwrap_or(value) - value) * ratio)
-        };
-        State {
-            position: std::array::from_fn(|i| {
-                blend(base.position[i], start.position[i], end.position[i])
-            }),
-            scale: std::array::from_fn(|i| blend(base.scale[i], start.scale[i], end.scale[i])),
-            rotation_degrees: blend(
-                base.rotation_degrees,
-                start.rotation_degrees,
-                end.rotation_degrees,
-            ),
-            opacity: blend(base.opacity, start.opacity, end.opacity),
-            visible: start.visible.unwrap_or(base.visible),
+        sample_segment(base, frame, *start, *end)
+    }
+}
+
+/// An editor key that may carry an invalid authored field alongside a parsed value.
+pub struct PreviewKey {
+    pub key: Keyframe,
+    pub use_base_if_invalid: [bool; 6],
+}
+
+pub struct PreviewTrack<'a>(&'a [PreviewKey]);
+
+impl<'a> PreviewTrack<'a> {
+    pub fn new(keys: &'a [PreviewKey]) -> Result<Self, WidgetError> {
+        if keys
+            .windows(2)
+            .any(|pair| pair[0].key.frame > pair[1].key.frame)
+        {
+            return Err(WidgetError::InvalidTrack);
         }
+        Ok(Self(keys))
+    }
+
+    pub fn sample(&self, base: State, frame: u64) -> State {
+        let next = self.0.partition_point(|key| key.key.frame <= frame);
+        let Some(key) = self.0.get(next.saturating_sub(1)) else {
+            return base;
+        };
+        let restore = |index: usize, field: Option<f64>, fallback: f64| {
+            field.or_else(|| key.use_base_if_invalid[index].then_some(fallback))
+        };
+        let mut start = key.key;
+        start.position = std::array::from_fn(|i| restore(i, start.position[i], base.position[i]));
+        start.scale = std::array::from_fn(|i| restore(i + 2, start.scale[i], base.scale[i]));
+        start.rotation_degrees = restore(4, start.rotation_degrees, base.rotation_degrees);
+        start.opacity = restore(5, start.opacity, base.opacity);
+        // Use the last repeated key at the current frame and only the first
+        // key at the next frame. Before the first key, hold its value.
+        let end = self
+            .0
+            .get(next)
+            .filter(|_| next > 0)
+            .map_or(start, |item| item.key);
+        sample_segment(base, frame, start, end)
+    }
+}
+
+fn sample_segment(base: State, frame: u64, start: Keyframe, end: Keyframe) -> State {
+    // Linear progress = elapsed frames since the source key / span between keys.
+    let ratio = if start.linear && end.frame != start.frame {
+        frame.saturating_sub(start.frame) as f64 / (end.frame - start.frame) as f64
+    } else {
+        0.0
+    };
+    // An absent start field uses the base. An absent end field holds the start value.
+    let blend = |base, start: Option<f64>, end: Option<f64>| {
+        start.map_or(base, |value| value + (end.unwrap_or(value) - value) * ratio)
+    };
+    State {
+        position: std::array::from_fn(|i| {
+            blend(base.position[i], start.position[i], end.position[i])
+        }),
+        scale: std::array::from_fn(|i| blend(base.scale[i], start.scale[i], end.scale[i])),
+        rotation_degrees: blend(
+            base.rotation_degrees,
+            start.rotation_degrees,
+            end.rotation_degrees,
+        ),
+        opacity: blend(base.opacity, start.opacity, end.opacity),
+        visible: start.visible.unwrap_or(base.visible),
     }
 }
 
