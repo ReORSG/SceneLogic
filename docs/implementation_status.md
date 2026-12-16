@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+SceneLogic `106fea7` shares toggle image validation across document decoding
+and dependency collection (S04/S10). Client integration `6ea657e5` and Tools
+integration `91ed1ac` reject missing or extra states using that validator.
+The 24 shared document tests, 315 Client and parity tests, 43 Tools Node
+tests, Clippy and formatting passed. The consumer builds used a Cargo
+override to `106fea7`. Tools Python save and live WebView were not verified.
+
 Client integration `6438a34b` applies shared button appearance validation
 at Scene load to ordinary buttons as well as the repeated or scaled variants
 (S04/S07). Malformed states report the asset reference before image I/O. An
