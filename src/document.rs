@@ -79,8 +79,17 @@ pub struct Ui {
 impl SceneDocument {
     /// Reads the wire envelope. Asset preparation is a separate validation step.
     pub fn parse(text: &str, expected_name: SceneName<'_>) -> Result<Self, String> {
-        let document: Self = json::parse(text)?;
-        if document.version != CURRENT_SCENE_VERSION || document.scene != expected_name.as_str() {
+        Self::from_value(json::parse_value(text)?, Some(expected_name.as_str()))
+    }
+
+    /// Validates an already decoded wire envelope, optionally against its
+    /// expected catalogue name.
+    pub fn from_value(value: Value, expected_name: Option<&str>) -> Result<Self, String> {
+        let document: Self = serde_json::from_value(value).map_err(|error| error.to_string())?;
+        if document.version != CURRENT_SCENE_VERSION
+            || SceneName::new(&document.scene).is_none()
+            || expected_name.is_some_and(|name| name != document.scene)
+        {
             return Err("scene version or name mismatch".into());
         }
         Ok(document)
