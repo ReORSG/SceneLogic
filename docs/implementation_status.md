@@ -286,6 +286,11 @@ The authoring check also reports transitions on other widget kinds and
 inline Actions on normal buttons. A Python bridge smoke test verified a
 valid embedded route and each of those rejection cases.
 
+Tools passes the original Scene file bytes to the shared v1 upgrader when
+opening a document (`5e76bcf`, S23). A bridge smoke test supplied a BOM-prefixed
+file whose original registry order differed from the parsed draft. The
+conversion used the authored order, and a second upgrade left it unchanged.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
