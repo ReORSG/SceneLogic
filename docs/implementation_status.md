@@ -399,8 +399,11 @@ The Python launcher was inaccessible during this run, so the save route and
 real font measurement remain unverified.
 The shared raster key uses the same appearance fields as the current Tools
 cache and save-time budget. It separates label attachment from raster
-identity and compares decoded color bytes. Consumer adoption is pending
-the newer pin (S19).
+identity and compares decoded color bytes. Tools integration `3213ca3`
+uses that key for both preview caching and save-time measurement deduplication
+(S19). The native bridge and preview WASM return identical keys for changes to
+offset, color spelling and font size. All 41 Tools Node tests, 48 shared parity
+tests and the Tools native and WASM Clippy checks passed with a Cargo override.
 Tools save validation now rejects a `texts` field on background, BGM and
 SE registrations, including an empty array. This matches the Client's
 shared document validator. Tools now extracts valid labels and font styles

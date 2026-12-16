@@ -222,7 +222,13 @@ test("Tools extracts validated text labels from a shared Scene layout", () => {
   };
   const valid = runTools("scene-text-labels", document);
   assert.equal(valid.status, 0, valid.stderr);
-  assert.deepEqual(JSON.parse(valid.stdout), [[
+  const labels = JSON.parse(valid.stdout).map(([reference, text, {raster_key: rasterKey, ...style}]) => {
+    if (rasterKey !== undefined) {
+      assert.deepEqual(rasterKey, [label.text, label.font, label.font_size, [51, 102, 153, 128]]);
+    }
+    return [reference, text, style];
+  });
+  assert.deepEqual(labels, [[
     "ui.image.panel.texts[0]",
     {text: label.text, font: label.font, font_size: label.font_size},
     {code: 0, spacing: 4, rgba: [51, 102, 153, 128], font_path: "assets/fonts/ui.ttc", font_face: 0,
@@ -1542,7 +1548,14 @@ test("Client and Tools agree on attached text field validation", async () => {
     [{font: "./assets/font/ui%20.ttf"}, 5], [{color: "#ffffff"}, 6]];
   const native = runTools("validate-text-labels", cases.map(([fields]) => ({...label, ...fields})));
   assert.equal(native.status, 0, native.stderr);
-  assert.deepEqual(JSON.parse(native.stdout), cases.map(([, code]) =>
+  const styles = JSON.parse(native.stdout).map(({raster_key: rasterKey, ...style}) => {
+    if (rasterKey !== undefined) {
+      assert.equal(style.code, 0);
+      assert.deepEqual(rasterKey, [label.text, label.font, label.font_size, [255, 153, 51, 170]]);
+    }
+    return style;
+  });
+  assert.deepEqual(styles, cases.map(([, code]) =>
     code === 0 ? {code, spacing: 4, rgba: [255, 153, 51, 170], font_path: "assets/font/ui.TTC",
       font_face: 0, font_max_bytes: 32 * 1024 * 1024} : {code}));
   for (const [fields, code] of cases) {
