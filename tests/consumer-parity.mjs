@@ -125,24 +125,23 @@ test("Tools rewrites a validated scroll group and its button commands together",
 });
 
 test("Tools rasterizes Widget keyframes with shared interpolation", () => {
-  const key = (frame, x, linear = true, visible = null) => ({
-    frame, linear, visible,
-    values: [x, null, null, null, null, null],
-    present: [true, false, false, false, false, false],
+  const key = (frameid, positionx, linear = true, visible) => ({
+    frameid, positionx, tweenType:linear ? 0 : 1,
+    ...(visible !== undefined && {visible}),
   });
   const result = runTools("animation-widget-matrices", {
     layout: [20, 20],
     geometry: [{size: [10, 10], anchor: [0.5, 0.5], children: []}],
-    frames: [0, 2, 4, 6, 8, 10, 12],
+    frames: [0, 2, 4, 6, 8, 10, 12, 14],
     tracks: [{
-      base: [0, 0, 1, 1, 0, 255],
-      visible: true,
-      keys: [key(2, 10), key(2, 20), key(6, 40, false), key(10, 80, true, false)],
+      options: {},
+      keyframes: [key(2, 10), key(2, 20), key(6, 40, false),
+        key(10, 80, true, "FaLsE"), key(14, null, true, "0.0")],
     }],
   });
   assert.equal(result.status, 0, result.stderr);
   const translated = JSON.parse(result.stdout).map(draws => draws.map(([, matrix]) => matrix[4]));
-  assert.deepEqual(translated, [[0], [10], [20], [30], [30], [], []]);
+  assert.deepEqual(translated, [[0], [10], [20], [30], [30], [], [], [-10]]);
 });
 
 test("Tools rasterizes Armature bone tracks with shared easing, tint and inheritance", () => {

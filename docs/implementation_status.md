@@ -1791,6 +1791,12 @@ The Tools Widget adapter prepares scene geometry once per native batch
 frame and passes the sampled state to the shared pose planner. The Widget
 batch regression and all 56 consumer parity tests passed.
 
+The Tools native Widget bridge applies defaults, detects authored fields
+and decodes visibility before sampling shared preview tracks (`a1fb66d`).
+Python retains legacy scalar conversion at the input boundary. The parity
+fixture checks duplicate key times, an invalid numeric field's default,
+and recovery from a hidden key. All 56 parity tests passed.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
