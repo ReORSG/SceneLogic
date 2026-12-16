@@ -2,12 +2,13 @@
 
 ## S02 Scene name length
 
-Tools save and rename accept Scene names up to 128 ASCII characters. Client
-publication and runtime use `SceneName::new`, which accepts up to 120 bytes.
-Tools preview navigation and load diagnostics also use `SceneName::new`.
-A 121-character lowercase name can pass Tools save validation and SceneID
-collision checking while failing preview navigation and Client publication.
-A common limit needs a decision before sharing name validation at save time.
+The current Scene JSON schema sets `sceneName.maxLength` to 120 for a Scene
+and its transition destinations. The 12 Scene filenames in the checked-out
+GameAssets tree were at most 12 characters long. Tools now applies the 120
+ASCII character limit to save, rename and destination checks. Its native
+SceneID validation uses the same `SceneName::new` as Client publication and
+runtime. Tools retains the Windows reserved filenames check at its file
+boundary.
 
 ## S06 UV and texture geometry
 

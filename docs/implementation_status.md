@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `2a1c7ac` (integration branch `5254440`) applies the current Scene JSON
+schema's 120-character name limit at save, rename and destination checks.
+The native SceneID validation now uses the same `SceneName` as Client (S02).
+All 40 Tools Node tests and 49 shared parity tests passed, including the 120
+and 121 character boundary. Tools native Clippy and formatting also passed.
+
 Tools `f7a30e6` (integration branch `16729ff`) retains the order of the
 renamed asset, scroll group or audio registration when applying a shared
 edit (S22). The Node probe covered the actual native image rename and

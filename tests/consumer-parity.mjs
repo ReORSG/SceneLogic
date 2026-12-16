@@ -321,6 +321,19 @@ test("Tools validates the SceneID prefixes used by Client publication", () => {
   assert.match(duplicate.stderr, /home: duplicate Scene name/);
 });
 
+test("Tools SceneID validation and Client accept the same Scene name length boundary", () => {
+  for (const [length, accepted] of [[120, true], [121, false]]) {
+    const name = "a".repeat(length);
+    const digest = [...createHash("sha256").update(name).digest()];
+    const document = {version: 2, scene: name, asset_order: [], critical: [], prefetch: [],
+      assets: {bgm: {}, se: {}, background: {}, animation: {},
+        ui: {image: {}, button: {}, "toggle button": {}, window: {}}}};
+    const native = runTools("validate-scene-ids", [[name, digest]]);
+    assert.equal(native.status, accepted ? 0 : 1, native.stderr);
+    assert.equal(JSON.parse(client.validate_scene(JSON.stringify(document), name)).ok, accepted);
+  }
+});
+
 test("Tools Quest button classification preserves exact authored names", () => {
   const embedded = "日本語.button";
   const names = ["dup", "Root", embedded, "root", "dup"];
