@@ -34,7 +34,7 @@ impl SceneDocument {
         if ticket.scene().as_str() != self.scene {
             return Err(DocumentLoadError::Plan(PlanError::StaleTicket));
         }
-        let inspection = inspect_dependencies(layout);
+        let inspection = inspect_dependencies(layout, true);
         let plan = plan_for_layout(
             layout,
             &inspection.dependencies,
@@ -125,7 +125,7 @@ pub(super) fn plan_for_layout<'a>(
 pub fn asset_dependencies<'a>(
     layout: &SceneLayout<'a, Value>,
 ) -> Result<BTreeMap<AssetRef, Vec<Dependency<'a>>>, DocumentLoadError<'a>> {
-    let inspection = inspect_dependencies(layout);
+    let inspection = inspect_dependencies(layout, false);
     match inspection.issues.into_iter().next() {
         Some(error) => Err(error),
         None => Ok(inspection.dependencies),
@@ -151,6 +151,7 @@ pub(super) struct DependencyInspection<'a> {
 
 pub(super) fn inspect_dependencies<'a>(
     layout: &SceneLayout<'a, Value>,
+    include_editor_background_button: bool,
 ) -> DependencyInspection<'a> {
     let (texts, text_errors) = super::text::inspect_attached_text(layout);
     let mut issues: Vec<_> = text_errors
@@ -181,13 +182,21 @@ pub(super) fn inspect_dependencies<'a>(
                     role,
                 });
             }
-            match audio.attached_effect(node.data) {
-                Ok(Some(sound)) => dependencies.push(Dependency {
-                    path: sound.path.relative(),
-                    role: Role::Se,
-                }),
-                Ok(None) => {}
-                Err(_) => issues.push(DocumentLoadError::Sound(reference.clone())),
+            let editor_button =
+                if include_editor_background_button && kind == Kind::Background && name == "main" {
+                    node.data.get("button")
+                } else {
+                    None
+                };
+            for owner in std::iter::once(node.data).chain(editor_button) {
+                match audio.attached_effect(owner) {
+                    Ok(Some(sound)) => dependencies.push(Dependency {
+                        path: sound.path.relative(),
+                        role: Role::Se,
+                    }),
+                    Ok(None) => {}
+                    Err(_) => issues.push(DocumentLoadError::Sound(reference.clone())),
+                }
             }
             if let Some(labels) = texts.get(reference) {
                 dependencies.extend(labels.iter().map(|label| Dependency {

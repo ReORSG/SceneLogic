@@ -101,7 +101,7 @@ impl SceneDocument {
             .map_err(|error| DocumentPrepareError::Visibility(format!("{error:?}")))?;
         let transitions = button_transitions(&layout)
             .map_err(|(reference, error)| DocumentPrepareError::Transition(reference, error))?;
-        let inspection = inspect_dependencies(&layout);
+        let inspection = inspect_dependencies(&layout, false);
         if let Some(error) = inspection.issues.into_iter().next() {
             return Err(DocumentPrepareError::Dependency(error));
         }

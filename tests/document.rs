@@ -23,6 +23,72 @@ const SCENE: &str = r#"{
 }"#;
 
 #[test]
+fn editor_load_diagnostics_follow_background_button_audio() {
+    use scene_logic::document::{DocumentLoadError, asset_dependencies};
+    use std::collections::BTreeSet;
+
+    let name = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, name).unwrap();
+    document.assets.background.insert(
+        "main".into(),
+        serde_json::json!({"file":"./assets/back.png","button":{"se":"tap"}}),
+    );
+    document
+        .assets
+        .se
+        .insert("tap".into(), serde_json::json!({"file":"./assets/tap.hca"}));
+    document.critical.push("background.main".into());
+    let ticket = Controller::default()
+        .begin(
+            name,
+            Identity {
+                build: "test",
+                dictionary_generation: 0,
+            },
+        )
+        .unwrap();
+    let inspect = |document: &SceneDocument, sound_exists| {
+        let layout = document.layout().unwrap();
+        let plan = document
+            .diagnostic_load_plan(
+                &layout,
+                &ticket,
+                Stage::Initial,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                None,
+            )
+            .unwrap();
+        if sound_exists {
+            let effect = &plan.resources()["tap.hca"];
+            assert_eq!(effect.priority(), Priority::Required);
+            assert!(
+                effect
+                    .uses
+                    .iter()
+                    .any(|usage| usage.reference == "background.main")
+            );
+            let reference = scene_logic::edit::AssetRef::parse("background.main").unwrap();
+            let background = &asset_dependencies(&layout).unwrap()[&reference];
+            assert!(
+                background
+                    .iter()
+                    .all(|dependency| dependency.path != "tap.hca")
+            );
+            assert!(plan.issues.is_empty());
+        } else {
+            assert!(
+                matches!(&plan.issues[..], [DocumentLoadError::Sound(reference)] if reference.as_str() == "background.main")
+            );
+        }
+    };
+    inspect(&document, true);
+    document.assets.background.get_mut("main").unwrap()["button"]["se"] =
+        serde_json::json!("missing");
+    inspect(&document, false);
+}
+
+#[test]
 fn toggle_images_require_exactly_off_and_on() {
     let mut toggle = serde_json::json!({"state": {
         "off": {"file": "./assets/off.png", "uv": {"u0":0,"v0":0,"u1":1,"v1":1}},
