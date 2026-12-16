@@ -24,6 +24,7 @@ pub use activation::{
 };
 pub use audio::{
     AudioBindings, AudioRegistration, AudioSelection, AudioWireError, EffectBindingError,
+    resolve_attached_effect,
 };
 pub use button::{
     ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance, button_image_states,

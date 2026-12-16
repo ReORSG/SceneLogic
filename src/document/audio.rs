@@ -42,6 +42,22 @@ pub enum EffectBindingError<'a> {
     UnknownName(&'a str),
 }
 
+pub fn resolve_attached_effect<T>(
+    data: &Value,
+    lookup: impl FnOnce(&str) -> Option<T>,
+) -> Result<Option<T>, EffectBindingError<'_>> {
+    let Some(name) = data.get("se") else {
+        return Ok(None);
+    };
+    let name = name
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .ok_or(EffectBindingError::InvalidName)?;
+    lookup(name)
+        .map(Some)
+        .ok_or(EffectBindingError::UnknownName(name))
+}
+
 #[derive(Default)]
 pub struct AudioBindings<'r, 'a> {
     bgm: BTreeMap<&'r str, AudioRegistration<'r, 'a>>,
@@ -114,16 +130,7 @@ impl<'r, 'a> AudioBindings<'r, 'a> {
         &self,
         data: &'v Value,
     ) -> Result<Option<AudioRegistration<'r, 'a>>, EffectBindingError<'v>> {
-        let Some(name) = data.get("se") else {
-            return Ok(None);
-        };
-        let name = name
-            .as_str()
-            .filter(|name| !name.is_empty())
-            .ok_or(EffectBindingError::InvalidName)?;
-        self.effect(name)
-            .map(Some)
-            .ok_or(EffectBindingError::UnknownName(name))
+        resolve_attached_effect(data, |name| self.effect(name))
     }
 }
 
