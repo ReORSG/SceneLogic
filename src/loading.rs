@@ -173,6 +173,19 @@ impl<'a> Plan<'a> {
         scheduled
     }
 
+    /// Selects the next unfinished check without retrying a recorded failure.
+    pub fn next_check(&self) -> Option<(&'a str, &Resource<'a>)> {
+        self.resources
+            .iter()
+            .filter_map(|(&path, resource)| {
+                let priority = resource.priority();
+                (resource.readiness == Readiness::Pending && priority != Priority::OnDemand)
+                    .then_some((std::cmp::Reverse(priority), path, resource))
+            })
+            .min_by_key(|&(priority, path, _)| (priority, path))
+            .map(|(_, path, resource)| (path, resource))
+    }
+
     /// Records readiness and the complete discovery result for the resource.
     pub fn complete(
         &mut self,

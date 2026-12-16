@@ -350,6 +350,14 @@ file is shared by direct bindings and atlas or animation dependencies
 dimensions. The integration regression counts one image read, but only
 Python syntax and diff checks ran here because Pillow and pytest are absent.
 
+SceneLogic's diagnostic plan exposes incremental file checking (S15).
+Recording a completed file can add discovered dependencies with inherited
+priority, and the next check considers only pending required or prefetch
+files. The regression covers an inferred required texture taking precedence
+over a declared prefetch and a failed check retiring from the queue. All
+29 document and loading tests and Clippy passed. Tools integration awaits
+the updated submodule reference.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer

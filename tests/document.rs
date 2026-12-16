@@ -150,7 +150,7 @@ fn toggle_images_require_exactly_off_and_on() {
 #[test]
 fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
     use scene_logic::document::DocumentLoadError;
-    use scene_logic::loading::{Priority, Stage};
+    use scene_logic::loading::{Dependency, Priority, Role, Stage};
     use serde_json::json;
     use std::collections::BTreeSet;
 
@@ -167,6 +167,13 @@ fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
         .insert("panel".into(), json!({"file":"./assets/panel.png"}));
     document.asset_order.push("ui.image.panel".into());
     document.critical.push("ui.image.panel".into());
+    document
+        .assets
+        .ui
+        .image
+        .insert("preview".into(), json!({"file":"./assets/preview.png"}));
+    document.asset_order.push("ui.image.preview".into());
+    document.prefetch.push("ui.image.preview".into());
     let ticket = Controller::default()
         .begin(
             name,
@@ -178,7 +185,7 @@ fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
         .unwrap();
     let layout = document.layout().unwrap();
     let visible = BTreeSet::from(["ui.image.panel"]);
-    let diagnostics = document
+    let mut diagnostics = document
         .diagnostic_load_plan(
             &layout,
             &ticket,
@@ -196,6 +203,29 @@ fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
         Priority::Required
     );
     assert!(!diagnostics.resources().contains_key("edit.wav"));
+    let next_path = |plan: &scene_logic::document::LoadDiagnostics<'_>| {
+        plan.next_check().map(|(path, _)| path.to_owned())
+    };
+    assert_eq!(next_path(&diagnostics).as_deref(), Some("panel.png"));
+    diagnostics
+        .complete_check(
+            &ticket,
+            "panel.png",
+            Ok(&[Dependency {
+                path: "texture.png",
+                role: Role::Texture,
+            }]),
+        )
+        .unwrap();
+    assert_eq!(next_path(&diagnostics).as_deref(), Some("texture.png"));
+    diagnostics
+        .complete_check(&ticket, "texture.png", Err(()))
+        .unwrap();
+    assert_eq!(next_path(&diagnostics).as_deref(), Some("preview.png"));
+    diagnostics
+        .complete_check(&ticket, "preview.png", Ok(&[]))
+        .unwrap();
+    assert!(diagnostics.next_check().is_none());
     assert!(matches!(
         document.load_plan(
             &layout,

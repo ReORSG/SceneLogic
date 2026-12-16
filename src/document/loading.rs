@@ -174,6 +174,19 @@ impl<'a> LoadDiagnostics<'a> {
     pub fn scheduled_resources(&self) -> Vec<(&'a str, &Resource<'a>)> {
         self.plan.scheduled_resources()
     }
+
+    pub fn next_check(&self) -> Option<(&'a str, &Resource<'a>)> {
+        self.plan.next_check()
+    }
+
+    pub fn complete_check(
+        &mut self,
+        ticket: &Ticket,
+        path: &'a str,
+        result: Result<&[Dependency<'a>], ()>,
+    ) -> Result<(), PlanError<'a>> {
+        self.plan.complete(ticket, path, result)
+    }
 }
 
 pub(super) struct DependencyInspection<'a> {
