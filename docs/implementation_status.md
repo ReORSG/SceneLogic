@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `7683b767` now uses the same shared pointer-path evaluator as
+Tools for captured Scene controls. Client supplies only the captured
+control, preserving its existing overlap and title fallback policies.
+The focused input tests, release WASM build, WASM Clippy and 321 combined
+Client and consumer parity Node tests passed.
+
 Tools `b85471d` removed the separate single-sprite preview hit export.
 The cross-consumer tests now compare scroll clip edges and disabled-axis
 hits through the same batched entry point the editor uses for pointer
