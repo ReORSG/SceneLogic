@@ -1746,3 +1746,8 @@ priority as soon as a read becomes runnable (`c734d2f5`). The runtime
 regression verifies that a newly resolved required texture starts before a
 declared optional texture when both enter the queue together. All 69 WASM
 Scene runtime tests passed.
+
+Client atlas decode errors include the dictionary-resolved external texture
+path (`f4d72e58`, S16). The animation tests cover both the critical preflight
+and the sprite decode failure against the same binary plist fixture. All 13
+animation tests passed.
