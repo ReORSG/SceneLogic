@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client integration `7a1ccd8e` uses the resolved Widget track targets from
+SceneLogic `6d3b2b5` (S17/S18). It preserves authored track order and the
+original tween codes in its browser model. The parity fixture uses tracks
+in an order that differs from the node indices. All 11 shared export tests
+and 317 Client and parity tests passed. Client release WASM, Clippy and
+formatting passed with a Cargo override.
+
 SceneLogic `21facd1` calculates Widget frame counts and validates the authored
 time unit for both consumers (S17/S18). Tools integration `bb22c9b` uses the
 result for its preview rate and duration. Client's shared action parser uses
