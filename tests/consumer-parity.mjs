@@ -817,12 +817,20 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   const particleTexture = runTools("particle-texture-path", {root, plist: "./assets/ui/emitter.plist", name: "PAGE.PNG"});
   assert.equal(particleTexture.status, 0, particleTexture.stderr);
   assert.equal(JSON.parse(particleTexture.stdout).replaceAll("\\", "/"), "ui/page.png");
+  const wrongDirectory = runTools("particle-texture-path", {
+    root, plist: "./assets/UI/emitter.plist", name: "page.png",
+  });
+  assert.equal(wrongDirectory.status, 0, wrongDirectory.stderr);
+  assert.equal(JSON.parse(wrongDirectory.stdout), null);
   assert.deepEqual(resolve([], true), {});
   assert.equal(runTools("resolve-atlas-texture", {root, filename:"ui/hero.plist",
     metadata:{textureFileName:null},pages:[],runtime:true}).status, 1);
   await rm(join(root, "ui", "hero.webp"));
   await writeFile(join(root, "ui", "second.webp"), "");
   assert.deepEqual(resolve(["page.png", "second.webp"]), {ambiguous: true});
+  assert.equal(resolve(["PAGE.PNG", "second.webp"], true).path.replaceAll("\\", "/"), "ui/page.png");
+  await writeFile(join(root, "ui", "second.jpg"), "");
+  assert.deepEqual(resolve(["PAGE.PNG", "SECOND.JPG"], true), {ambiguous: true});
   const [unsafe] = client.read_xml_plist_atlas(JSON.stringify(external),
     JSON.stringify({...source, image: "../outside.png"}));
   assert.match(JSON.parse(unsafe).error, /Unsafe external atlas reference/);
