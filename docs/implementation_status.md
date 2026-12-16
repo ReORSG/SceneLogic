@@ -946,3 +946,11 @@ can use this list after updating the shared submodule reference.
 Tools Scene diagnostics now validate XML and binary atlas frame geometry with
 the same shared parser as Client and report the failing frame name. The
 editor's permissive file inspection still supports malformed draft atlases.
+
+Client schedules required Scene visuals and audio before optional prefetch.
+Rust returns a single ordered list for the browser to start, and the existing
+Scene invalidation test verifies that a required visual starts before an
+optional visual registered earlier. The release WASM build, WASM Clippy and
+126 combined Scene, animation and consumer parity tests passed on
+`codex_alpha_version` (`02a233af`). The same change is included in the
+Client integration branch (`7af0fa24`).
