@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client `55d71f23` uses shared viewport validation before reading draw
+patches. Tools `f07b3c0` skips Canvas drawing when the shared viewport
+returns no scroll clip. Its preview regression verifies that a wholly
+offscreen group produces no clip or sprite transform. The 123 Client
+runtime and comparison tests and the 107 Tools and comparison tests
+passed in their respective runs.
+
 Both consumers now pin `f507b91`. Client `5bcb0bcc` uses `Surface::from_css`
 for the WebGL backing buffer. The drawing tests cover fractional device
 ratios, collapsed axes, and invalid or overflowing dimensions. The Client
