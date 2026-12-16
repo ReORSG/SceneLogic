@@ -1609,9 +1609,12 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
         const {condition} = ordered.routes[index];
         assert.deepEqual(JSON.parse(evaluation.step()).value, {condition});
         assert.equal(evaluation.submit(index === 0 ? "Later" : "Available", !answer), false);
+        assert.deepEqual(JSON.parse(evaluation.step()).value, {condition});
         assert.equal(evaluation.submit(condition, answer), true);
         assert.equal(evaluation.submit(condition, !answer), false);
       }
+      assert.equal(JSON.parse(evaluation.step()).value, expected);
+      assert.equal(evaluation.submit("Later", true), false);
       assert.equal(JSON.parse(evaluation.step()).value, expected);
     } finally {
       evaluation.free();

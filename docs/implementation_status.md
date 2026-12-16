@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `b082ddda` uses the shared `RouteEvaluation` for asynchronous
+conditional routes and parses each definition once (S14). Parity tests verify
+that a reply for another condition leaves the request pending and that a
+completed route ignores later replies.
+
 Tools `616b402` (integration branch `b20e4a8`) cancels a preview press if
 browser pointer capture fails (S13). A Node probe with the production pointer
 handler and WASM input state verified that the failed press cannot activate
