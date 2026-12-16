@@ -19,11 +19,12 @@ impl SceneDocument {
         let mut names = child_names.clone();
         names.insert(source.clone(), name.to_owned());
         // Duplicate positions shift 32 Scene units right and down.
-        self.copy_roots(
+        self.copy_roots_with_policy(
             self,
             &BTreeSet::from([source.clone()]),
             &names,
             [32.0, -32.0],
+            false,
         )
     }
 
@@ -31,12 +32,24 @@ impl SceneDocument {
     ///
     /// Names must be supplied for all copied nodes. The relative source layer
     /// order is preserved as a block after the destination's existing layers.
+    /// References to assets absent from the resulting layout are removed from the copies.
     pub fn copy_roots(
         &self,
         source: &Self,
         roots: &BTreeSet<AssetRef>,
         new_names: &BTreeMap<AssetRef, String>,
         offset: [f64; 2],
+    ) -> Result<Self, DocumentEditError> {
+        self.copy_roots_with_policy(source, roots, new_names, offset, true)
+    }
+
+    fn copy_roots_with_policy(
+        &self,
+        source: &Self,
+        roots: &BTreeSet<AssetRef>,
+        new_names: &BTreeMap<AssetRef, String>,
+        offset: [f64; 2],
+        prune_missing_targets: bool,
     ) -> Result<Self, DocumentEditError> {
         let layout = source.layout().map_err(DocumentEditError::Layout)?;
         let destination = self.layout().map_err(DocumentEditError::Layout)?;
@@ -81,6 +94,12 @@ impl SceneDocument {
             .map(|(index, reference)| (reference.as_str(), destination.layers.len() + index))
             .collect();
         let mut next = self.clone();
+        let targets = destination
+            .layers
+            .iter()
+            .chain(&destinations)
+            .map(AssetRef::as_str)
+            .collect();
         for reference in layout
             .layers
             .iter()
@@ -95,6 +114,9 @@ impl SceneDocument {
                     .ok_or(DocumentEditError::InvalidCopy)?
                     .remove("group");
                 rename_copy_events(&mut copy, &names, &layers)?;
+            }
+            if prune_missing_targets {
+                retain_copy_targets(&mut copy, &targets);
             }
             next.assets.registry_mut(kind).insert(name.to_owned(), copy);
             next.asset_order.push(copied.as_str().to_owned());
@@ -115,6 +137,27 @@ impl SceneDocument {
         next.layout().map_err(DocumentEditError::Layout)?;
         Ok(next)
     }
+}
+
+fn retain_copy_targets(data: &mut Value, targets: &BTreeSet<&str>) {
+    let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) else {
+        return;
+    };
+    events.retain_mut(|event| match event["type"].as_str() {
+        Some("hide" | "show_existing") => event["target"]
+            .as_str()
+            .is_some_and(|reference| targets.contains(reference)),
+        Some("show") => {
+            if let Some(child) = event
+                .get_mut("asset")
+                .and_then(|asset| asset.get_mut("data"))
+            {
+                retain_copy_targets(child, targets);
+            }
+            true
+        }
+        _ => true,
+    });
 }
 
 fn rename_copy_events(

@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+SceneLogic filters copied event targets against the resulting visual
+layout when pasting. The document test verifies that a source-only
+reference is removed while existing destination references and remapped
+copied references survive. Duplicate retains its existing event behavior.
+The 26 document tests, Clippy and formatting passed. Tools still applies
+its JavaScript filter at the current `1530003` pin.
+
 Tools `0a4561d` applies SceneLogic's paste membership without reordering
 the authored scroll groups. Duplicate and paste now apply members through
 the same adapter. The editor regression verifies nonalphabetical group

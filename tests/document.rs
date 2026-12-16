@@ -1034,22 +1034,42 @@ fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
     use serde_json::json;
 
     let title = SceneName::new("title").unwrap();
-    let destination = SceneDocument::parse(SCENE, title).unwrap();
-    let mut source = destination.clone();
+    let mut destination = SceneDocument::parse(SCENE, title).unwrap();
     let place = json!({"px": 5, "py": 11, "sx": 1, "sy": 1, "rotate": 0});
+    destination
+        .assets
+        .ui
+        .image
+        .insert("shared".into(), place.clone());
+    destination.asset_order.push("ui.image.shared".into());
+    let mut source = destination.clone();
     source.assets.ui.image.insert("panel".into(), place.clone());
+    source
+        .assets
+        .ui
+        .image
+        .insert("source_only".into(), place.clone());
     source.assets.ui.toggle.insert(
         "menu".into(),
         json!({
             "px": 5, "py": 11, "sx": 1, "sy": 1, "rotate": 0, "group": "tabs",
             "events": [
                 {"type": "show_existing", "target": "ui.image.panel"},
+                {"type": "hide", "target": "ui.image.source_only"},
+                {"type": "show_existing", "target": "ui.image.shared"},
                 {"type": "show", "asset": {"group":"image", "name":"inner", "layer": 1,
                     "critical": false, "prefetch": false, "data": place}}
             ],
         }),
     );
-    source.asset_order = ["ui.toggle button.menu".into(), "ui.image.panel".into()].into();
+    source.asset_order = [
+        "ui.toggle button.menu",
+        "ui.image.panel",
+        "ui.image.shared",
+        "ui.image.source_only",
+    ]
+    .map(str::to_owned)
+    .into();
     let menu = AssetRef::parse("ui.toggle button.menu").unwrap();
     let panel = AssetRef::parse("ui.image.panel").unwrap();
     let inner = AssetRef::parse("ui.image.inner").unwrap();
@@ -1063,15 +1083,21 @@ fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
     let next = destination
         .copy_roots(&source, &roots, &names, [64.0, -64.0])
         .unwrap();
-    assert!(destination.asset_order.is_empty());
+    assert_eq!(destination.asset_order, ["ui.image.shared"]);
     assert_eq!(
         next.asset_order,
-        ["ui.toggle button.menu_2", "ui.image.panel_2"]
+        [
+            "ui.image.shared",
+            "ui.toggle button.menu_2",
+            "ui.image.panel_2"
+        ]
     );
     let copied = &next.assets.ui.toggle["menu_2"];
     assert_eq!(copied["events"][0]["target"], "ui.image.panel_2");
-    assert_eq!(copied["events"][1]["asset"]["name"], "inner_2");
-    assert_eq!(copied["events"][1]["asset"]["layer"], 1);
+    assert_eq!(copied["events"].as_array().unwrap().len(), 3);
+    assert_eq!(copied["events"][1]["target"], "ui.image.shared");
+    assert_eq!(copied["events"][2]["asset"]["name"], "inner_2");
+    assert_eq!(copied["events"][2]["asset"]["layer"], 2);
     assert_eq!(copied["px"], 69.0);
     assert_eq!(copied["py"], -53.0);
     assert!(next.copy_roots(&source, &roots, &names, [0.0; 2]).is_err());
