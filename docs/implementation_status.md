@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `a490996c` passes separate drawing and input transforms to the
+shared `Placement` when generating WebGL batches. The adapter regression
+checks that the submitted vertices use the draw transform while pointer
+hits use the original transform. The release WASM build, WASM Clippy,
+formatting, and all 322 Client and consumer Node tests passed.
+
 The consumer suite now compares Client draw vertices with Tools projected
 corners for a reflected, quarter-turn sprite with unequal axis scales. It
 also checks Client scissor coordinates and both hit adapters at points
