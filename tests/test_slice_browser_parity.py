@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import os
 import subprocess
 from pathlib import Path
 
@@ -25,7 +26,11 @@ def test_horizontal_slice_uses_linear_sampling_in_both_renderers(tmp_path):
     client = ROOT / 'Client'
     tools = ROOT / 'Tools'
     with playwright.sync_playwright() as api:
-        if not Path(api.chromium.executable_path).is_file():
+        override = os.environ.get('TEST_CHROMIUM_PATH')
+        executable = Path(override or api.chromium.executable_path).expanduser()
+        if override and not executable.is_file():
+            pytest.fail('TEST_CHROMIUM_PATH does not point to a file')
+        if not executable.is_file():
             pytest.skip('Playwright Chromium is unavailable')
         build_wasm(client, '--lib')
         build_wasm(tools, '--bin', 'scene-preview-clock')
@@ -48,7 +53,7 @@ def test_horizontal_slice_uses_linear_sampling_in_both_renderers(tmp_path):
                 'graphics/webgl-renderer.js', 'graphics/scene-geometry.js', 'shared/rust-core.js',
             )},
         }
-        browser = api.chromium.launch(headless=True)
+        browser = api.chromium.launch(headless=True, executable_path=str(executable.resolve()))
         try:
             page = browser.new_page(viewport={'width': 1280, 'height': 720}, device_scale_factor=1)
 
