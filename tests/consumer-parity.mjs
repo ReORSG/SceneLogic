@@ -885,6 +885,11 @@ test("Tools preview validates authored material paths with SceneLogic", () => {
   assert.equal(valid.status, 0, valid.stderr);
   assert.equal(JSON.parse(valid.stdout), "assets/Images/Actor.PNG");
   assert.equal(client.scene_asset_reference(path)[0], "Images/Actor.PNG");
+  const reserved = "./assets/data/Actor.PNG";
+  assert.equal(runTools("scene-asset-path", {path: reserved}).status, 0);
+  const runtime = runTools("scene-asset-path", {path: reserved, runtime: true});
+  assert.equal(runtime.status, 1);
+  assert.match(runtime.stderr, /Reserved/);
   const batch = runTools("scene-asset-path-errors", [path, "./assets/ui/../actor.png",
     "./assets/ui/.scene_generated/a.png", "./assets/dict/active.json", path]);
   assert.equal(batch.status, 0, batch.stderr);
