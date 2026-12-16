@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `e527419` uses the same generated-reference traversal
+for preflight diagnostics and SceneLogic's post-rewrite validation
+(`9cf27e2`, S23). The adapter reconstructs diagnostic labels and authored
+order from JSON pointers. The bridge fixture covers extension fields,
+arrays, escaped keys and similarly named non-generated directories.
+All 5 native migration and 53 consumer parity tests passed.
+
 Tools integration `93407e0` enumerates migratable image records with the
 same SceneLogic traversal that rewrites them (S23). Python derives report
 labels and restores authored display order. The bridge test covers escaped

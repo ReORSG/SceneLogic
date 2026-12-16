@@ -453,6 +453,19 @@ test("Tools selects only an exact generated source match", () => {
   ]);
 });
 
+test("Tools diagnoses generated references in extension fields and arrays", () => {
+  const file = "./assets/.scene_generated/old.png";
+  const result = runTools("generated-document-references", {
+    "a/b~c": [{file, label: file}, {plist: "assets/scene_generated/old.plist"}],
+    file: "assets/scene_generated_backup/valid.png",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [
+    ["/a~1b~0c/0/file", file],
+    ["/a~1b~0c/1/plist", "assets/scene_generated/old.plist"],
+  ]);
+});
+
 test("Tools enumerates generated images at the same pointers used for rewriting", () => {
   const file = "./assets/.scene_generated/01010101010101010101010101010101.png";
   const record = {file};
