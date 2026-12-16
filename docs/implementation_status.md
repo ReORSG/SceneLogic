@@ -3,9 +3,11 @@
 Client draft `373aa37d` (`codex_client_particle_integration`) draws the
 shared Gravity samples through the Armature playback path (S15/S18). Its
 WASM regression covers resolving a declared external texture, emission,
-hide/show restart, color, blend, and bitmap disposal. This Client integration
-needs the newer submodule pin. A player-facing limited-effects notice and
-real browser rendering verification remain open.
+hide/show restart, color, blend, and bitmap disposal. Client draft `9fb726a7`
+discloses the limited Gravity rendering in Settings. This Client integration
+needs the newer submodule pin. For embedded images, Client inflates gzip in
+Rust and delegates decoding to the browser bitmap API. A portable TIFF
+decoder and real browser rendering verification remain open.
 
 Tools draft `0e436e2` (`codex_tools_particle_integration`) replaces Python's
 Gravity sampler in Armature previews and sprite sheets with the shared Rust
