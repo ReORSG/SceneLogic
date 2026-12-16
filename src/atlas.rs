@@ -8,6 +8,17 @@ pub enum Rotation {
     Counterclockwise,
 }
 
+impl Rotation {
+    /// Number of counterclockwise quarter turns to undo the packing rotation.
+    pub fn upright_quarter_turns(self) -> i8 {
+        match self {
+            Self::None => 0,
+            Self::Clockwise => 1,
+            Self::Counterclockwise => -1,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Trim {
     TopLeft([u32; 2]),
