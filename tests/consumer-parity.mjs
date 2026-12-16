@@ -1090,6 +1090,16 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     viewport, origin, 585, 290);
   assert.deepEqual(hits, [0, 1]);
   assert.equal(pick([[585, 290], [586, 290]]), hits.at(-1));
+  for (const [points, expected] of [
+    [[[585, 290], [586, 290]], true],
+    [[[585, 290], [535, 290], [586, 290]], false],
+    [[], false],
+  ]) {
+    assert.equal(pick(points) >= 0, expected);
+    const offset = {left: 40, top: 70};
+    assert.equal(render("hitPath", shifted, viewport, offset,
+      points.map(([x, y]) => [x + offset.left, y + offset.top])), expected);
+  }
   assert.equal(pick([[535, 290]]), -1);
   assert.equal(pick([[585, 290], [535, 290], [586, 290]]), -1);
   candidates.splice(1, 0, [[null, 70, 1, 1, 0], [false, false], [-10, -10, 10, 10], null]);

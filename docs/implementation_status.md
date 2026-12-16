@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools `1fa630f` and Client `bec2e0ae` use the shared pointer-path
+resolver (S09). Tools supplies visible candidates in draw order. Client
+supplies the captured target after translating browser coordinates to the
+canvas surface. The comparison covers an empty path, interior points and
+a path that leaves and re-enters the target. With the committed SceneLogic
+pin, both release WASM builds, 54 parity tests, 46 Tools Node tests and
+Tools preview Clippy passed.
+
 Both consumers now commit and check out SceneLogic `1530003` through
 their local Git submodules. Tools `a78cd33` includes the reviewed
 integration merge `2663f4c` on `codex_migration_rust`. Client `0e4d34c1`
