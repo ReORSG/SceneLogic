@@ -36,3 +36,11 @@ fn pixel_authored_uv_round_trips_and_background_covers_the_scene() {
         [0.25, 0.0, 0.75, 1.0]
     );
 }
+
+#[test]
+fn scene_json_preserves_uv_at_a_pixel_half_tie() {
+    let edges = scene_logic::json::parse("[0.19499999999999998, 0, 0.85, 1]").unwrap();
+    let texture = TextureSize::new(100, 5).unwrap();
+    let crop = UvRect::new(edges).unwrap().pixels(texture).unwrap();
+    assert_eq!(crop.origin(), [19, 0]);
+}
