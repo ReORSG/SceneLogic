@@ -30,7 +30,6 @@ pub fn visual_sources(
     value: &Value,
     usage: PathUse,
 ) -> Result<Option<VisualSources<'_>>, VisualError> {
-    let states = &value["state"];
     Ok(match kind {
         Kind::Image => Some(VisualSources::Image(image_source(value, usage, false)?)),
         Kind::Button => {
@@ -40,12 +39,28 @@ pub fn visual_sources(
                 pressed: appearance.pressed.primary(),
             })
         }
-        Kind::Toggle => Some(VisualSources::Toggle {
-            off: image_source(&states["off"], usage, true)?,
-            on: image_source(&states["on"], usage, true)?,
-        }),
+        Kind::Toggle => {
+            let [off, on] = toggle_sources(value, usage)?;
+            Some(VisualSources::Toggle { off, on })
+        }
         Kind::Window | Kind::Animation | Kind::Background | Kind::Bgm | Kind::Se => None,
     })
+}
+
+pub(super) fn toggle_sources(
+    value: &Value,
+    usage: PathUse,
+) -> Result<[ImageSource<'_>; 2], VisualError> {
+    let states = value["state"]
+        .as_object()
+        .filter(|states| states.len() == 2)
+        .ok_or(VisualError::Field("state"))?;
+    let off = states.get("off").ok_or(VisualError::Field("state"))?;
+    let on = states.get("on").ok_or(VisualError::Field("state"))?;
+    Ok([
+        image_source(off, usage, true)?,
+        image_source(on, usage, true)?,
+    ])
 }
 
 /// Decodes the shared image fields on an image, button state or repeat part.

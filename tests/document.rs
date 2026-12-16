@@ -23,6 +23,28 @@ const SCENE: &str = r#"{
 }"#;
 
 #[test]
+fn toggle_images_require_exactly_off_and_on() {
+    let mut toggle = serde_json::json!({"state": {
+        "off": {"file": "./assets/off.png", "uv": {"u0":0,"v0":0,"u1":1,"v1":1}},
+        "on": {"source": {"type":"plist_sprite","plist":"./assets/ui.plist","sprite":"on.png"}}
+    }});
+    assert!(matches!(
+        visual_sources(Kind::Toggle, &toggle, PathUse::Runtime),
+        Ok(Some(VisualSources::Toggle { .. }))
+    ));
+    toggle["state"]["extra"] = toggle["state"]["off"].clone();
+    assert_eq!(
+        visual_sources(Kind::Toggle, &toggle, PathUse::Runtime),
+        Err(VisualError::Field("state"))
+    );
+    toggle["state"].as_object_mut().unwrap().remove("off");
+    assert_eq!(
+        visual_sources(Kind::Toggle, &toggle, PathUse::Runtime),
+        Err(VisualError::Field("state"))
+    );
+}
+
+#[test]
 fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
     use scene_logic::document::DocumentLoadError;
     use scene_logic::loading::{Priority, Stage};

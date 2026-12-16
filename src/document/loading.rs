@@ -207,7 +207,6 @@ pub(super) fn inspect_dependencies<'a>(
 
 fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError> {
     let usage = PathUse::Runtime;
-    let states = &data["state"];
     Ok(match kind {
         Kind::Image => vec![visual(image_source(data, usage, false)?, Role::Image)],
         Kind::Button => {
@@ -227,10 +226,10 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
             }
             dependencies
         }
-        Kind::Toggle => vec![
-            visual(image_source(&states["off"], usage, true)?, Role::Off),
-            visual(image_source(&states["on"], usage, true)?, Role::On),
-        ],
+        Kind::Toggle => {
+            let [off, on] = super::visual::toggle_sources(data, usage)?;
+            vec![visual(off, Role::Off), visual(on, Role::On)]
+        }
         Kind::Window => vec![file(data, &["png", "jpg"], Role::Image)?],
         Kind::Background => vec![file(data, &["png", "jpg"], Role::Background)?],
         Kind::Animation => animation_dependencies(data)?,
