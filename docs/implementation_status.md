@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client integration `781f97e9` stores the pressed control reference directly
+in the shared pointer state (S13), using the active-press API at `c7067e5`.
+The browser still reports hit geometry and Scene/layout freshness. The two
+shared input tests, three Client native input tests, and all 316 Client and
+consumer parity tests passed. Release WASM, Clippy and formatting also passed
+with a Cargo override to the shared source.
+
 Tools `700bc44` passes the canonical reference and editor instance key
 separately when beginning a preview press (S13). The integration branch
 `a3f7825` stores that key in the shared input target and uses its move/release

@@ -1240,8 +1240,12 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     assert.equal(press(1, {button: 2}), false);
     assert.equal(press(1), true);
     assert.equal(press(2), false);
+    assert.deepEqual(call("pointer", []), {id:1, ref:"ui.button.play"});
+    assert.equal(call("referenceFor", [1]), "ui.button.play");
+    assert.equal(call("referenceFor", [2]), null);
     assert.equal(release(2), false);
     assert.equal(release(1), true);
+    assert.equal(call("pointer", []), null);
     assert.equal(release(1), false);
 
     for (const condition of [{busy: true}, {current: false}, {inside: false}]) {
