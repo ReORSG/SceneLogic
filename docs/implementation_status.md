@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `7bd6eb2` uses one conversion between editor translation and the
+shared scroll offset for drawing, pointer hit testing, and wheel updates.
+The Tools and consumer suites passed all 107 tests together, including
+coalesced pointer clipping and wheel clamping. The preview WASM build,
+Clippy, and formatting checks passed.
+
 Tools `5435ad4` projects the editor's sprite outlines with shared Rust
 rectangles and affine transforms. The consumer suite compares that export
 with Client's draw vertices for the rotated and reflected fixture. All 52
