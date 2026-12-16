@@ -3,8 +3,8 @@
 The paired consumer verification was refreshed on parity branch `5f5a142`
 with the latest Client and Tools integration commits. The 129 Client Scene,
 animation and parity tests and 42 Tools Node tests passed. See
-[the test report](test_report.md) for the three existing Client startup test
-failures and the submodule verification limits.
+[the test report](test_report.md) for the corrected Client startup fixtures,
+full Node suite results and the submodule verification limits.
 
 Client `9e739831` (integration branch `8fb9e6c3`) starts loading selected
 initial BGM before optional prefetch (S15/S20). Its existing criticality

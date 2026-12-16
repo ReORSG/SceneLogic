@@ -28,11 +28,14 @@ consumer parity tests passed, including the cross-consumer particle draws.
 All 42 Tools Node tests passed. The shared native suite, Clippy, formatting
 and release WASM build passed.
 
-The broader Client Node run had three failures, reproduced individually on
-`codex_alpha_version` as well as the integration branch: legacy bootstrap
-state expectations, navigation to the verified local Build, and a missing
-`document` in the startup storage harness. These failures are tracked
-separately from the passing Scene runtime and parity tests.
+The broader Client Node run initially found three fixture failures on both
+branches. The fixtures now model OPFS presence with a missing legacy build
+directory, an active Service Worker controlling the page, and a document
+that accepts the foreground listener. All 313 Client and parity tests passed
+with the normal Client build (`f7c5af6d`, `bf94bbb9`) and all 314 passed with
+the integration build (`2aec3f97`, `ea5d3db2`). The difference is one Scene
+runtime test on the integration branch. Actual browser startup is a separate
+check.
 
 A separate checkout for testing real submodule pins could not be provisioned.
 Git stopped at the first local clone because the SceneLogic Git directory is
