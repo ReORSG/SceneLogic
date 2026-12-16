@@ -25,7 +25,9 @@ pub use activation::{
 pub use audio::{
     AudioBindings, AudioRegistration, AudioSelection, AudioWireError, EffectBindingError,
 };
-pub use button::{ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance};
+pub use button::{
+    ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance, button_image_states,
+};
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use frame::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState, SceneFrame};
 pub use isometric::{IsometricBinding, IsometricBindingError};

@@ -60,6 +60,18 @@ pub struct ButtonAppearance<'a> {
     pub press_scale: Option<f64>,
 }
 
+pub fn button_image_states(value: &Value) -> Result<[&Value; 2], VisualError> {
+    let states = &value["state"];
+    let fields = states
+        .as_object()
+        .filter(|fields| fields.len() == 2)
+        .ok_or(VisualError::Field("state"))?;
+    match (fields.get("idle"), fields.get("on push")) {
+        (Some(idle), Some(pressed)) => Ok([idle, pressed]),
+        _ => Err(VisualError::Field("state")),
+    }
+}
+
 pub fn button_appearance(
     value: &Value,
     usage: PathUse,
@@ -74,15 +86,10 @@ pub fn button_appearance(
                 .ok_or(VisualError::Field("press_scale"))
         })
         .transpose()?;
-    let states = &value["state"];
-    if states.as_object().is_none_or(|fields| {
-        fields.len() != 2 || !fields.contains_key("idle") || !fields.contains_key("on push")
-    }) {
-        return Err(VisualError::Field("state"));
-    }
+    let [idle, pressed] = button_image_states(value)?;
     Ok(ButtonAppearance {
-        idle: state(&states["idle"], width, usage, press_scale.is_some())?,
-        pressed: state(&states["on push"], width, usage, press_scale.is_some())?,
+        idle: state(idle, width, usage, press_scale.is_some())?,
+        pressed: state(pressed, width, usage, press_scale.is_some())?,
         press_scale,
     })
 }
