@@ -55,6 +55,9 @@ fn clipping_and_pointer_projection_share_the_runtime_viewport() {
             }],
         )
         .unwrap();
+    let (canvas_transform, canvas_clip) = placement.draw_on_surface(view).unwrap();
+    assert_eq!(surface.scissor(canvas_clip), Some(plan.scissor));
+    assert_eq!(canvas_transform.project([-20.0, 10.0]), [630.0, 355.0]);
     assert_eq!(plan.scissor, [1260.0, 700.0, 60.0, 40.0]);
     assert_eq!(plan.quads[0].texture, 3);
     assert_eq!(
@@ -72,6 +75,7 @@ fn clipping_and_pointer_projection_share_the_runtime_viewport() {
     assert!(!placement.hit(view, [640.0, 360.0]));
     assert!(placement.draw_plan(view, surface, &[]).is_some());
     placement.draw = Affine::placement([0.0; 2], [0.0, 1.0], 0.0, [false; 2]);
+    assert!(placement.draw_on_surface(view).is_none());
     assert!(placement.draw_plan(view, surface, &[]).is_none());
 }
 

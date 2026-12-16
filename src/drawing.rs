@@ -217,6 +217,23 @@ pub struct Placement {
 }
 
 impl Placement {
+    /// Returns the draw transform and clip in CSS surface coordinates.
+    pub fn draw_on_surface(&self, view: Viewport) -> Option<(Affine, Rect)> {
+        let clip = self.draw_clip(view)?;
+        let [x, y] = view.center;
+        let scale = view.scale;
+        // Surface transform = viewport projection × local-to-Scene draw transform.
+        let projection = Affine([scale, 0.0, 0.0, -scale, x, y]);
+        Some((projection.compose(self.draw), clip))
+    }
+
+    fn draw_clip(&self, view: Viewport) -> Option<Rect> {
+        if !self.visible || self.draw.unproject([0.0; 2]).is_none() {
+            return None;
+        }
+        view.surface_clip(self.scroll_clip)
+    }
+
     pub fn hit(&self, view: Viewport, surface_point: [f64; 2]) -> bool {
         self.visible
             && self.enabled
@@ -235,10 +252,7 @@ impl Placement {
         surface: Surface,
         patches: &[DrawPatch],
     ) -> Option<DrawPlan> {
-        if !self.visible || self.draw.unproject([0.0; 2]).is_none() {
-            return None;
-        }
-        let clip = view.surface_clip(self.scroll_clip)?;
+        let clip = self.draw_clip(view)?;
         let scissor = surface.scissor(clip)?;
         let quads = patches
             .iter()

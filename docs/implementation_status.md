@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+`Placement::draw_on_surface` exposes the draw transform and clip in CSS
+coordinates for Canvas adapters. It shares visibility, invertibility, and
+clip checks with WebGL quad planning. The 29 drawing and document tests
+passed, including the comparison between the Canvas projection and the
+WebGL plan. Consumer integration is pending the next shared pin.
+
 `SceneLayout::draw_order` includes `background.main` before the validated
 visual layers and is used by the prepared frame. Client `d9c4a0c9` and the
 Tools saved Scene preview in `7b60e72` use the same iterator at pin
