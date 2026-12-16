@@ -320,6 +320,12 @@ decision as the WebView and Client (`3300c9e`, S07). The regression covers
 idle, a separate pressed image, and press-scale limits. All 57 consumer
 parity tests passed.
 
+Tools preview resolves pointer target kinds in Rust from the shared asset
+reference, using only the browser hit and the background availability as
+inputs (`cd1faac`, S13). The parity suite covers rejected noninteractive hits,
+the background fallback, pointer ownership and cancellation. All 98 preview
+and parity tests and WASM Clippy passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer

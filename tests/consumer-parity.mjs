@@ -1629,7 +1629,7 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
     const key = toggle ? "toggle button/switch" : "button/play";
     const accepted = call("available", [busy, button]) && call("press", [id, [reference], false]);
     previewReference(JSON.stringify([key, reference]));
-    const captured = preview.preview_input_press(id, button, Number(busy), revision, toggle ? 2 : 1);
+    const captured = preview.preview_input_press(id, button, Number(busy), revision, 0);
     assert.equal(accepted, Boolean(captured), "press acceptance");
     if (captured) capturedReference = key;
     return accepted;
@@ -1653,8 +1653,11 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
       previewReference(JSON.stringify(["button/play", reference]));
       assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 0);
     }
-    previewReference(JSON.stringify(["toggle button/switch", "ui.toggle button.switch"]));
-    assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 0);
+    previewReference(JSON.stringify(["", ""]));
+    assert.equal(preview.preview_input_press(1, 0, 0, revision, 0), 0);
+    assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 1);
+    previewReference("");
+    assert.equal(preview.preview_input_release(1, revision, 0), 1);
     assert.equal(press(1, {busy: true}), false);
     assert.equal(press(1, {button: 2}), false);
     assert.equal(press(1), true);
@@ -1687,13 +1690,13 @@ test("Client and Tools agree on single-hit pointer ownership and activation", as
 
     const child = "toggle button/owner:show:0";
     previewReference(JSON.stringify([child, "ui.button.play"]));
-    assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 1);
+    assert.equal(preview.preview_input_press(1, 0, 0, revision, 0), 1);
     previewReference("button/play");
     assert.equal(preview.preview_input_release(1, revision, 0), 0);
 
     const animation = "animation/spark";
     previewReference(JSON.stringify([animation, "animation.spark"]));
-    assert.equal(preview.preview_input_press(1, 0, 0, revision, 1), 1);
+    assert.equal(preview.preview_input_press(1, 0, 0, revision, 0), 1);
     previewReference(animation);
     assert.equal(preview.preview_input_release(1, revision, 0), 1);
   } finally {
