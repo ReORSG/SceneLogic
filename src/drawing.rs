@@ -105,6 +105,20 @@ impl Viewport {
     }
 
     pub fn surface_clip(self, scene_clip: Option<Rect>) -> Option<Rect> {
+        if !self.scale.is_finite()
+            || self.scale <= 0.0
+            || !self
+                .origin
+                .into_iter()
+                .chain(self.center)
+                .all(f64::is_finite)
+            || !self
+                .size
+                .into_iter()
+                .all(|axis| axis.is_finite() && axis > 0.0)
+        {
+            return None;
+        }
         let viewport = Rect {
             origin: self.origin,
             size: self.size,

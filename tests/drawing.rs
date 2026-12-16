@@ -57,3 +57,41 @@ fn clipping_and_pointer_projection_share_the_runtime_viewport() {
     placement.draw = Affine::placement([0.0; 2], [0.0, 1.0], 0.0, [false; 2]);
     assert!(placement.draw_plan(view, surface, &[]).is_none());
 }
+
+#[test]
+fn empty_or_invalid_viewports_produce_no_clip_or_draw_plan() {
+    let view = Viewport::show_all([1280.0, 720.0], [0.0; 4]).unwrap();
+    let surface = Surface {
+        css: [1280.0, 720.0],
+        framebuffer: [1280, 720],
+    };
+    let mut placement = Placement {
+        draw: Affine::IDENTITY,
+        input: Affine::IDENTITY,
+        local_bounds: Rect {
+            origin: [-10.0; 2],
+            size: [20.0; 2],
+        },
+        scroll_clip: None,
+        visible: true,
+        enabled: true,
+    };
+    for invalid in [
+        Viewport {
+            size: [0.0, 720.0],
+            ..view
+        },
+        Viewport { scale: 0.0, ..view },
+        Viewport {
+            center: [f64::NAN, 360.0],
+            ..view
+        },
+    ] {
+        assert!(invalid.surface_clip(None).is_none());
+        assert!(placement.draw_plan(invalid, surface, &[]).is_none());
+        assert!(!placement.hit(invalid, [640.0, 360.0]));
+        placement.scroll_clip = Some(placement.local_bounds);
+        assert!(placement.draw_plan(invalid, surface, &[]).is_none());
+        placement.scroll_clip = None;
+    }
+}

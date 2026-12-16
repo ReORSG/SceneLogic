@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Shared viewport clipping now rejects zero-area and non-finite viewports
+before generating draw plans or accepting hits. The native regression
+covers clipped and unclipped placements. Native tests, the WASM compile
+check, Clippy, and formatting passed. Consumer pins remain at `d5eab5b`.
+
 Client `873cc97a` filters hidden layers during Rust draw planning, before
 parsing their geometry. Layered sprites retain the parent visibility and
 the original batch order. The WebGL adapter regression covers a hidden
