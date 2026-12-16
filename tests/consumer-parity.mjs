@@ -1826,6 +1826,18 @@ test("Client Widget imports use shared node bindings without changing authored n
   assert.match(invalid.error, /Invalid widget keyframe/);
 });
 
+test("Tools resolves only exact registered attached sound names", async () => {
+  const preview = await loadPreview();
+  const encoder = new TextEncoder();
+  for (const [entry, expected] of [[{}, -1], [{se: "tap"}, 1], [{se: "Tap"}, -2], [{se: null}, -2]]) {
+    const input = encoder.encode(JSON.stringify([entry, ["confirm", "tap"]]));
+    const buffer = preview.preview_layout_buffer(input.length);
+    assert.notEqual(buffer, 0);
+    new Uint8Array(preview.memory.buffer, buffer, input.length).set(input);
+    assert.equal(preview.preview_attached_effect(), expected);
+  }
+});
+
 test("Client and Tools agree on SE gain and reservation capacity", async () => {
   const preview = await loadPreview();
   const mixer = new client.AudioMixerCore();

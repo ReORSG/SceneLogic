@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `01ba4e8` resolves attached preview effects with the same SceneLogic
+function as Client. The WASM test covers absent, exact, mismatched case,
+and malformed references. All 52 Tools tests and 56 comparison tests
+passed, along with WASM Clippy and formatting.
+
 Client `8654b579` uses the shared attached-effect resolver in the runtime.
 The WASM regression in `8e39ff39` checks a prepared Scene with and without
 a registered effect. All 133 Scene runtime, audio, and consumer comparison
