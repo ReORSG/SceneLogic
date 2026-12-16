@@ -170,30 +170,42 @@ fn rewrite_image<'a>(
 }
 
 fn reject_unconverted(document: &Value) -> Result<(), SourceRewriteError> {
-    let mut pending = vec![(String::new(), document)];
-    while let Some((pointer, value)) = pending.pop() {
-        match value {
-            Value::Object(fields) => {
-                for (key, value) in fields {
-                    let pointer = child(&pointer, key);
-                    if matches!(key.as_str(), "file" | "plist")
-                        && value.as_str().is_some_and(generated_path)
-                    {
-                        return Err(problem(&pointer, SourceRewriteIssue::Unconverted));
-                    }
-                    pending.push((pointer, value));
-                }
-            }
-            Value::Array(items) => pending.extend(
-                items
-                    .iter()
-                    .enumerate()
-                    .map(|(index, value)| (format!("{pointer}/{index}"), value)),
-            ),
-            _ => {}
-        }
+    if let Some((pointer, _)) = generated_references(document).next() {
+        return Err(problem(&pointer, SourceRewriteIssue::Unconverted));
     }
     Ok(())
+}
+
+/// Finds generated file or plist references, including extension fields that
+/// cannot be rewritten automatically.
+pub fn generated_references(document: &Value) -> impl Iterator<Item = (String, &str)> {
+    let mut pending = vec![(String::new(), document, false)];
+    std::iter::from_fn(move || {
+        while let Some((pointer, value, material_field)) = pending.pop() {
+            if material_field && let Some(path) = value.as_str().filter(|path| generated_path(path))
+            {
+                return Some((pointer, path));
+            }
+            match value {
+                Value::Object(fields) => pending.extend(fields.iter().rev().map(|(key, value)| {
+                    (
+                        child(&pointer, key),
+                        value,
+                        matches!(key.as_str(), "file" | "plist"),
+                    )
+                })),
+                Value::Array(items) => pending.extend(
+                    items
+                        .iter()
+                        .enumerate()
+                        .rev()
+                        .map(|(index, value)| (format!("{pointer}/{index}"), value, false)),
+                ),
+                _ => {}
+            }
+        }
+        None
+    })
 }
 
 fn child(pointer: &str, name: &str) -> String {

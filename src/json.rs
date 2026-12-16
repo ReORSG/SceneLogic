@@ -72,7 +72,7 @@ pub fn parse_value(text: &str) -> Result<Value, String> {
     parse_value_with_limit(text, MAX_JSON_BYTES)
 }
 
-pub(crate) fn parse_value_with_limit(text: &str, max_bytes: usize) -> Result<Value, String> {
+pub fn parse_value_with_limit(text: &str, max_bytes: usize) -> Result<Value, String> {
     if text.len() > max_bytes {
         return Err("JSON size limit exceeded".into());
     }

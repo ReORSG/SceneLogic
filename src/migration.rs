@@ -7,7 +7,7 @@ mod sources;
 pub use document::{DocumentUpgradeError, upgrade_document, upgrade_document_with_limit};
 pub use pixels::{Rgba, legacy_rgba_header, rewrite_matching_sources};
 pub use sources::{
-    GeneratedImage, SourceRewriteError, SourceRewriteIssue, generated_images,
+    GeneratedImage, SourceRewriteError, SourceRewriteIssue, generated_images, generated_references,
     rewrite_generated_sources,
 };
 
