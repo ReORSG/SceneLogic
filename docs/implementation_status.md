@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `d75e7a0` applies the duplicated asset, layer order and scroll
+membership returned by the shared edit transaction. The editor preserves
+the existing scroll-group registration order when applying the members.
+The native build, Clippy, formatting and 52 Tools Node tests passed.
+
 Client `f8c44754` verifies embedded atlas gzip during Scene inspection
 using the same Rust decompression routine used by rendering and particle
 validation. Inspection checks compression integrity without retaining an
