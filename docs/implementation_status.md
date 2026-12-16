@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `6fce23ef` checks the shared normal-button state pair before
+opening image files in startup preflight and on-demand loading (S07/S15).
+The regression verifies that an extra state triggers neither a file read
+nor an image decode.
+
 Shared button appearance validation requires exactly `idle` and `on push`
 for ordinary image buttons as well as repeated or scaled buttons (S04/S07).
 Tools draft `511e55d` runs that validator on all normal buttons during Scene
