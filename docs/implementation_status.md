@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools integration `67413c7` obtains legacy RGBA hash headers from SceneLogic
+in batches and caches them by restored image size during a migration scan
+(S23). The Python adapter decodes images and hashes the RGBA bytes locally.
+All 51 consumer parity tests passed, including header order and invalid
+dimension rejection. Tools native build, Clippy and formatting passed.
+
 Tools integration `fa0094c` uses SceneLogic's wire control index and direct
 button lookup (`1fd3e38`, S24). It no longer constructs a partial Scene or a
 temporary mapping per Quest route. The parity fixture checks separate and
@@ -1127,8 +1133,3 @@ The Client and Tools integration branches also build together with the
 SceneLogic source at `e8ca378`. The combined main tests and the particle
 parity suite passed against the rebuilt binaries. See [the test
 report](test_report.md) for revisions and build configuration.
-Tools integration `67413c7` obtains legacy RGBA hash headers from SceneLogic
-in batches and caches them by restored image size during a migration scan
-(S23). The Python adapter decodes images and consumes the RGBA bytes locally.
-The bridge test verifies header order and invalid-dimension rejection.
-
