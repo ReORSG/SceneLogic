@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Both consumers pin `84451ec`. Tools `74ccb73` uses the shared typed button
+parts in diagnostics. The repeated-button comparison checks that Client
+preflight and Tools diagnostics identify the same source files, including
+the separate atlas cap, its sprite name, and its explicit storage mode.
+The release Client WASM build and all 323 Client and comparison tests passed.
+
 Both consumers pin `63606f6`. Client uses the shared button source iterator
 for title preflight and runtime image loading. The runtime test verifies
 the edge, repeat, and separate right edge read order for both states.

@@ -2433,6 +2433,22 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
       const diagnostics = JSON.parse(checked.stdout);
       assert.equal((diagnostics.dependency_issues ?? []).length === 0, valid);
       if (!valid) assert.match(diagnostics.dependency_issues[0], /ui.button.start/);
+      else {
+        const atlas = diagnostics.resources.find(resource => resource.path === "ui/atlas.plist");
+        assert.deepEqual(atlas.sprites, {cap: ["ui.button.start"]});
+        assert.deepEqual(atlas.texture_storage, {external: ["ui.button.start"]});
+        const view = new client.SceneViewCore();
+        try {
+          const result = JSON.parse(view.call("criticalBindings",
+            JSON.stringify([{...scene, critical: ["ui.button.start"]}])));
+          assert.equal(result.ok, true, result.error);
+          const paths = new Set(result.value[0].sources.map(source =>
+            (source.source?.plist ?? source.file).slice("./assets/".length)));
+          assert.deepEqual(paths, new Set(diagnostics.resources.map(resource => resource.path)));
+        } finally {
+          view.free();
+        }
+      }
     } else {
       assert.equal(checked.status, 1, checked.stderr);
       assert.equal(valid, false, checked.stderr);
