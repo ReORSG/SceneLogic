@@ -20,6 +20,20 @@ cargo build --offline --locked --target wasm32-unknown-unknown
 
 ## Consumer verification
 
+Client `8fb9e6c3` and Tools `f7aedcc` were rebuilt with the SceneLogic source
+from parity revision `5f5a142` using a Cargo override. Its Rust sources match
+`640aa5a`. The Client release WASM, the Tools native bridge and Tools preview
+WASM built successfully. All 129 Client Scene runtime, animation and updated
+consumer parity tests passed, including the cross-consumer particle draws.
+All 42 Tools Node tests passed. The shared native suite, Clippy, formatting
+and release WASM build passed.
+
+The broader Client Node run had three failures, reproduced individually on
+`codex_alpha_version` as well as the integration branch: legacy bootstrap
+state expectations, navigation to the verified local Build, and a missing
+`document` in the startup storage harness. These failures are tracked
+separately from the passing Scene runtime and parity tests.
+
 A separate checkout for testing real submodule pins could not be provisioned.
 Git stopped at the first local clone because the SceneLogic Git directory is
 owned by a different account from the sandbox process. Neither consumer was
