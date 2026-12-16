@@ -1922,7 +1922,15 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
     const scene = {version: 2, scene: "home", assets: {ui: {image: {}, button: {start: button}, window: {}, "toggle button": {}},
       animation: {}, background: {}, bgm: {}, se: {}}, asset_order: ["ui.button.start"], critical: [], prefetch: []};
     const checked = runTools("scene-load-checks", scene);
-    assert.equal(checked.status === 0, valid, checked.stderr);
+    if (checked.status === 0) {
+      const diagnostics = JSON.parse(checked.stdout);
+      assert.equal((diagnostics.dependency_issues ?? []).length === 0, valid);
+      if (!valid) assert.match(diagnostics.dependency_issues[0], /ui.button.start/);
+    } else {
+      assert.equal(checked.status, 1, checked.stderr);
+      assert.equal(valid, false, checked.stderr);
+      assert.match(checked.stderr, /ui.button.start/);
+    }
     const loaded = JSON.parse(client.validate_scene(JSON.stringify(scene), scene.scene));
     assert.equal(loaded.ok, valid, loaded.error);
   }

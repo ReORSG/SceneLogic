@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `f7aedcc` uses the shared partial load diagnostics (S15).
+A malformed dependency is reported alongside the other required files. BGM
+selection still considers all declared registrations, so rejecting an invalid
+file does not select a different track for automatic playback. All 42 Tools
+Node tests and 49 parity tests passed with the Cargo override, as did native
+Clippy and formatting. Python file checks and live WebView remain unverified.
+
 Tools integration `e9b54e8` uses the shared initial file-level plan for
 readiness diagnostics (S15). The plan promotes visible assets to required,
 retains hidden prefetches, and deduplicates shared files. The full native
