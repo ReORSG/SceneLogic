@@ -1258,6 +1258,10 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     const saved = runTools("preview-scene-document", scene);
     assert.equal(saved.status, 0, saved.stderr);
     assert.deepEqual(JSON.parse(saved.stdout).layers, result.value.order);
+    const reserved = {...scene, scene: "scene_index"};
+    assert.match(runTools("preview-scene-document", reserved).stderr, /scene version or name mismatch/);
+    assert.match(JSON.parse(client.validate_scene(JSON.stringify(reserved), reserved.scene)).error,
+      /scene version or name mismatch/);
     assert.deepEqual(toolsLayout(), result.value.order);
     assert.deepEqual(toolsLayout([{type: "hide"}, ...parent.events], 1), result.value.order);
 

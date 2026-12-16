@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client integration `3df23ca8` and Tools integration `d75fbe1` validate
+decoded Scene envelopes through the same SceneLogic entry point
+(`45e6232`, S01). Client supplies the expected catalogue name. Tools
+upgrades legacy input before envelope validation. Both reject the reserved
+Scene name. Client release WASM, Tools native build and Clippy, 25 document
+tests, and 320 Client and parity tests passed with the local override.
+
 Tools integration `541e746` reads draft show links from SceneLogic
 (`6490783`, S03). The strict Scene layout and draft preview share show
 event and asset kind detection. Draft previews retain original event
