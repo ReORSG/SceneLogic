@@ -102,8 +102,6 @@ impl SceneDocument {
     /// Serializes a parsed Scene for content identity. Object keys are sorted
     /// recursively; ordered fields such as layers and events retain their order.
     pub fn canonical_bytes(&self) -> Result<Vec<u8>, serde_json::Error> {
-        let mut value = serde_json::to_value(self)?;
-        value.sort_all_objects();
-        serde_json::to_vec(&value)
+        json::canonical_bytes(serde_json::to_value(self)?)
     }
 }
