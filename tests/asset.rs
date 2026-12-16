@@ -1,10 +1,14 @@
-use scene_logic::asset::{AssetPath, ImageSource, PathError, PathUse, TextureStorage};
+use scene_logic::asset::{
+    AssetPath, ImageSource, PathError, PathUse, TextureStorage, dictionary_path_key,
+};
 
 #[test]
 fn asset_identity_preserves_directories_and_folds_only_the_filename() {
     let path = AssetPath::new("./assets/Pictures/menu A.PNG", PathUse::Runtime).unwrap();
     assert_eq!(path.relative(), "Pictures/menu A.PNG");
     assert_eq!(path.key(), "Pictures/menu a.png");
+    assert_eq!(dictionary_path_key(path.relative()), path.key());
+    assert_eq!(dictionary_path_key("Scenes/Écran.PNG"), "Scenes/Écran.png");
     assert!(path.runtime_dictionary());
     assert_ne!(
         path.key(),

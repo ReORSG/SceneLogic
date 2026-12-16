@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+SceneLogic exposes the runtime dictionary extension list and filename
+key calculation separately from Scene path validation. This allows a
+consumer to normalize a validated manifest path without applying Scene
+root restrictions. The asset tests verify directory case preservation
+and ASCII-only folding of the filename. Client's manifest adapter still
+uses its local implementation at the current `1530003` pin.
+
 Tools `066d068` reads scroll endpoints directly from SceneLogic's
 offset limits. The parity suite now verifies clip edges, wheel
 movement and limits through production exports. The WASM build,

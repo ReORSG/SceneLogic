@@ -16,6 +16,24 @@ const RUNTIME_RESERVED_ROOTS: &[&str] = &[
     ".versions",
 ];
 const GENERATION_DIRECTORY: &str = "dict/generations/";
+pub const RUNTIME_DICTIONARY_EXTENSIONS: [&str; 6] =
+    ["png", "jpg", "hca", "usm", "plist", "exportjson"];
+
+/// Folds ASCII case in the filename of an already checked relative path.
+/// Directory spelling is significant in dictionary lookups.
+pub fn dictionary_path_key(relative: &str) -> Cow<'_, str> {
+    let start = relative.rfind('/').map_or(0, |index| index + 1);
+    if relative[start..]
+        .bytes()
+        .any(|byte| byte.is_ascii_uppercase())
+    {
+        let mut key = relative.to_owned();
+        key[start..].make_ascii_lowercase();
+        Cow::Owned(key)
+    } else {
+        Cow::Borrowed(relative)
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PathUse {
@@ -75,16 +93,7 @@ impl<'a> AssetPath<'a> {
     }
 
     pub fn key(self) -> Cow<'a, str> {
-        let start = self.0.rfind('/').map_or(0, |index| index + 1);
-        let filename = &self.0[start..];
-        // Scene references preserve directory case and compare only the final component case-insensitively.
-        if filename.bytes().any(|byte| byte.is_ascii_uppercase()) {
-            let mut key = self.0.to_owned();
-            key[start..].make_ascii_lowercase();
-            Cow::Owned(key)
-        } else {
-            Cow::Borrowed(self.0)
-        }
+        dictionary_path_key(self.0)
     }
 
     pub fn extension(self) -> Option<&'a str> {
@@ -102,7 +111,7 @@ impl<'a> AssetPath<'a> {
     }
 
     pub fn runtime_dictionary(self) -> bool {
-        self.is_one_of(&["png", "jpg", "hca", "usm", "plist", "exportjson"])
+        self.is_one_of(&RUNTIME_DICTIONARY_EXTENSIONS)
     }
 }
 
