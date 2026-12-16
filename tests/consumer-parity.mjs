@@ -2338,6 +2338,11 @@ test("confirmed button visibility overrides an on and off toggle in both consume
       assert.equal(new Map(clientVisibility.visible).get(panel), expected);
     }
     scene.assets.ui["toggle button"].owner.events = [];
+    scene.assets.ui.image.panel.file = "./assets/ui/gated-panel.png";
+    const initialDiagnostics = runTools("scene-load-checks", scene);
+    assert.equal(initialDiagnostics.status, 0, initialDiagnostics.stderr);
+    assert.ok(!JSON.parse(initialDiagnostics.stdout).resources.some(resource =>
+      resource.path === "ui/gated-panel.png"));
     call("initialize", [scene]);
     for (const opened of [false, true]) {
       if (opened) call("buttonEvents", [show]);
@@ -2347,6 +2352,7 @@ test("confirmed button visibility overrides an on and off toggle in both consume
       assert.equal(preview.reach_run(), 1);
       assert.equal(Boolean(preview.reach_open(0)), opened);
       assert.equal(new Map(call("visibility", []).groupVisibility).get("list"), opened);
+      assert.equal(call("loadPlan", [scene, null, false, true]).required.includes(panel), opened);
     }
   } finally {
     view.free();
