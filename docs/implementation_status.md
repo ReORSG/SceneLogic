@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `873cc97a` filters hidden layers during Rust draw planning, before
+parsing their geometry. Layered sprites retain the parent visibility and
+the original batch order. The WebGL adapter regression covers a hidden
+parent with a visible child. The release WASM build, all 322 Client and
+consumer Node tests, WASM Clippy, and formatting passed.
+
 Client `a490996c` passes separate drawing and input transforms to the
 shared `Placement` when generating WebGL batches. The adapter regression
 checks that the submitted vertices use the draw transform while pointer
