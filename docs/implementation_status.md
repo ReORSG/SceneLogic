@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `f27ec4b` (integration branch `4db419f`) validates authored button and
+background transition objects through shared `TransitionBinding::parse` in
+one batch (S14). The file boundary continues to reject Windows reserved names.
+All 40 Tools Node tests and 49 parity tests passed at the installed pin. The
+integration bridge also passed the 49 parity tests with a Cargo override.
+The Python save route and browser tests remain unverified in this environment.
+
 Tools `2a1c7ac` (integration branch `5254440`) applies the current Scene JSON
 schema's 120-character name limit at save, rename and destination checks.
 The native SceneID validation now uses the same `SceneName` as Client (S02).
