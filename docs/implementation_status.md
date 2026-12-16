@@ -1,8 +1,10 @@
 # SceneLogic implementation status
 
-`Surface::from_css` provides shared backing-buffer sizing for S09. The
-drawing tests cover fractional device ratios, collapsed axes, and invalid
-or overflowing dimensions. Clients can adopt it after updating their pin.
+Both consumers now pin `f507b91`. Client `5bcb0bcc` uses `Surface::from_css`
+for the WebGL backing buffer. The drawing tests cover fractional device
+ratios, collapsed axes, and invalid or overflowing dimensions. The Client
+release WASM build, WASM Clippy, 322 Client and consumer tests, and 52
+Tools tests passed with the updated pin.
 
 Tools `1fdc80e` uses the same preview viewport for drawing and input. The
 consumer comparison now verifies the visible width, pointer boundary, and
