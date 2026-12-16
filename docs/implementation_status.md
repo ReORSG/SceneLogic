@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Both consumers pin `19be60c`, which projects Canvas sprites and WebGL
+quads with the same surface transform. The rotated and reflected fixture
+compares Tools' actual Canvas raster matrix with Client's WebGL vertices.
+The Client release WASM build, 322 Client and comparison tests, and 52
+Tools tests passed on this pin.
+
 `Placement::draw_on_surface` exposes the draw transform and clip in CSS
 coordinates for Canvas adapters. It shares visibility, invertibility, and
 clip checks with WebGL quad planning. The 29 drawing and document tests

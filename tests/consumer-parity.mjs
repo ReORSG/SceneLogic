@@ -1158,15 +1158,24 @@ test("Client and Tools agree on rotated reflected sprite corners and clipped hit
   };
   preview.sprite_geometry(...transform, 1, 1);
   preview.sprite_corners(...bounds, 1);
+  assert.equal(preview.sprite_draw_ready(), 1);
+  preview.sprite_raster_destination(...bounds);
+  const [left, top, width, height] = [0, 1, 2, 3].map(index => preview.sprite_raster_value(index));
+  const [a, b, c, d, tx, ty] = Array.from({length: 6}, (_, index) => preview.sprite_matrix(index));
+  const rasterCorners = [[left, top], [left + width, top],
+    [left + width, top + height], [left, top + height]];
   const plan = render("draw", node, viewport, size, size);
   assert.deepEqual(plan.scissor, [668, 325, 4, 30]);
   const vertices = plan.patches[0].vertices;
   const offsets = [0, 8, 20, 4];
   for (const [index, offset] of offsets.entries()) {
+    const [x, y] = rasterCorners[index];
+    const canvas = [a * x + c * y + tx, b * x + d * y + ty];
     // Convert Client clip coordinates back to the canvas coordinates used by Tools.
     const actual = [(vertices[offset] + 1) * 640, (1 - vertices[offset + 1]) * 360];
     for (const [axis, coordinate] of actual.entries()) {
       assert.ok(Math.abs(coordinate - preview.sprite_corner(index, axis)) < 1e-9);
+      assert.ok(Math.abs(coordinate - canvas[axis]) < 1e-9);
     }
   }
   const points = [[670, 380, true], [667, 380, false], [670, 396, false]];
