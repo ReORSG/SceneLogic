@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `7f04098` (integration branch `dacddf6`) clears a normal-button press
+when the preview accepts a wheel gesture, including at a scroll limit (S13).
+A Node probe called the preview wheel handler with its real WASM input state
+and verified that releasing the cancelled pointer does not activate it.
+
 Client draft `6fce23ef` checks the shared normal-button state pair before
 opening image files in startup preflight and on-demand loading (S07/S15).
 The regression verifies that an extra state triggers neither a file read
