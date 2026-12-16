@@ -98,9 +98,19 @@ impl<'a> SceneIndex<'a> {
         names: impl IntoIterator<Item = SceneName<'a>>,
         sha256: impl Fn(&[u8]) -> Digest,
     ) -> Result<Self, IndexError<'a>> {
-        Self::collect(names.into_iter().map(|name| {
-            let id = SceneId::from_digest(sha256(name.as_str().as_bytes()))
-                .ok_or(IndexError::InvalidId(name))?;
+        Self::from_digests(
+            names
+                .into_iter()
+                .map(|name| (name, sha256(name.as_str().as_bytes()))),
+        )
+    }
+
+    /// Build an index when the platform adapter already computed each digest.
+    pub fn from_digests(
+        entries: impl IntoIterator<Item = (SceneName<'a>, Digest)>,
+    ) -> Result<Self, IndexError<'a>> {
+        Self::collect(entries.into_iter().map(|(name, digest)| {
+            let id = SceneId::from_digest(digest).ok_or(IndexError::InvalidId(name))?;
             Ok((name, id))
         }))
     }
