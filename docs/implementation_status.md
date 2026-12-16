@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `9a72ed21` enforces the external particle PNG/JPG requirement
+during both startup inspection and rendering preparation. The
+regression checks both paths against a GIF reference. The release WASM
+build, WASM Clippy, formatting of the changed file and all 321 Client
+and consumer comparison Node tests passed.
+
 Tools `01a5350` resolves Scene particle texture references from the
 logical plist path using shared runtime path validation. The native
 bridge test compares the resulting path with Client and checks that
