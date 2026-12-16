@@ -151,5 +151,6 @@ pub use frames::{
 };
 pub use texture::{
     AtlasTexture, ExternalTextures, ParticleSourceError, ParticleTexture, ParticleTextureError,
-    TextureError, particle_texture, particle_texture_source, plist_texture,
+    TextureError, particle_external_texture_path, particle_texture, particle_texture_source,
+    plist_texture,
 };

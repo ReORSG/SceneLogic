@@ -64,6 +64,15 @@ pub fn particle_texture_source<'a>(
             _ => return Err(ParticleSourceError::InvalidReference),
         }
     };
+    particle_external_texture_path(path, name, usage).map(ParticleTexture::External)
+}
+
+/// Joins a particle image reference to its plist directory using the asset path rules.
+pub fn particle_external_texture_path(
+    path: AssetPath<'_>,
+    name: &str,
+    usage: PathUse,
+) -> Result<String, ParticleSourceError> {
     let (directory, _) = atlas_location(path);
     let image = if directory.is_empty() {
         format!("./assets/{name}")
@@ -71,7 +80,7 @@ pub fn particle_texture_source<'a>(
         format!("./assets/{directory}/{name}")
     };
     AssetPath::new(&image, usage).map_err(|_| ParticleSourceError::InvalidReference)?;
-    Ok(ParticleTexture::External(image))
+    Ok(image)
 }
 
 fn validate_particle_plist(plist: &Value) -> Result<(), ParticleTextureError> {
