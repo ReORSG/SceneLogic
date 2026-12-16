@@ -1201,6 +1201,20 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   const [left, top, clippedWidth, clippedHeight] = [0, 1, 2, 3].map(index => preview.scroll_clip(index));
   assert.deepEqual({x: left, y: top, width: clippedWidth, height: clippedHeight},
     render("clip", partial, viewport));
+  assert.deepEqual([left, top, clippedWidth, clippedHeight], [0, 250, 70, 90]);
+  const partialNode = {...partial, matrix: [1, 0, 0, 1, -630, 65]};
+  const partialGroup = [true, -630, 65, 120, 90];
+  const encodedPartial = new TextEncoder().encode(JSON.stringify([partialGroup]));
+  const partialBuffer = preview.preview_layout_buffer(encodedPartial.length);
+  assert.notEqual(partialBuffer, 0);
+  new Uint8Array(preview.memory.buffer, partialBuffer, encodedPartial.length).set(encodedPartial);
+  for (const [px, expected] of [[-1, false], [0, true], [70, true], [71, false]]) {
+    assert.equal(preview.scroll_pick(px, 295) === 0, expected);
+    assert.equal(render("hit", partialNode, viewport, origin, px, 295), expected);
+  }
+  assert.equal(preview.scroll_geometry(-800, 65, 120, 90, 3), 1);
+  assert.deepEqual([0, 1, 2, 3].map(index => preview.scroll_clip(index)), [0, 0, 0, 0]);
+  assert.equal(render("clip", {...partial, clip: {...clip, x: -860}}, viewport), null);
   const groups = new TextEncoder().encode(JSON.stringify([[true, -40, 65, 120, 90]]));
   const groupBuffer = preview.preview_layout_buffer(groups.length);
   assert.notEqual(groupBuffer, 0);

@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `1fdc80e` uses the same preview viewport for drawing and input. The
+consumer comparison now verifies the visible width, pointer boundary, and
+empty clip for scroll groups that extend beyond the canvas. All 55
+consumer comparisons passed.
+
 Tools `7bd6eb2` uses one conversion between editor translation and the
 shared scroll offset for drawing, pointer hit testing, and wheel updates.
 The Tools and consumer suites passed all 107 tests together, including
