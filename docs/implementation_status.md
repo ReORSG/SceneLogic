@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `88d433a7` delegates authored-transition permission and one-time
+delegation decisions to `ActionTransition` (S14/S24). Its WASM regression
+covers missing permission, duplicate delegation and completion, and failed
+and successful Action results.
+
 Client draft `fe2848d4` delegates pre-commit checks for the pending ticket,
 distribution identity, prepared Scene and critical readiness to the shared
 transition controller (S14). The WASM regression shows that invalid readiness
