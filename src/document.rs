@@ -27,7 +27,8 @@ pub use audio::{
     resolve_attached_effect,
 };
 pub use button::{
-    ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance, button_image_states,
+    ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance,
+    button_image_states, button_render_sources,
 };
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use frame::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState, SceneFrame};

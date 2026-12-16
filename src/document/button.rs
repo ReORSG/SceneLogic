@@ -72,6 +72,21 @@ pub fn button_image_states(value: &Value) -> Result<[&Value; 2], VisualError> {
     }
 }
 
+/// Lists the original image records in idle and pressed order for renderer adapters.
+/// The slots are the primary image, repeating image, and separate right edge.
+pub fn button_render_sources(value: &Value) -> Result<[[Option<&Value>; 3]; 2], VisualError> {
+    let states = button_image_states(value)?;
+    let repeated = value.get("repeat_width").is_some();
+    Ok(states.map(|state| {
+        [
+            Some(state),
+            repeated.then(|| &state["repeat"]),
+            (repeated && state["edge_layout"]["mode"] == "separate")
+                .then(|| &state["edge_layout"]["right"]),
+        ]
+    }))
+}
+
 pub fn button_appearance(
     value: &Value,
     usage: PathUse,

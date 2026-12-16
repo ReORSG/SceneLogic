@@ -753,6 +753,16 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
         "px": 12, "py": 13, "sx": 1, "sy": 1, "rotate": 0
     });
     let appearance = button_appearance(&wire, PathUse::Runtime).unwrap();
+    let [idle, pressed] = scene_logic::document::button_render_sources(&wire).unwrap();
+    assert_eq!(
+        idle.map(|part| part.unwrap()["file"].as_str().unwrap()),
+        [
+            "./assets/ui/left.png",
+            "./assets/ui/tile.png",
+            "./assets/ui/right.png"
+        ]
+    );
+    assert_eq!(pressed, idle);
     assert_eq!(appearance.press_scale, Some(0.8));
     let ButtonState::Repeated(state) = appearance.idle else {
         panic!("expected repeating button");
