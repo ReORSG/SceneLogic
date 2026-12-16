@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `993953f` consumes SceneLogic's unpacking rotation
+(`a289cff`, S16) when restoring atlas sprites in Pillow. Viewer export,
+Scene rendering and generated-source migration use this adapter. The
+bridge parity fixture checks both packed directions and unrotated crops.
+Five native atlas tests and 53 consumer parity tests passed. Pillow pixel
+output still needs verification in the Tools environment.
+
 Tools integration `a1182ee` applies the content-based signature at the
 dependency observation boundary (S25). Parsed Widget models can now be
 reused after a timestamp-only change, in addition to sheets and bounds.

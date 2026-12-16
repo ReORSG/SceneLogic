@@ -542,7 +542,8 @@ test("Client and Tools agree on atlas restoration and packed bounds", () => {
     };
     const result = runTools("atlas-restore", input);
     assert.equal(result.status, 0, result.stderr);
-    const [size, [left, top, right, bottom], origin] = JSON.parse(result.stdout);
+    const [size, [left, top, right, bottom], origin, quarterTurns] = JSON.parse(result.stdout);
+    assert.equal(quarterTurns, rotated ? 1 : 0);
     const clientPlan = JSON.parse(client.animation("restoreAtlasFrame", JSON.stringify([frame, 32, 32])));
     assert.equal(clientPlan.ok, true);
     assert.deepEqual(clientPlan.value, {
@@ -561,7 +562,7 @@ test("Client and Tools agree on atlas restoration and packed bounds", () => {
     assert.equal(batch.status, 0, batch.stderr);
     const plan = JSON.parse(result.stdout);
     assert.deepEqual(JSON.parse(batch.stdout), [
-      {plan}, {error: "Invalid packed atlas bounds"}, {plan},
+      {plan}, {error: "Invalid packed atlas bounds"}, {plan: [...plan.slice(0, 3), rotated ? -1 : 0]},
     ]);
   }
 });
