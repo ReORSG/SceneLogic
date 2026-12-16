@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `de5db3a` binds animation metadata replies to the request that
+opened the cache entry. A reset discards old replies even if a new
+preview requests the same file and movement. The regression verifies
+that sheet requests wait for the current metadata. All 51 Tools Node
+tests passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
