@@ -2354,6 +2354,18 @@ test("confirmed button visibility overrides an on and off toggle in both consume
       assert.equal(new Map(call("visibility", []).groupVisibility).get("list"), opened);
       assert.equal(call("loadPlan", [scene, null, false, true]).required.includes(panel), opened);
     }
+    const toggleCommands = commands("toggle_scroll_group");
+    scene.assets.ui.button.show.events = toggleCommands;
+    call("initialize", [scene]);
+    for (const [latched, expected] of [[null, false], [true, true], [false, false]]) {
+      if (latched !== null) call("buttonEvents", [show]);
+      write([[[panel,null,false,false,false,[]], [owner,null,true,false,true,[]],
+        [hide,null,false,true,false,hideCommands], [show,null,false,true,false,toggleCommands]],
+        [["list",latched,[panel]]]]);
+      assert.equal(preview.reach_run(), 1);
+      assert.equal(Boolean(preview.reach_open(0)), expected);
+      assert.equal(new Map(call("visibility", []).groupVisibility).get("list"), expected);
+    }
   } finally {
     view.free();
   }
