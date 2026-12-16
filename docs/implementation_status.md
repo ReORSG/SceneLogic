@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `96959ca` uses SceneLogic's content bounds accumulator for scroll
+limits (S09/S12). The WASM preview adds a transformed sprite rectangle
+directly; attached text still contributes its resolved corners. A
+rotated, reflected and asymmetric sprite yields the same limits as the
+previous corner-by-corner path. Tools preview WASM, Clippy and formatting,
+46 Tools Node tests and 54 consumer parity tests passed.
+
 Tools `1fa630f` and Client `bec2e0ae` use the shared pointer-path
 resolver (S09). Tools supplies visible candidates in draw order. Client
 supplies the captured target after translating browser coordinates to the

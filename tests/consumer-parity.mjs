@@ -1154,6 +1154,22 @@ test("Tools normalizes wheel input before applying shared scroll bounds", async 
   wheel(120, 0, 0, 0, 1);
   assert.equal(preview.scroll_apply_wheel(0, 0), 1);
   assert.deepEqual(position(), [-50, 0]);
+
+  const spriteBounds = [-35, -18, 83, 125];
+  const limits = () => [0, 1].flatMap(axis => [0, 1].map(edge => preview.scroll_limit(axis, edge)));
+  assert.equal(preview.scroll_geometry(0, 0, 100, 100, 3), 1);
+  preview.sprite_geometry(-40, 20, 1.3, 0.9, 0.3, 1, 1);
+  for (const x of [spriteBounds[0], spriteBounds[2]]) {
+    for (const y of [spriteBounds[1], spriteBounds[3]]) {
+      preview.scroll_content_point(preview.sprite_project(x, y, 0), preview.sprite_project(x, y, 1));
+    }
+  }
+  preview.scroll_content_point(720, 430);
+  const previousLimits = limits();
+  assert.equal(preview.scroll_geometry(0, 0, 100, 100, 3), 1);
+  preview.scroll_content_sprite(...spriteBounds);
+  preview.scroll_content_point(720, 430);
+  limits().forEach((limit, i) => assert.ok(Math.abs(limit - previousLimits[i]) < 1e-9));
 });
 
 test("Tools and Client retain their scroll target policies at overlapping viewports", async () => {
