@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `8bf8f32` keys normal button rasters by both states and the relevant
+appearance fields (S07/S25). The raster endpoint validates both states
+before drawing. The editor now requests validation again when the inactive
+state changes even if the displayed state is identical. All 49 Tools Node
+tests passed.
+
 Tools `297908c` normalizes the preview raster cache parameters in WASM
 (S25). It parses them with SceneLogic, sorts object keys recursively and
 preserves array order. The production image-cache regression verifies
