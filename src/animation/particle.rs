@@ -31,6 +31,11 @@ impl Particle {
     }
 }
 
+pub fn owner_tint_bytes(tint: [f64; 4]) -> [u8; 4] {
+    // Match the Tools raster: round(unit tint × 255) to even at exact ties.
+    tint.map(|channel| (channel * 255.0).round_ties_even() as u8)
+}
+
 #[derive(serde::Deserialize)]
 struct RasterSample {
     frame: f64,

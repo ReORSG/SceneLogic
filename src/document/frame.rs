@@ -1,7 +1,7 @@
 use super::PreparedDocument;
 use crate::animation::{
     SpriteGeometry, blend_factors,
-    particle::{GravityEmitter, Particle, ParticleError},
+    particle::{GravityEmitter, Particle, ParticleError, owner_tint_bytes},
 };
 use crate::button::ButtonVisual;
 use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface, frontmost_hit_path};
@@ -238,10 +238,7 @@ impl FrameAnimationPart {
         image: TextureSize,
         texture: u32,
     ) -> Result<Vec<Self>, ParticleError> {
-        // Match the Tools raster: round(unit tint × 255) to even at exact ties.
-        let bone_tint = draw
-            .tint
-            .map(|channel| (channel * 255.0).round_ties_even() as u8);
+        let bone_tint = owner_tint_bytes(draw.tint);
         Ok(draw
             .particles(emitter, image.pixels())?
             .into_iter()
