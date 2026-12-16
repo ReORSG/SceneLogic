@@ -363,9 +363,9 @@ The recorded submodule pins were unchanged.
 `python -m pytest tests/test_slice_browser_parity.py` builds the checked-out
 Client and Tools WASM adapters offline and uses Playwright Chromium to compare
 their actual WebGL and Canvas pixel reads. Set `TEST_CHROMIUM_PATH` to an
-installed Chromium executable to use it with Playwright. The fixture checks fixed borders
-and interior linear interpolation on a synthetic horizontal slice. It uses
-no installed game assets. Python and JavaScript syntax checks passed. The
+installed Chromium executable to use it with Playwright. The fixture checks
+fixed borders and interior linear interpolation on synthetic horizontal and
+vertical slices without installed game assets. Python and JavaScript syntax checks passed. The
 browser run was blocked by the missing pytest installation in local Python.
 
 ## Standalone and consumer regression suites
