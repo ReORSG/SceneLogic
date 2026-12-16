@@ -1,7 +1,10 @@
 # SceneLogic implementation status
 
 Both consumers now pin `8a83a18`. Tools uses the shared draft root ordering,
-canonical raster-key serialization, and scroll placement. The Client atlas
+canonical raster-key serialization, and scroll placement. Client now uses
+the same `ScrollViewport::place` API for scroll translation and clipping
+(`7fc8ddcc`, S09/S12). All 15 Client Scene view and runtime tests passed.
+The Client atlas
 adapter and the Tools runtime inspection command expose shared runtime
 texture tiers. Client dependency search uses the shared asset-root scope
 directly. Tools applies file checks and discovered dependencies to the
