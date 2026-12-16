@@ -211,13 +211,13 @@ test("Tools preflight includes particle displays outside the ExportJson config l
   assert.deepEqual(JSON.parse(result.stdout), ["defined.plist", "additional.plist"]);
 });
 
-test("Tools native pose batches include shared Gravity draws with the owner's tint", () => {
+test("Client WASM and the Tools native bridge agree on Gravity particle draws", () => {
   const rest = [10, 20, 1, 1, 0, 0];
-  const keys = [[0, -1], [30, 0], [100, 1], [110, -1]];
+  const keys = [[0, -1], [30, 0], [100, 1], [110, 99], [120, 0]];
   const settings = {emitterType:0, maxParticles:2, particleLifespan:2, duration:0.8,
     speed:4, gravityy:-8, startParticleSize:10, finishParticleSize:6,
     finishColorRed:0, blendFuncDestination:1};
-  const request = {parents:[null], frames:[29, 90, 100, 110], tracks:[{
+  const request = {parents:[null], frames:[29, 90, 100, 110, 120, 165], tracks:[{
     rest, display:-1, skins:[null, null], keys:keys.map(([frame, display]) => ({
       frame, display, transform:[0, 0, 1, 1, 0, 0], z:2, tween:null,
       color:[128,255,0,128], blend:[770,771],
@@ -227,8 +227,49 @@ test("Tools native pose batches include shared Gravity draws with the owner's ti
   }]};
   const result = runTools("animation-bone-draws", request);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout).map(([draw]) => draw[6]),
-    [[], [[[0.45,0,0,0.45,12,19], [96,255,0,128], [770,1]]], [], []]);
+  const native = JSON.parse(result.stdout).map(([draw]) => draw[6]);
+  assert.deepEqual(native.map(draws => draws.length), [0,1,0,0,0,1]);
+  assert.deepEqual(native[1], [[[0.45,0,0,0.45,12,19], [96,255,0,128], [770,1]]]);
+
+  const plist = (settings, path) => {
+    const element = (tag, text) => ({tag,text,children:[]});
+    const children = Object.entries({...settings, textureFileName:"particle.png"})
+      .flatMap(([key, value]) => [element("key", key),
+        element(typeof value === "number" ? "real" : "string", String(value))]);
+    return client.prepare_xml_particle_asset(JSON.stringify({tag:"dict",text:"",children}), path, false);
+  };
+  const gravity = plist(settings, "./assets/fx/gravity.plist");
+  const radius = plist({...settings, emitterType:1}, "./assets/fx/radius.plist");
+  const emitter = gravity.take_emitter();
+  try {
+    assert.equal(gravity.external_path(), "./assets/fx/particle.png");
+    assert.equal(radius.take_emitter(), undefined);
+    const wire = JSON.parse(client.parse_export_json(new TextEncoder().encode(JSON.stringify({
+      armature_data:[{name:"effect",bone_data:[{name:"bone",x:10,y:20,dI:-1,
+        display_data:[{displayType:2,name:"gravity.plist"},{displayType:2,name:"radius.plist"}]}]}],
+      animation_data:[{name:"effect",mov_data:[{name:"flash",dr:240,mov_bone_data:[{name:"bone",
+        frame_data:keys.map(([fi,dI]) => ({fi,dI,tweenFrame:false,color:{r:128,g:255,b:0,a:128}}))}]}]}],
+    }))));
+    assert.equal(wire.ok, true, wire.error);
+    const [armature] = wire.value.armatures;
+    const [movement] = armature.movements;
+    const wasmDraws = request.frames.map(frame => {
+      const pose = JSON.parse(client.animation("pose", JSON.stringify([
+        {ordered:armature.bones,order:["bone"]},
+        {...movement,timelines:Object.fromEntries(movement.timelines)}, frame/60,
+      ])));
+      assert.equal(pose.ok, true, pose.error);
+      const [draw] = pose.value.draw;
+      if (draw?.displayIndex !== 0) return [];
+      return JSON.parse(emitter.sample(JSON.stringify([draw.particle,draw.matrix,draw.tint]),20,10));
+    });
+    assert.deepEqual(wasmDraws, native.map(draws => draws.map(([matrix,color,blend]) =>
+      [matrix,color.map(channel => channel/255),blend])));
+  } finally {
+    emitter.free();
+    radius.free();
+    gravity.free();
+  }
 });
 
 test("Tools extracts validated text labels from a shared Scene layout", () => {
