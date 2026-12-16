@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools `0a16b11` retains requested sprite names and referring Scene assets
+in the file-level diagnostic plan. The shared atlas parser provides the
+actual frame names, and the Python adapter compares them after checking
+the plist and its texture. The native bridge regression covers two
+different sprite names sharing one plist. Native build, Clippy,
+formatting, 52 Tools Node tests and 54 consumer comparisons passed.
+The Python warning display remains unverified here.
+
 Client `d8e3748a` checks a named sprite against the shared atlas frame
 plan during both startup inspection and runtime loading, before opening
 the texture. The regression verifies that a missing frame reports the

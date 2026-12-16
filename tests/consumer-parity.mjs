@@ -658,6 +658,23 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   const decoded = runTools("read-xml-atlas", records(embedded));
   assert.equal(decoded.status, 0, decoded.stderr);
   const nativeBytes = Buffer.from(JSON.parse(decoded.stdout).embedded, "hex");
+  const strictAtlas = runTools("check-xml-scene-atlas", records(embedded));
+  assert.equal(strictAtlas.status, 0, strictAtlas.stderr);
+  assert.deepEqual(JSON.parse(strictAtlas.stdout).frame_names, ["hero"]);
+  const layout = {
+    version:2, scene:"home", asset_order:["ui.image.hero","ui.image.missing"],
+    critical:[], prefetch:[],
+    assets:{bgm:{},se:{},background:{},animation:{},ui:{
+      image:{hero:{source},missing:{source:{...source,sprite:"absent"}}},
+      button:{},window:{},"toggle button":{},
+    }},
+  };
+  const loadChecks = runTools("scene-load-checks", layout);
+  assert.equal(loadChecks.status, 0, loadChecks.stderr);
+  assert.deepEqual(JSON.parse(loadChecks.stdout).resources, [{
+    path:"ui/hero.plist", required:true, references:["ui.image.hero","ui.image.missing"],
+    sprites:{absent:["ui.image.missing"],hero:["ui.image.hero"]},
+  }]);
   const [embeddedPlan, bytes] = client.read_xml_plist_atlas(JSON.stringify(embedded), JSON.stringify(source));
   const atlas = JSON.parse(embeddedPlan);
   assert.equal(atlas.ok, true, atlas.error);
