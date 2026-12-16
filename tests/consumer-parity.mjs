@@ -2013,7 +2013,8 @@ test("Tools resource checks preserve Client critical and prefetch priorities", (
     assert.equal(native.status, 0, native.stderr);
     const {resources} = JSON.parse(native.stdout);
     assert.deepEqual(resources, [
-      {path: "ui/shared.png", required: true, references: ["ui.image.base", "ui.image.shared"]},
+      {path: "ui/shared.png", required: true, references: ["ui.image.base", "ui.image.shared"],
+        prefetch_references: ["ui.image.shared"]},
       {path: "ui/toggle.png", required: true, references: ["ui.toggle button.owner"]},
       {path: "ui/warm.png", required: false, references: ["ui.image.warm"]},
     ]);

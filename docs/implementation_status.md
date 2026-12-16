@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `bab200c` preserves prefetch references when a physical file is
+required by another binding. The native diagnostics bridge still emits
+one check per path, and the consumer comparison verifies the required
+and prefetch uses of a shared file. The native build, Clippy, formatting,
+49 Tools Node tests and 54 consumer parity tests passed. The Python
+warning display remains unverified here.
+
 Tools `db11147` uses the shared viewport clip to select a wheel target
 within the visible Scene. The comparison test covers a scroll group
 straddling the canvas edge and preserves each consumer's overlap policy.
