@@ -87,8 +87,9 @@ def test_horizontal_slice_uses_linear_sampling_in_both_renderers(tmp_path):
               source.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([
                 255,0,0,255, 0,255,0,255, 255,255,0,255, 0,0,255,255,
               ]), 4, 1), 0, 0);
-              const record = {size:{width:12,height:8}, slice:{left:1,right:1,top:0,bottom:0},
-                slice_mode:'horizontal', fill:'stretch', sx:1, sy:1};
+              const record = {file:'./assets/window/synthetic.png', alpha:'source',
+                px:0, py:0, rotate:0, sx:1, sy:1, size:{width:12,height:8},
+                slice:{left:1,right:1,top:0,bottom:0}, slice_mode:'horizontal', fill:'stretch'};
               const raster = SceneStudio.windowRaster(record,{image:source,width:4,height:1});
               const renderer = new WebGLRenderer(document.querySelector('#game'));
               const geometry = windowGeometry(source, record);
