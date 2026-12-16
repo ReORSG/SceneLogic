@@ -64,13 +64,8 @@ fn definition(
     if !data.is_object() {
         return Err(DocumentLayoutError::InvalidAsset(reference));
     }
-    let shows = data["events"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|event| event["type"] == "show")
-        .map(|event| {
-            let show = &event["asset"];
+    let shows = show_events(&data["events"])
+        .map(|(_, show)| {
             let (child, layer, loading) = show_fields(show)
                 .ok_or_else(|| DocumentLayoutError::InvalidShow(reference.clone()))?;
             Ok(Show {
@@ -87,16 +82,61 @@ fn definition(
     })
 }
 
-pub(super) fn show_reference(show: &Value) -> Option<AssetRef> {
-    let kind = match show["group"].as_str()? {
+fn show_events(events: &Value) -> impl Iterator<Item = (usize, &Value)> {
+    events
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(index, event)| (event["type"] == "show").then_some((index, &event["asset"])))
+}
+
+fn show_kind(show: &Value) -> Option<Kind> {
+    Some(match show["group"].as_str()? {
         "image" => Kind::Image,
         "button" => Kind::Button,
         "toggle button" => Kind::Toggle,
         "window" => Kind::Window,
         "animation" => Kind::Animation,
         _ => return None,
-    };
-    AssetRef::new(kind, show["name"].as_str()?)
+    })
+}
+
+pub(super) fn show_reference(show: &Value) -> Option<AssetRef> {
+    AssetRef::new(show_kind(show)?, show["name"].as_str()?)
+}
+
+/// Flattens draft show links as pairs of owner slot and original event index.
+/// Editor drafts can omit names, layers and loading flags during editing.
+pub fn draft_show_links(roots: &[Value]) -> Vec<[usize; 2]> {
+    let mut links = Vec::new();
+    for (owner, events) in roots.iter().enumerate() {
+        append_draft_links(events, owner, roots.len(), 0, &mut links);
+    }
+    links
+}
+
+fn append_draft_links(
+    events: &Value,
+    owner: usize,
+    root_count: usize,
+    depth: usize,
+    links: &mut Vec<[usize; 2]>,
+) {
+    if depth >= MAX_EMBEDDED_DEPTH {
+        return;
+    }
+    for (index, show) in show_events(events) {
+        if let Some(kind) = show_kind(show)
+            && show["data"].is_object()
+        {
+            let child = root_count + links.len();
+            links.push([owner, index]);
+            if kind == Kind::Toggle {
+                append_draft_links(&show["data"]["events"], child, root_count, depth + 1, links);
+            }
+        }
+    }
 }
 
 fn show_fields(show: &Value) -> Option<(AssetRef, usize, LoadingFlags)> {
