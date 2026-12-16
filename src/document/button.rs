@@ -51,6 +51,20 @@ impl<'a> ButtonState<'a> {
             Self::Repeated(state) => state.edge,
         }
     }
+
+    /// The primary image, repeat, and independent right edge in renderer order.
+    pub fn image_parts(self) -> [Option<ImageSource<'a>>; 3] {
+        match self {
+            Self::Single(image) => [Some(image), None, None],
+            Self::Repeated(state) => {
+                let right = match state.edges {
+                    RepeatEdges::Separate { right } => Some(right),
+                    _ => None,
+                };
+                [Some(state.edge), Some(state.repeat), right]
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

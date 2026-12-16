@@ -1,6 +1,5 @@
 use super::{
-    AudioBindings, AudioWireError, ButtonState, RepeatEdges, SceneDocument, VisualError,
-    button_appearance, image_source,
+    AudioBindings, AudioWireError, SceneDocument, VisualError, button_appearance, image_source,
 };
 use crate::asset::{AssetPath, ImageSource, PathUse};
 use crate::edit::{AssetRef, Kind};
@@ -255,13 +254,13 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
                 (appearance.idle, Role::Idle),
                 (appearance.pressed, Role::Pressed),
             ] {
-                dependencies.push(visual(state.primary(), role));
-                if let ButtonState::Repeated(state) = state {
-                    dependencies.push(visual(state.repeat, Role::Repeat));
-                    if let RepeatEdges::Separate { right } = state.edges {
-                        dependencies.push(visual(right, Role::RightEdge));
-                    }
-                }
+                dependencies.extend(
+                    state
+                        .image_parts()
+                        .into_iter()
+                        .zip([role, Role::Repeat, Role::RightEdge])
+                        .filter_map(|(source, role)| source.map(|image| visual(image, role))),
+                );
             }
             dependencies
         }
