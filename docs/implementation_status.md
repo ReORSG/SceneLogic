@@ -1797,6 +1797,11 @@ Python retains legacy scalar conversion at the input boundary. The parity
 fixture checks duplicate key times, an invalid numeric field's default,
 and recovery from a hidden key. All 56 parity tests passed.
 
+Tools button appearance and UV validation also reuse the shared embedded
+widget traversal (`49e64a0`, S03/S07). The adapter chooses authored sibling
+order for the existing button diagnostics. A Python bridge smoke test verified
+nested button references and ordering.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
