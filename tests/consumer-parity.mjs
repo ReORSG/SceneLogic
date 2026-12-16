@@ -546,8 +546,10 @@ test("Client and Tools agree on atlas restoration and packed bounds", () => {
     assert.equal(quarterTurns, rotated ? 1 : 0);
     const clientPlan = JSON.parse(client.animation("restoreAtlasFrame", JSON.stringify([frame, 32, 32])));
     assert.equal(clientPlan.ok, true);
+    const [x, y] = origin;
     assert.deepEqual(clientPlan.value, {
-      size, source: [left, top, right - left, bottom - top], origin, rotated,
+      size, source: [left, top, right - left, bottom - top],
+      transform: rotated ? [0, -1, 1, 0, x, y + right - left] : [1, 0, 0, 1, x, y],
     });
     assert.deepEqual([size, origin], [[12, 14], [2, 1]]);
 

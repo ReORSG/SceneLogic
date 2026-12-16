@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Client integration `7b9322a3` applies SceneLogic's atlas restoration matrix
+directly to Canvas (S16). The asymmetric synthetic pixel fixture checks
+upright corner pixels and transparent padding. The cross-consumer fixture
+compares the native Tools crop and origin with the Client WASM matrix.
+Client release WASM and the Client Node suite with consumer parity passed
+using the local SceneLogic override. Real browser and Pillow output remain
+unverified.
+
 Tools integration `993953f` consumes SceneLogic's unpacking rotation
 (`a289cff`, S16) when restoring atlas sprites in Pillow. Viewer export,
 Scene rendering and generated-source migration use this adapter. The
