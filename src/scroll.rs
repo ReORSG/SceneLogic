@@ -1,4 +1,4 @@
-use crate::drawing::Rect;
+use crate::drawing::{Placement, Rect};
 use crate::geometry::{Affine, Viewport};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -96,6 +96,15 @@ impl ScrollViewport {
                 if self.axes[axis] { offset[axis] } else { 0.0 }
             }))
         })
+    }
+
+    /// Applies the same viewport and offset to rendering and pointer input.
+    pub fn place(self, mut placement: Placement, offset: [f64; 2]) -> Option<Placement> {
+        let position = self.position(offset)?;
+        placement.draw = position.move_content(placement.draw);
+        placement.input = position.move_content(placement.input);
+        placement.scroll_clip = Some(self.rect);
+        Some(placement)
     }
 
     /// Inclusive logical offset bounds as `[[min_x, max_x], [min_y, max_y]]`.

@@ -309,6 +309,12 @@ labels. The preview test verifies their draw order under that clip, and
 consumer parity compares the Tools and Client clip rectangles. All 51
 preview and label tests and 56 consumer parity tests passed.
 
+SceneLogic exposes `ScrollViewport::place` for adapters that already have
+a resolved placement (S09/S12). Prepared Scene frames use it to attach
+the clip and apply the enabled axes to both draw and input matrices. All
+31 document, drawing and scroll tests and Clippy passed. Using the new
+entry point in the consumers requires refreshing their SceneLogic pins.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer

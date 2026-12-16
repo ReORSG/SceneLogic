@@ -76,19 +76,7 @@ impl PreparedDocument<'_> {
             .filter_map(|reference| {
                 let asset = assets.get(reference)?;
                 let data = self.layout.nodes[reference].data;
-                let mut transform = *self.matrices.get(reference)?;
-                let scroll_clip = membership
-                    .get(reference.as_str())
-                    .map(|&(group, viewport)| {
-                        if let Some(position) = state
-                            .scroll_positions
-                            .get(group)
-                            .and_then(|position| viewport.position(position.offset()))
-                        {
-                            transform = position.move_content(transform);
-                        }
-                        viewport.rect
-                    });
+                let transform = *self.matrices.get(reference)?;
                 let draw = if reference.parts().0 == Kind::Button {
                     ButtonVisual::select(
                         state.pressed == Some(reference),
@@ -99,16 +87,24 @@ impl PreparedDocument<'_> {
                 } else {
                     transform
                 };
+                let mut placement = Placement {
+                    draw,
+                    input: transform,
+                    local_bounds: asset.local_bounds,
+                    scroll_clip: None,
+                    visible: true,
+                    enabled: true,
+                };
+                if let Some(&(group, viewport)) = membership.get(reference.as_str()) {
+                    let offset = state
+                        .scroll_positions
+                        .get(group)
+                        .map_or([0.0; 2], |position| position.offset());
+                    placement = viewport.place(placement, offset)?;
+                }
                 Some(Entry {
                     reference,
-                    placement: Placement {
-                        draw,
-                        input: transform,
-                        local_bounds: asset.local_bounds,
-                        scroll_clip,
-                        visible: true,
-                        enabled: true,
-                    },
+                    placement,
                     patches: asset.patches,
                     enabled: asset.enabled,
                     labels: self.labels.get(reference).map_or(&[], Vec::as_slice),
