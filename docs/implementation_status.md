@@ -338,6 +338,12 @@ both consume that list. The parity harness compares the ordered output
 directly while exercising group and toggle changes. All 113 Tools preview
 and consumer parity tests and WASM Clippy passed.
 
+Tools readiness diagnostics inspect direct and discovered PNG/JPG files in
+the shared Scene load plan (`ed0cbc1`, S15/S16). A dependency format error
+retains the referring binding's readiness classification. The regression
+uses a JPEG with a PNG filename. Python syntax checks passed, but the
+image integration test requires Pillow and pytest.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
