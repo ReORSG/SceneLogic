@@ -874,6 +874,13 @@ test("Client and Tools agree on animation dependency lookup", () => {
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout), [{path: expected}, outcomes[0]]);
   }
+  const workspace = "./assets/workspace/root";
+  const runtime = runTools("resolve-animation-dependencies", {
+    base: `${workspace}/animation/model.ExportJson`, runtime: true,
+    paths: [`${workspace}/data/peer.png`, `${workspace}/textures/peer.png`], references: ["peer.png"],
+  });
+  assert.equal(runtime.status, 0, runtime.stderr);
+  assert.deepEqual(JSON.parse(runtime.stdout), [{path: "workspace/root/textures/peer.png"}]);
 
   const resolver = new client.AnimationDependencyCore(base, paths);
   try {
