@@ -441,6 +441,8 @@ test("Tools Quest button classification preserves exact authored names", () => {
     assert.deepEqual(check({Root:2 ** 32}), {ok:false, error:"Invalid Quest route binding"});
     assert.deepEqual(check({root:17}), {ok:true, value:{name:"root", reason:"missing"}});
     assert.deepEqual(check({dup:17}), {ok:true, value:{name:"dup", reason:"ambiguous"}});
+    scene.version = 1;
+    assert.deepEqual(check({Root:17}), {ok:false, error:"Invalid Quest selection Scene"});
   } finally {
     runtime.free();
   }

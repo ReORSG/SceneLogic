@@ -1802,6 +1802,11 @@ widget traversal (`49e64a0`, S03/S07). The adapter chooses authored sibling
 order for the existing button diagnostics. A Python bridge smoke test verified
 nested button references and ordering.
 
+Client uses the shared Scene envelope validation before resolving external
+Action and Quest route bindings (`7b11b025`, S01/S24). Client and Tools
+now both reject a v1 Quest selection document at the binding entry point.
+The Client Scene and consumer parity suites passed 125 tests together.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
