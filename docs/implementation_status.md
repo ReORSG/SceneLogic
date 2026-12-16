@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+The full native Client Rust suite passed 139 tests with SceneLogic
+`540f5f4` and Client integration `6ec0e32a`. The two failing fixtures used
+incomplete toggle states or atlas source fields. They now supply the
+current schema while retaining the dictionary reference and load plan
+assertions. Client native Clippy with warnings denied passed.
+
 Client integration `f762edd1` removes the duplicate JSON visitor and
 uses the SceneLogic parser for its existing duplicate-free JSON inputs
 (S01). Both consumer entry points reject nested duplicate object keys.
