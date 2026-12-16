@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Tools `2b4200e` canonicalizes the SHA-256 identity used for BGM retention
+in the native bridge and preview WASM (S20). All 48 shared consumer tests
+passed, including case-insensitive comparison in both Tools paths.
+
 Tools `00443c8` binds pending preview routes to the source Scene draft's
 identity and revision (S14). In-place edits and replacement through undo
 invalidate a pending load; a fresh request still opens the destination.

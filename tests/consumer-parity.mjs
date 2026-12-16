@@ -1474,7 +1474,7 @@ test("Client and Tools agree on BGM selection and track retention", async () => 
   const cancelled = preparePreview("cd".repeat(32));
   preview.cancel_preview_bgm();
   assert.equal(preview.finish_preview_bgm(cancelled), 0);
-  const retained = preparePreview(playing);
+  const retained = preparePreview(playing.toUpperCase());
   assert.equal(preview.retain_preview_bgm(retained), 1);
   assert.equal(preview.finish_preview_bgm(retained), 0);
   const restart = preparePreview(playing, true);
@@ -1488,6 +1488,9 @@ test("Client and Tools agree on BGM selection and track retention", async () => 
   assert.equal(preview.finish_preview_bgm(current), 2);
   preview.stop_preview_bgm();
   assert.equal(preview.finish_preview_bgm(preparePreview("ef".repeat(32))), 2);
+  const uppercase = runTools("retain-bgm", {playing, candidate: playing.toUpperCase()});
+  assert.equal(uppercase.status, 0, uppercase.stderr);
+  assert.equal(JSON.parse(uppercase.stdout), true);
   for (const [candidate, retained] of [[playing, true], ["cd".repeat(32), false]]) {
     const native = runTools("retain-bgm", {playing, candidate});
     assert.equal(native.status, 0, native.stderr);
