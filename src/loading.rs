@@ -253,11 +253,19 @@ impl<'a> Plan<'a> {
     /// Returns the bindings blocked by unfinished required dependencies.
     /// Shared files can appear once per usage so callers can retain their binding order.
     pub fn pending_required_references(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.pending_required_files()
+            .map(|(_, reference)| reference)
+    }
+
+    /// Yields each unfinished path paired with its required binding references.
+    pub fn pending_required_files(&self) -> impl Iterator<Item = (&'a str, &'a str)> + '_ {
         self.resources
-            .values()
-            .filter(|resource| resource.readiness != Readiness::Ready)
-            .flat_map(|resource| &resource.uses)
-            .filter(|usage| usage.priority == Priority::Required)
-            .map(|usage| usage.reference)
+            .iter()
+            .filter(|(_, resource)| resource.readiness != Readiness::Ready)
+            .flat_map(|(&path, resource)| {
+                resource.uses.iter().filter_map(move |usage| {
+                    (usage.priority == Priority::Required).then_some((path, usage.reference))
+                })
+            })
     }
 }

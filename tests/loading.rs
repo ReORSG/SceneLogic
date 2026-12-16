@@ -59,6 +59,13 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         BTreeSet::from(["ui.button.play"])
     );
     assert_eq!(
+        plan.pending_required_files().collect::<Vec<_>>(),
+        [
+            ("click.hca", "ui.button.play"),
+            ("main.plist", "ui.button.play"),
+        ]
+    );
+    assert_eq!(
         plan.complete(&stale, "main.plist", Ok(&[])),
         Err(PlanError::StaleTicket)
     );
