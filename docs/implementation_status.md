@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Particle visibility checks the bone's display index range before emission
+timing (S18). Client `a0191642` and Tools `991591a` use this rule on their
+integration branches. The playback regression in Client and the native
+Tools probe both cover an out-of-range key followed by a valid emitter.
+
 Client draft `7924e124` and Tools draft `7ac5770` share the particle texture
 path rules (S04/S15/S18). The local Tools probe covered nested texture paths,
 embedded priority and rejection of directory traversal. Client's WASM suite
