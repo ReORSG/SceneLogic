@@ -6,6 +6,12 @@ The native SceneID validation now uses the same `SceneName` as Client (S02).
 All 40 Tools Node tests and 49 shared parity tests passed, including the 120
 and 121 character boundary. Tools native Clippy and formatting also passed.
 
+Tools integration `99fa794` delegates SceneID index checks to
+`SceneIndex::from_digests` (`a3b2736`). The bridge keeps the input order for
+successful results. The two native index tests, 41 Tools Node tests and 49
+shared parity tests passed. Tools Clippy and formatting also passed with a
+build-time override to the shared source.
+
 Tools `f7a30e6` (integration branch `16729ff`) retains the order of the
 renamed asset, scroll group or audio registration when applying a shared
 edit (S22). The Node probe covered the actual native image rename and
@@ -809,7 +815,7 @@ and viewer export reuse the frame's batch-computed restoration plan (S16/S23).
 | Scope | Current status |
 |---|---|
 | S01 | Client uses the shared Scene v2 envelope for serialization and deserialization. The shared parser supports duplicate-key rejection and the Client input size limit. Wire preparation assembles layout, transform matrices, slice windows, initial visibility, button transitions and resource planning. End-to-end consumer validation and remaining appearance fields are pending. |
-| S02 | Client runtime and static-source preflight use the shared Scene name validation and index construction with Client's SHA-256 adapter. The publication build generates its index through the same Rust API and preserves Scene source bytes. Shared index JSON and qualified asset references are implemented. Tools uses the shared SceneID prefix and rejects duplicate names, zero IDs and ID collisions. The Tools 128-character limit and the Client 120-byte limit diverge for 121–128 ASCII characters. A common naming limit remains pending. |
+| S02 | Client runtime and publication use shared Scene name validation and index construction with Client's SHA-256 adapter. Tools applies the same 120-character schema limit. Its integration branch passes precomputed digests to the shared index builder for duplicate names, zero IDs and ID collisions. Shared index JSON and qualified asset references are implemented. |
 | S03 | Typed and wire Scene definitions share the layout that flattens nested show definitions, validates references and flags, and merges absolute child layers with root order. Client SceneView uses the wire layout for model ownership, embedded loading flags and draw order. Tools preview passes canonical asset references and owner relations into the same Scene layout builder. Its Rust/WASM adapter preserves editable fallback placement for invalid drafts. The Client and Tools WASM comparison covers nested absolute layer order, duplicate slots and duplicate canonical references. Tools registry traversal remains pending. |
 | S04 | Logical paths, filename-only ASCII folding, direct images, plist sprite sources, and shared font path checks are implemented. Client dictionary compatibility and normal Scene material reads use the shared runtime path and filename key. Request lookup preserves directory case and rejects generated paths and reserved roots before checking the dictionary. Tools Scene preview uses the shared authoring path validator before resolving local files, retaining its accepted legacy path spelling. Scene save validation batches image and audio source paths through the same authoring validator and preserves their editor diagnostics. Wire decoding covers primary image, button and toggle sources, including UV and explicit atlas storage. Prepared Scene dependencies include typed image states, audio, animation and font references. Client animation preparation uses shared entry points for embedded particle declarations and the declared plist texture payload. Remaining nested appearance fields and Tools particle preview integration are pending. |
 | S05 | Client uses shared Scene dimensions, affine placement, projection, inverse projection and safe-area viewport. Tools uses shared affine placement, projection and inverse projection for sprites, editor handles and hits. The editor composes its zoom and pan through the shared affine operations and uses the same matrix for drawing, pointer positions and scroll handle bounds. Zoom controls, fit and guides remain editor policy. |
