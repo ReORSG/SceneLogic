@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+The consumer suite now compares Client draw vertices with Tools projected
+corners for a reflected, quarter-turn sprite with unequal axis scales. It
+also checks Client scissor coordinates and both hit adapters at points
+inside and outside the scroll clip. All 55 consumer tests passed. This
+comparison exercises geometry through the WASM adapters.
+
 The prepared frame now checks a captured control's full pointer path
 against its input bounds and scroll clip. The document regression covers
 overlapping layers, a path that exits the clip, disabled controls, and

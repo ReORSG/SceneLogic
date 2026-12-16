@@ -1137,6 +1137,51 @@ test("Tools attached text reflects its offset while keeping glyphs readable", as
     [1, 0, 0, 1.5, 646, 347.5]);
 });
 
+test("Client and Tools agree on rotated reflected sprite corners and clipped hits", async () => {
+  const preview = await loadPreview();
+  const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
+  const size = {width: 1280, height: 720};
+  const origin = {left: 0, top: 0};
+  const transform = [30, -20, 2, 0.5, Math.PI / 2];
+  const bounds = [-10, -6, 10, 6];
+  const scroll = [[30, -20], [4, 30], [false, false], [0, 0]];
+  const node = {
+    matrix: [0, -2, -0.5, 0, 30, -20],
+    geometry: {width: 20, height: 12,
+      patches: [{x: 0, y: 0, width: 20, height: 12, u0: 0, v0: 0, u1: 1, v1: 1}]},
+    clip: {x: 28, y: -35, width: 4, height: 30},
+  };
+  const render = (method, ...args) => {
+    const result = JSON.parse(client.render_geometry(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  preview.sprite_geometry(...transform, 1, 1);
+  const corners = [[-10, 6], [10, 6], [-10, -6], [10, -6]];
+  const plan = render("draw", node, viewport, size, size);
+  assert.deepEqual(plan.scissor, [668, 325, 4, 30]);
+  const vertices = plan.patches[0].vertices;
+  const offsets = [0, 8, 4, 20];
+  for (const [index, [x, y]] of corners.entries()) {
+    const offset = offsets[index];
+    // Convert Client clip coordinates back to the canvas coordinates used by Tools.
+    const actual = [(vertices[offset] + 1) * 640, (1 - vertices[offset + 1]) * 360];
+    for (const [axis, coordinate] of actual.entries()) {
+      assert.ok(Math.abs(coordinate - preview.sprite_project(x, y, axis)) < 1e-9);
+    }
+  }
+  const points = [[670, 380, true], [667, 380, false], [670, 396, false]];
+  const encoder = new TextEncoder();
+  for (const [x, y, expected] of points) {
+    const input = encoder.encode(JSON.stringify([[[transform, [true, false], bounds, scroll]], [[x, y]]]));
+    const buffer = preview.preview_layout_buffer(input.length);
+    assert.notEqual(buffer, 0);
+    new Uint8Array(preview.memory.buffer, buffer, input.length).set(input);
+    assert.equal(preview.preview_sprite_pick_path() === 0, expected);
+    assert.equal(render("hit", node, viewport, origin, x, y), expected);
+  }
+});
+
 test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   const preview = await loadPreview();
   const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
