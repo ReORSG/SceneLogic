@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client readiness now retains the discovered paths even when the decoded
+model reports completion. The runtime regression checks that an unfinished
+pressed image blocks the transition and that prepared images are disposed.
+All 124 Scene runtime and consumer comparison tests passed.
+
 Both consumers pin `84451ec`. Tools `74ccb73` uses the shared typed button
 parts in diagnostics. The repeated-button comparison checks that Client
 preflight and Tools diagnostics identify the same source files, including
