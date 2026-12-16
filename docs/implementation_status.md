@@ -1127,3 +1127,8 @@ The Client and Tools integration branches also build together with the
 SceneLogic source at `e8ca378`. The combined main tests and the particle
 parity suite passed against the rebuilt binaries. See [the test
 report](test_report.md) for revisions and build configuration.
+Tools integration `67413c7` obtains legacy RGBA hash headers from SceneLogic
+in batches and caches them by restored image size during a migration scan
+(S23). The Python adapter decodes images and consumes the RGBA bytes locally.
+The bridge test verifies header order and invalid-dimension rejection.
+

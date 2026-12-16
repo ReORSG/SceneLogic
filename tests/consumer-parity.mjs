@@ -411,6 +411,13 @@ test("Tools derives legacy generated source identities without guessing", () => 
   assert.match(request({file: "./assets/.scene_generated/arbitrary.png"}).stderr, /MissingLegacyIdentifier/);
 });
 
+test("Tools obtains the legacy RGBA hash headers from SceneLogic in input order", () => {
+  const result = runTools("generated-rgba-headers", [[32, 16], [1, 1], [16, 32]]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), ["32x16:", "1x1:", "16x32:"]);
+  assert.match(runTools("generated-rgba-headers", [[32, 0]]).stderr, /Invalid generated image size/);
+});
+
 test("Tools selects only an exact generated source match", () => {
   const key = [[32, 16], "a1".repeat(32)];
   const candidate = (sprite, sha256 = key[1]) => ({
