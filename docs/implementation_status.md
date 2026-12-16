@@ -4,7 +4,9 @@ Both consumers now pin `8a83a18`. Tools uses the shared draft root ordering,
 canonical raster-key serialization, and scroll placement. The Client atlas
 adapter and the Tools runtime inspection command expose shared runtime
 texture tiers. Client dependency search uses the shared asset-root scope
-directly. Tools' incremental file diagnostic integration remains open.
+directly. Tools applies file checks and discovered dependencies to the
+shared initial readiness plan. Preview can remain open while the status
+reports a blocked game start. File I/O and image decoding stay in the host.
 
 At `2056ddc`, Client and Tools started ordinary
 button-opened scroll groups closed and use the shared visibility graph to

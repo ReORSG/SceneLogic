@@ -2332,6 +2332,38 @@ test("Tools plans the automatically selected BGM without suppressing visual chec
   assert.deepEqual(resources(), [["panel.png", true]]);
 });
 
+test("Tools reports discovered required dependencies and pending prefetch files", () => {
+  const place = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0};
+  const atlas = {...place, source: {type: "plist_sprite", plist: "./assets/ui/panel.plist", sprite: "main"}};
+  const scene = {
+    version: 2, scene: "home",
+    assets: {animation: {}, background: {}, bgm: {}, se: {}, ui: {
+      image: {panel: atlas}, button: {}, window: {}, "toggle button": {
+        menu: {...place, default: "off", state: {off: atlas, on: atlas}, events: [{type: "show", asset: {
+          name: "preview", group: "image", layer: 2, prefetch: true, critical: false,
+          data: {...place, file: "./assets/ui/preview.png"},
+        }}]},
+      },
+    }},
+    asset_order: ["ui.image.panel", "ui.toggle button.menu"], critical: ["ui.image.panel"], prefetch: [],
+  };
+  function inspect(texture) {
+    const files = {
+      "ui/panel.plist": {ready: true, dependencies: ["ui/panel.png"]},
+      "ui/panel.png": {ready: texture, dependencies: []},
+    };
+    const result = runTools("scene-load-results", {document: scene, files});
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  }
+  assert.deepEqual(inspect(false), {critical_ready: false, resources: [
+    {path: "ui/panel.plist", required: true, readiness: "ready"},
+    {path: "ui/panel.png", required: true, readiness: "failed"},
+    {path: "ui/preview.png", required: false, readiness: "pending"},
+  ]});
+  assert.equal(inspect(true).critical_ready, true);
+});
+
 test("Client and Tools agree on exclusive toggle state and dependent visibility", async () => {
   const preview = await loadPreview();
   const view = new client.SceneViewCore();
