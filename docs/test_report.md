@@ -389,6 +389,12 @@ module, `SCENE_TOOLS_PREVIEW_WASM` to the preview WASM file, and
 `SCENE_TOOLS_BRIDGE` to the native executable. Unset variables use the usual
 sibling repository build outputs.
 
+For a Node-target wasm-bindgen output under a directory marked `type: module`,
+use a `.cjs` extension for the generated JavaScript file. Keep the adjacent
+WASM file name unchanged. Use a dedicated Cargo target directory for the
+Client parity build when other Client work is active and remove that
+temporary directory after verification.
+
 All 59 cases also passed with freshly built Client WASM, Tools preview WASM,
 and the Tools native bridge using standalone SceneLogic `8346bf4`. Cargo's
 temporary path override emitted a warning for the changed `serde_json`
@@ -400,3 +406,10 @@ filenames, rejected a mismatched directory spelling, and returned a separate
 result for a font path. The resolved HCA reached the existing decoder consent
 check without invoking a decoder. All 59 Node consumer cases passed with the
 updated Tools bridge.
+
+At `d7409ee`, the load-plan, document, atlas, and UV suites passed all 38
+Rust tests. Both WASM adapters and the native bridge were rebuilt against
+that standalone checkout, and all 59 Node consumer comparisons passed.
+The Client build used an isolated target with development debug symbols and
+incremental output disabled after an initial disk-space failure. The Client
+and Tools Git references stayed at `2056ddc`.
