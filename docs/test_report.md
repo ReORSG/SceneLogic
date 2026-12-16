@@ -357,3 +357,12 @@ Cargo path override. All 138 Scene runtime, animation and consumer parity
 tests passed against those binaries. The Client build included unrelated
 worktree edits in the Quest code, so this run is not a clean-checkout test.
 The recorded submodule pins were unchanged.
+
+## Browser slice sampling
+
+`python -m pytest tests/test_slice_browser_parity.py` builds the checked-out
+Client and Tools WASM adapters offline and uses Playwright Chromium to compare
+their actual WebGL and Canvas pixel reads. The fixture checks fixed borders
+and interior linear interpolation on a synthetic horizontal slice. It uses
+no installed game assets. Python and JavaScript syntax checks passed. The
+browser run was blocked by the missing pytest installation in local Python.
