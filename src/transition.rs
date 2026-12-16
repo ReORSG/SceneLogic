@@ -295,11 +295,20 @@ impl Controller {
         prepared_scene: SceneName<'_>,
         critical_ready: bool,
     ) -> Result<(), LoadError> {
-        if self.pending() != Some(ticket) || ticket.identity() != current_identity {
-            return Err(LoadError::Stale);
-        }
+        self.verify_pending_identity(ticket, current_identity)?;
         if ticket.scene() != prepared_scene || !critical_ready {
             return Err(LoadError::NotReady);
+        }
+        Ok(())
+    }
+
+    pub fn verify_pending_identity(
+        &self,
+        ticket: &Ticket,
+        current_identity: Identity<'_>,
+    ) -> Result<(), LoadError> {
+        if self.pending() != Some(ticket) || ticket.identity() != current_identity {
+            return Err(LoadError::Stale);
         }
         Ok(())
     }
