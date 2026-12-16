@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+SceneLogic `21facd1` calculates Widget frame counts and validates the authored
+time unit for both consumers (S17/S18). Tools integration `bb22c9b` uses the
+result for its preview rate and duration. Client's shared action parser uses
+the same calculation. All 11 shared export tests, 317 Client and parity tests,
+and 46 Tools Node tests passed. Both consumers built with a Cargo override to
+`21facd1`. Tools Python loading and live WebView playback remain unverified.
+
 Tools integration `8da0b59` sends each normalized frame directly to
 `FrameGeometry::from_plist_record`, removing the single-entry atlas used to
 invoke the shared parser (S16). Client integration `bd6ff331` checks the
