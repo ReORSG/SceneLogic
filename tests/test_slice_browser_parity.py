@@ -21,7 +21,8 @@ def build_wasm(repository: Path, *target: str) -> None:
     )
 
 
-def test_horizontal_slice_uses_linear_sampling_in_both_renderers(tmp_path):
+@pytest.mark.parametrize('vertical', [False, True], ids=['horizontal', 'vertical'])
+def test_three_slice_uses_linear_sampling_in_both_renderers(tmp_path, vertical):
     playwright = pytest.importorskip('playwright.sync_api')
     client = ROOT / 'Client'
     tools = ROOT / 'Tools'
@@ -74,7 +75,7 @@ def test_horizontal_slice_uses_linear_sampling_in_both_renderers(tmp_path):
                 pytest.skip('Chromium has no WebGL 2 context')
             page.evaluate('encoded => { window.__SCENE_PREVIEW_WASM_B64__ = encoded; }', encoded)
             page.add_script_tag(content=editor)
-            result = page.evaluate("""async () => {
+            result = page.evaluate("""async vertical => {
               const wasm = await import('/wasm/reorsg_client.js');
               await wasm.default();
               const {setRustCore} = await import('/web/shared/rust-core.js');
@@ -82,35 +83,38 @@ def test_horizontal_slice_uses_linear_sampling_in_both_renderers(tmp_path):
               const {WebGLRenderer} = await import('/web/graphics/webgl-renderer.js');
               setRustCore(wasm);
               const source = document.createElement('canvas');
-              source.width = 4;
-              source.height = 1;
+              source.width = vertical ? 1 : 4;
+              source.height = vertical ? 4 : 1;
               source.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([
                 255,0,0,255, 0,255,0,255, 255,255,0,255, 0,0,255,255,
-              ]), 4, 1), 0, 0);
+              ]), source.width, source.height), 0, 0);
               const record = {file:'./assets/window/synthetic.png', alpha:'source',
-                px:0, py:0, rotate:0, sx:1, sy:1, size:{width:12,height:8},
-                slice:{left:1,right:1,top:0,bottom:0}, slice_mode:'horizontal', fill:'stretch'};
-              const raster = SceneStudio.windowRaster(record,{image:source,width:4,height:1});
+                px:0, py:0, rotate:0, sx:1, sy:1,
+                size:vertical?{width:8,height:12}:{width:12,height:8},
+                slice:vertical?{left:0,right:0,top:1,bottom:1}:{left:1,right:1,top:0,bottom:0},
+                slice_mode:vertical?'vertical':'horizontal', fill:'stretch'};
+              const raster = SceneStudio.windowRaster(record,{image:source,width:source.width,height:source.height});
               const renderer = new WebGLRenderer(document.querySelector('#game'));
               const geometry = windowGeometry(source, record);
               renderer.setNodes([{image:source,geometry,matrix:[1,0,0,1,0,0]}]);
               const webgl = renderer.gl;
               const canvas = raster.getContext('2d');
-              // The 12px window starts at x=634. Height is even and this row is interior.
-              const columns = [0,5,6,11];
+              // Sample along the 12px axis at the center of the unsliced axis.
+              const offsets = [0,5,6,11];
               return {
                 size:[raster.width,raster.height,geometry.width,geometry.height],
-                canvas:columns.map(x=>Array.from(canvas.getImageData(x,4,1,1).data)),
-                webgl:columns.map(x=>{
+                canvas:offsets.map(i=>Array.from(canvas.getImageData(vertical?4:i,vertical?i:4,1,1).data)),
+                webgl:offsets.map(i=>{
                   const sample = new Uint8Array(4);
-                  webgl.readPixels(634+x,359,1,1,webgl.RGBA,webgl.UNSIGNED_BYTE,sample);
+                  webgl.readPixels(vertical?640:634+i,vertical?365-i:359,1,1,webgl.RGBA,webgl.UNSIGNED_BYTE,sample);
                   return Array.from(sample);
                 }),
               };
-            }""")
+            }""", vertical)
         finally:
             browser.close()
-    assert result['size'] == [12, 8, 12, 8]
+    expected_size = [8, 12] if vertical else [12, 8]
+    assert result['size'] == expected_size * 2
     # Interior pixels interpolate between green and yellow at weights 0.4 and 0.6.
     expected = [[255, 0, 0, 255], [102, 255, 0, 255], [153, 255, 0, 255], [0, 0, 255, 255]]
     for index, target in enumerate(expected):
