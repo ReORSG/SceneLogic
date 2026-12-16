@@ -179,6 +179,17 @@ pub struct RasterBudget {
 }
 
 impl RasterBudget {
+    pub fn from_reserved_pixels(pixels: u64) -> Result<Self, TextError> {
+        if pixels > MAX_SCENE_RASTER_PIXELS {
+            return Err(TextError::Bounds);
+        }
+        Ok(Self { pixels })
+    }
+
+    pub fn reserved_pixels(&self) -> u64 {
+        self.pixels
+    }
+
     pub fn reserve(&mut self, raster: Raster) -> Result<(), TextError> {
         let [width, height] = raster.size.map(u64::from);
         // Total pixels = previously reserved pixels + width × height.

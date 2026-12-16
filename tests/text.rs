@@ -77,6 +77,8 @@ fn scene_raster_budget_can_still_be_used_after_an_oversized_reservation() {
         budget.reserve(raster).unwrap();
     }
     assert_eq!(budget.reserve(full), Err(TextError::Bounds));
+    let mut budget = RasterBudget::from_reserved_pixels(budget.reserved_pixels()).unwrap();
     budget.reserve(remainder).unwrap();
     assert_eq!(budget.reserve(row), Err(TextError::Bounds));
+    assert!(RasterBudget::from_reserved_pixels(budget.reserved_pixels() + 1).is_err());
 }
