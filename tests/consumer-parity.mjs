@@ -2326,7 +2326,8 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
       const clientVisible = new Map(call("visibility", []).visible);
       const visible = references.filter(ref => clientVisible.get(ref));
       assert.deepEqual(visible, expected === null ? [a, b, mask] : [a, b, expected, mask]);
-      assert.deepEqual(references.filter((_, index) => preview.reach_visible(index)), visible);
+      assert.deepEqual(Array.from({length:preview.reach_draw_count()},
+        (_, index) => references[preview.reach_draw_at(index)]), visible);
       const clientModels = new Map(call("snapshot", []).models);
       assert.deepEqual(references.map((reference, index) => groups[preview.reach_group(index)]?.[0]),
         references.map(reference => clientModels.get(reference).group));
@@ -2402,7 +2403,9 @@ test("confirmed button visibility overrides an on and off toggle in both consume
       const clientVisibility = call("visibility", []);
       open = Boolean(preview.reach_open(0));
       assert.equal(open, expected);
-      assert.equal(Boolean(preview.reach_visible(0)), expected);
+      const drawOrder = Array.from({length:preview.reach_draw_count()},
+        (_, index) => preview.reach_draw_at(index));
+      assert.equal(drawOrder.includes(0), expected);
       assert.equal(new Map(clientVisibility.groupVisibility).get("list"), expected);
       assert.equal(new Map(clientVisibility.visible).get(panel), expected);
     }

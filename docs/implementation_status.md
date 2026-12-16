@@ -332,6 +332,12 @@ The parity test checks the active visual key and verifies that a stale
 layout revision, release or cancellation clears that visual. All 98
 preview and parity tests and WASM Clippy passed.
 
+Tools preview now returns the ordered visible layer indices from its Rust
+visibility adapter (`17ee75a`, S03/S09/S11). Canvas and pointer hit testing
+both consume that list. The parity harness compares the ordered output
+directly while exercising group and toggle changes. All 113 Tools preview
+and consumer parity tests and WASM Clippy passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
