@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client draft `373aa37d` (`codex_client_particle_integration`) draws the
+shared Gravity samples through the Armature playback path (S15/S18). Its
+WASM regression covers resolving a declared external texture, emission,
+hide/show restart, color, blend, and bitmap disposal. This Client integration
+needs the newer submodule pin. A player-facing limited-effects notice and
+real browser rendering verification remain open.
+
 Tools draft `0e436e2` (`codex_tools_particle_integration`) replaces Python's
 Gravity sampler in Armature previews and sprite sheets with the shared Rust
 sampler (S18/S25). A native build using the current SceneLogic locally passed
