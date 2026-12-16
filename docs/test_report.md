@@ -20,6 +20,12 @@ cargo build --offline --locked --target wasm32-unknown-unknown
 
 ## Consumer verification
 
+A separate checkout for testing real submodule pins could not be provisioned.
+Git stopped at the first local clone because the SceneLogic Git directory is
+owned by a different account from the sandbox process. Neither consumer was
+checked out for this test. The staged SceneLogic entries in the original
+Client and Tools repositories still point to `043e8c8`.
+
 Regression `b423324` on `codex_tools_particle_parity` ran against Client
 `58ab8b9c` and Tools `aeab09e` with the SceneLogic source at `18645b2`.
 It compared native and WASM particle matrices, RGBA and blend factors for six
