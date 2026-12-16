@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+The shared Scene draw planner can bind a sampled Armature particle display
+to its resolved texture (S18). The Scene frame test now starts with an
+ExportJson pose and checks the resulting WebGL quad data, including its scroll
+clip, order, RGBA tint and blend factors. Client adoption remains pending.
+
 Tools `2b4200e` canonicalizes the SHA-256 identity used for BGM retention
 in the native bridge and preview WASM (S20). All 48 shared consumer tests
 passed, including case-insensitive comparison in both Tools paths.

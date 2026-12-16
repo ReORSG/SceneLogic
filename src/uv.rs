@@ -16,6 +16,10 @@ impl TextureSize {
     pub fn extent(self) -> [f64; 2] {
         [f64::from(self.width), f64::from(self.height)]
     }
+
+    pub(crate) fn pixels(self) -> [u32; 2] {
+        [self.width, self.height]
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

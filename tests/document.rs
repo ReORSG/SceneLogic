@@ -343,18 +343,31 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
         "emitterType":0,"maxParticles":1,"particleLifespan":2,"blendFuncDestination":1
     }))
     .unwrap();
-    let [particle] = emitter
-        .sample(90.0, 0.0, [6, 4], geometry.matrix)
-        .unwrap()
-        .try_into()
-        .expect("one live particle");
-    let particle = FrameAnimationPart::from_particle(
-        particle,
-        TextureSize::new(6, 4).unwrap(),
-        9,
-        [128, 255, 64, 192],
+    let export = scene_logic::export::ExportDocument::parse(
+        br#"{
+        "armature_data":[{"name":"test","bone_data":[{"name":"emitter","x":4,"display_index":0,
+            "display_data":[{"name":"spark.plist","displayType":2}]}]}],
+        "animation_data":[{"name":"test","mov_data":[{"name":"flash","dr":120,
+            "mov_bone_data":[{"name":"emitter","frame_data":[{"fi":0,"dI":0,
+                "color":{"r":128,"g":255,"b":64,"a":192}}]}]}]}]
+    }"#,
+        4096,
     )
     .unwrap();
+    let pose = export
+        .armature_movement(None, "flash")
+        .unwrap()
+        .render_pose(1.5)
+        .unwrap();
+    let [particle] = FrameAnimationPart::from_particle_display(
+        pose.draw[0],
+        &emitter,
+        TextureSize::new(6, 4).unwrap(),
+        9,
+    )
+    .unwrap()
+    .try_into()
+    .unwrap_or_else(|_| panic!("one live particle"));
     let order = BTreeMap::from([(reference.clone(), vec![first, second, particle])]);
     let rasters = BTreeMap::from([(
         reference,

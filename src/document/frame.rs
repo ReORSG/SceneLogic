@@ -1,8 +1,12 @@
 use super::PreparedDocument;
-use crate::animation::{SpriteGeometry, blend_factors, particle::Particle};
+use crate::animation::{
+    SpriteGeometry, blend_factors,
+    particle::{GravityEmitter, Particle, ParticleError},
+};
 use crate::button::ButtonVisual;
 use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface, frontmost_hit_path};
 use crate::edit::{AssetRef, Kind};
+use crate::export::ArmatureDraw;
 use crate::geometry::Viewport;
 use crate::input::{Hit, Target};
 use crate::scroll::ScrollPosition;
@@ -225,6 +229,22 @@ impl FrameAnimationPart {
             .modulated_color(bone_tint)
             .map(|channel| f64::from(channel) / 255.0);
         Self::new(geometry, tint, particle.blend)
+    }
+
+    /// Converts an Armature particle display into ordered textured quads.
+    pub fn from_particle_display(
+        draw: ArmatureDraw<'_>,
+        emitter: &GravityEmitter,
+        image: TextureSize,
+        texture: u32,
+    ) -> Result<Vec<Self>, ParticleError> {
+        // Match the preview's byte color: round(unit tint × 255) before modulation.
+        let bone_tint = draw.tint.map(|channel| (channel * 255.0).round() as u8);
+        Ok(draw
+            .particles(emitter, image.pixels())?
+            .into_iter()
+            .filter_map(|particle| Self::from_particle(particle, image, texture, bone_tint))
+            .collect())
     }
 
     fn project(
