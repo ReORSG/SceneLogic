@@ -2258,6 +2258,8 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
 
 test("Client and both Tools adapters agree on scaled slice patches and repeat axes", async () => {
   const preview = await loadPreview();
+  assert.equal(preview.window_scaled_dimension(5, 0.5), 2);
+  assert.equal(preview.window_scaled_dimension(7, 0.5), 4);
   const source = [100, 80];
   const uv = [0.105, 0.125, 0.905, 0.875];
   // The outermost crop edges are resolved once, including nearest-even X ties.

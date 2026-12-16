@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `2cc94f5` computes draft window dimensions in Rust using the same
+nearest-even tie handling as the validated slice plan (S08). The tests
+cover both directions of a half-pixel tie. Tools preview WASM, Clippy and
+formatting, 49 Tools Node tests, and 54 parity tests passed. Pixel sampling
+remains a host difference pending a contract decision.
+
 Tools `24cd67f` shares the raster conversion of SceneLogic slice patches
 between its native bridge and WebView WASM (S08). Both adapters use the
 same crop pixels and repeat axes. The existing comparison covers nine,

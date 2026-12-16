@@ -37,6 +37,14 @@ consumer fixtures and the common publication limit are being verified.
 The 8192-pixel base-side limit, nearest-even output dimensions, and
 one-pixel minimum center match the current Scene window contract.
 
+## S08/S09 Slice sampling
+
+Client's WebGL textures use linear filtering. Tools uses nearest sampling
+when it constructs slice rasters in Canvas and Pillow. A scaled patch can
+therefore use the same source rectangle and yield different pixel values.
+The current specifications do not select a common sampler. The patch
+comparison remains verified, and the sampling decision is pending.
+
 ## S11 Initial scroll group visibility
 
 For a group referenced only by a normal button's show or toggle command,
