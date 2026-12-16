@@ -272,7 +272,10 @@ impl FrameAnimationPart {
     ) -> Option<crate::drawing::Quad> {
         let draw = owner.placement.draw.compose(self.geometry.matrix);
         draw.unproject([0.0; 2])?;
-        let mut quad = self.geometry.patch.project(draw, view, surface);
+        let mut quad = self
+            .geometry
+            .patch
+            .project(view.surface_transform().compose(draw), surface);
         quad.tint = self.tint;
         quad.blend = self.blend;
         Some(quad)

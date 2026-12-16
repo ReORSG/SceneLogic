@@ -85,6 +85,12 @@ impl ContentBounds {
 }
 
 impl Viewport {
+    pub(crate) fn surface_transform(self) -> Affine {
+        let [x, y] = self.center;
+        let scale = self.scale;
+        Affine([scale, 0.0, 0.0, -scale, x, y])
+    }
+
     pub fn scene_to_surface(self, [x, y]: [f64; 2]) -> [f64; 2] {
         // Convert the upward Scene Y axis into downward surface Y once.
         [
@@ -220,11 +226,8 @@ impl Placement {
     /// Returns the draw transform and clip in CSS surface coordinates.
     pub fn draw_on_surface(&self, view: Viewport) -> Option<(Affine, Rect)> {
         let clip = self.draw_clip(view)?;
-        let [x, y] = view.center;
-        let scale = view.scale;
         // Surface transform = viewport projection × local-to-Scene draw transform.
-        let projection = Affine([scale, 0.0, 0.0, -scale, x, y]);
-        Some((projection.compose(self.draw), clip))
+        Some((view.surface_transform().compose(self.draw), clip))
     }
 
     fn draw_clip(&self, view: Viewport) -> Option<Rect> {
@@ -252,11 +255,11 @@ impl Placement {
         surface: Surface,
         patches: &[DrawPatch],
     ) -> Option<DrawPlan> {
-        let clip = self.draw_clip(view)?;
+        let (draw, clip) = self.draw_on_surface(view)?;
         let scissor = surface.scissor(clip)?;
         let quads = patches
             .iter()
-            .map(|patch| patch.project(self.draw, view, surface))
+            .map(|patch| patch.project(draw, surface))
             .collect();
         Some(DrawPlan { scissor, quads })
     }
@@ -284,7 +287,7 @@ pub fn frontmost_hit_path<'a, T: PartialEq>(
 }
 
 impl DrawPatch {
-    pub(crate) fn project(self, draw: Affine, view: Viewport, surface: Surface) -> Quad {
+    pub(crate) fn project(self, draw: Affine, surface: Surface) -> Quad {
         let [x, y] = self.local.origin;
         let [width, height] = self.local.size;
         let [mut u0, v0, mut u1, v1] = if let Some([u, v]) = self.repeat {
@@ -302,7 +305,7 @@ impl DrawPatch {
             [x + width, y, u1, v1],
         ];
         let projected = corners.map(|[x, y, u, v]| {
-            let [x, y] = view.scene_to_surface(draw.project([x, y]));
+            let [x, y] = draw.project([x, y]);
             // CSS coordinates become clip coordinates in [-1, 1].
             [
                 2.0 * x / surface.css[0] - 1.0,
