@@ -49,6 +49,10 @@ Validated Tools preview graphs now use the Client reachability rule from
 SceneLogic. A cycle of toggle-controlled groups stays closed without a
 reachable trigger. Invalid editor drafts still use the existing fallback.
 
+The consumer parity test covers a group controlled by both a toggle and
+ordinary buttons. Both consumers keep a confirmed hide through toggle
+changes, and keep a subsequent confirmed show after the toggle turns off.
+
 ## S25 Particle structure and raster cache identities
 
 The Client ExportJson adapter uses `client.exportjson.v2` for models that

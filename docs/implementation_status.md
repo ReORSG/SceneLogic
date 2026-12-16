@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+The consumer parity suite exercises scroll groups with both button commands
+and a toggle owner (S11/S12). The Client and Tools WASM adapters agree on
+confirmed hide/show precedence while the toggle is switched on and off. All
+50 parity tests passed with the integration binaries. The initial state of a
+group with only a normal button trigger still needs a specification decision.
+
 SceneLogic `106fea7` shares toggle image validation across document decoding
 and dependency collection (S04/S10). Client integration `6ea657e5` and Tools
 integration `91ed1ac` reject missing or extra states using that validator.

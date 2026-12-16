@@ -1862,6 +1862,66 @@ test("Client and Tools agree on exclusive toggle state and dependent visibility"
   }
 });
 
+test("confirmed button visibility overrides an on and off toggle in both consumers", async () => {
+  const preview = await loadPreview();
+  const view = new client.SceneViewCore();
+  const [panel, owner, hide, show] = ["ui.image.panel", "ui.toggle button.owner",
+    "ui.button.hide", "ui.button.show"];
+  const names = [panel, owner, hide, show];
+  const commands = type => [{type, group:"list"}];
+  const showCommands = commands("show_scroll_group");
+  const hideCommands = commands("hide_scroll_group");
+  const placement = {px:0,py:0,sx:1,sy:1,rotate:0};
+  const image = {file:"./assets/ui/panel.png",uv:{u0:0,v0:0,u1:1,v1:1}};
+  const button = {...placement,state:{idle:image,"on push":image}};
+  const scene = {version:2, scene:"home", asset_order:names, critical:[], prefetch:[],
+    assets:{bgm:{}, se:{}, background:{}, animation:{}, ui:{image:{panel:{...placement,...image}}, window:{},
+      button:{hide:{...button,events:hideCommands}, show:{...button,events:showCommands}},
+      "toggle button":{owner:{...placement,default:"on",state:{off:image,on:image},events:showCommands}}}},
+    scroll_groups:{list:{px:0,py:0,width:100,height:80,scroll_x:true,scroll_y:false,members:[panel]}}};
+  const call = (method, args) => {
+    const result = JSON.parse(view.call(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  const write = value => {
+    const input = new TextEncoder().encode(JSON.stringify(value));
+    const ptr = preview.preview_layout_buffer(input.length);
+    assert.notEqual(ptr, 0);
+    new Uint8Array(preview.memory.buffer, ptr, input.length).set(input);
+  };
+  let latched = null;
+  let on = true;
+  let open = true;
+  try {
+    call("initialize", [scene]);
+    for (const [action, expected] of [[null,true], [hide,false], [owner,false], [owner,false],
+      [show,true], [owner,true]]) {
+      if (action === owner) {
+        call("toggle", [owner]);
+        on = !on;
+      } else if (action !== null) {
+        call("buttonEvents", [action]);
+        write([[["list", open]], null, action === show ? showCommands : hideCommands]);
+        assert.equal(preview.scroll_apply_commands(), 1);
+        latched = Boolean(preview.scroll_group_override(0));
+      }
+      write([[[panel,null,false,false,false,[]], [owner,null,true,false,on,showCommands],
+        [hide,null,false,true,false,hideCommands], [show,null,false,true,false,showCommands]],
+        [["list",latched,[panel]]]]);
+      assert.equal(preview.reach_run(), 1);
+      const clientVisibility = call("visibility", []);
+      open = Boolean(preview.reach_open(0));
+      assert.equal(open, expected);
+      assert.equal(Boolean(preview.reach_visible(0)), expected);
+      assert.equal(new Map(clientVisibility.groupVisibility).get("list"), expected);
+      assert.equal(new Map(clientVisibility.visible).get(panel), expected);
+    }
+  } finally {
+    view.free();
+  }
+});
+
 test("Tools validates original images and explicit atlas storage through the shared source parser", () => {
   const atlas = {type: "plist_sprite", plist: "./assets/ui/ui.plist", sprite: "label", texture: "embedded"};
   const result = runTools("scene-image-source-errors", [
