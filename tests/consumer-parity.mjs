@@ -822,6 +822,13 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   });
   assert.equal(wrongDirectory.status, 0, wrongDirectory.stderr);
   assert.equal(JSON.parse(wrongDirectory.stdout), null);
+  const directImages = runTools("resolve-scene-image-paths", {
+    root, paths: ["ui/PAGE.PNG", "UI/page.png", "ui/missing.png"],
+  });
+  assert.equal(directImages.status, 0, directImages.stderr);
+  assert.deepEqual(JSON.parse(directImages.stdout), [
+    {path: "ui/page.png"}, {error: "Scene image file missing"}, {error: "Scene image file missing"},
+  ]);
   assert.deepEqual(resolve([], true), {});
   assert.equal(runTools("resolve-atlas-texture", {root, filename:"ui/hero.plist",
     metadata:{textureFileName:null},pages:[],runtime:true}).status, 1);
