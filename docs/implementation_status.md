@@ -1740,3 +1740,9 @@ Toggle activation also uses the shared declared-file plan for critical assets
 that become visible (`828c8638`). Their existing per-model preparation runs
 concurrently, and the toggle commits only after the required bindings are ready.
 The four native Scene View tests and 69 WASM Scene runtime tests passed.
+
+Files discovered during Client decoding inherit their binding's required
+priority as soon as a read becomes runnable (`c734d2f5`). The runtime
+regression verifies that a newly resolved required texture starts before a
+declared optional texture when both enter the queue together. All 69 WASM
+Scene runtime tests passed.
