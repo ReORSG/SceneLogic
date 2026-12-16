@@ -37,6 +37,16 @@ consumer fixtures and the common publication limit are being verified.
 The 8192-pixel base-side limit, nearest-even output dimensions, and
 one-pixel minimum center match the current Scene window contract.
 
+The current Scene schema specifies a base-side limit and the rounded
+output-size formula. It does not set a numeric output cap for windows.
+Tools currently uses 8192 pixels per side and 16,777,216 total pixels for
+preview rasters. Client submits patches directly and does not apply those
+raster ceilings. The shared output-limit policy is awaiting confirmation.
+
+Tools preview now rejects explicit unknown and null values for slice mode
+or fill (`7c594a5`). The preview defaults apply only when the corresponding
+properties are absent. All 40 Tools Scene preview tests passed.
+
 ## S08/S09 Slice sampling
 
 The user selected linear filtering for both consumers. Client WebGL uses
