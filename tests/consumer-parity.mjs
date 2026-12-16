@@ -1095,24 +1095,24 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     assert.equal(Boolean(preview.scroll_contains(px, py)), expected);
     assert.equal(render("hit", node, viewport, origin, px, py), expected);
   }
-  preview.sprite_geometry(-80, 50, 1, 1, 0, 0, 1);
   const shifted = {clip, matrix: [1, 0, 0, 1, -55, 70], geometry: {width: 20, height: 20}};
-  for (const [px, py] of [[560, 310], [585, 290], [575, 280], [596, 290], [585, 301]]) {
-    assert.equal(Boolean(preview.preview_sprite_hit(px, py, -10, -10, 10, 10, 1, 25, 20)),
-      render("hit", shifted, viewport, origin, px, py));
-  }
   const candidates = [
     [[-55, 70, 1, 1, 0], [false, false], [-10, -10, 10, 10], null],
     [[-80, 50, 1, 1, 0], [false, false], [-10, -10, 10, 10], [[-40, 65], [120, 90], [true, true], [25, 20]]],
     [[-55, 70, 1, 1, 0], [false, false], [-10, -10, 10, 10], [[1000, 65], [120, 90], [true, true], [0, 0]]],
   ];
-  const pick = points => {
-    const encoded = new TextEncoder().encode(JSON.stringify([candidates, points]));
+  const pick = (points, nodes = candidates) => {
+    const encoded = new TextEncoder().encode(JSON.stringify([nodes, points]));
     const buffer = preview.preview_layout_buffer(encoded.length);
     assert.notEqual(buffer, 0);
     new Uint8Array(preview.memory.buffer, buffer, encoded.length).set(encoded);
     return preview.preview_sprite_pick_path();
   };
+  const scrolledCandidate = candidates[1];
+  for (const [px, py] of [[560, 310], [585, 290], [575, 280], [596, 290], [585, 301]]) {
+    assert.equal(pick([[px, py]], [scrolledCandidate]) === 0,
+      render("hit", shifted, viewport, origin, px, py));
+  }
   const hits = render("hits", [{...shifted, clip: null}, shifted, {...shifted, clip: {...clip, x: 940}}],
     viewport, origin, 585, 290);
   assert.deepEqual(hits, [0, 1]);
@@ -1134,8 +1134,12 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis)), [25, -20]);
   assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 2), 1);
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis) + 0), [0, -20]);
-  assert.equal(preview.preview_sprite_hit(560, 290, -10, -10, 10, 10, 1, 25, 20), 1);
-  assert.equal(preview.preview_sprite_hit(585, 290, -10, -10, 10, 10, 1, 25, 20), 0);
+  const verticalOnly = [...scrolledCandidate.slice(0, 3), [[-40, 65], [120, 90], [false, true], [25, 20]]];
+  const verticalNode = {...shifted, matrix: [1, 0, 0, 1, -80, 70]};
+  for (const [px, py, expected] of [[560, 290, true], [585, 290, false]]) {
+    assert.equal(pick([[px, py]], [verticalOnly]) === 0, expected);
+    assert.equal(render("hit", verticalNode, viewport, origin, px, py), expected);
+  }
   const outside = {...node, clip: {...clip, x: 1000}};
   assert.equal(render("clip", outside, viewport), null);
   assert.equal(render("hit", outside, viewport, origin, 640, 360), false);

@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `b85471d` removed the separate single-sprite preview hit export.
+The cross-consumer tests now compare scroll clip edges and disabled-axis
+hits through the same batched entry point the editor uses for pointer
+input. The preview WASM build, Clippy, formatting and 54 parity tests
+passed with both consumers pinned to `1530003`.
+
 SceneLogic's load plan can register dependencies discovered during parsing
 before the parent is ready. The loading test checks stale tickets, priority
 propagation through a shared atlas, and readiness after both the texture and
