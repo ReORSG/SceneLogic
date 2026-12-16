@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `f7a30e6` (integration branch `16729ff`) retains the order of the
+renamed asset, scroll group or audio registration when applying a shared
+edit (S22). The Node probe covered the actual native image rename and
+scroll-group rename/delete before applying the editor's order restoration.
+
 Client `4ef3d7e1` (integration branch `c86ecef1`) validates authored normal
 button scroll commands during Scene preparation, including non-array events
 (S11/S12). The parity regression verifies rejection at the Client prepare and
