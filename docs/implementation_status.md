@@ -391,6 +391,12 @@ the same unclamped clock sample after upgrading the pin.
 S19 now exposes a shared Scene raster budget for callers that measure and
 deduplicate text rasters. The existing Tools total is enforced at the same
 inclusive limit. Consumer budget counters still require a newer pin.
+Tools integration `d66f2bf` uses the shared budget across batches of font
+measurements. The native bridge regression covers an invalid raster, the
+exact total limit, and the first raster that would exceed it. All 41 Tools
+Node tests and native Clippy passed with a build-time override to `93177d0`.
+The Python launcher was inaccessible during this run, so the save route and
+real font measurement remain unverified.
 The shared raster key uses the same appearance fields as the current Tools
 cache and save-time budget. It separates label attachment from raster
 identity and compares decoded color bytes. Consumer adoption is pending
