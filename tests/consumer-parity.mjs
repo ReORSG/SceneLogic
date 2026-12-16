@@ -1272,6 +1272,39 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis)), [25, -20]);
   assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 2), 1);
   assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis) + 0), [0, -20]);
+  const reference = "ui.image.card";
+  const scene = {
+    version:2, scene:"scroll_preview", asset_order:[reference], critical:[], prefetch:[],
+    assets:{bgm:{},se:{},background:{},animation:{},ui:{button:{},window:{},"toggle button":{},
+      image:{card:{file:"./assets/card.png",px:-80,py:50,sx:1,sy:1,rotate:0}}}},
+    scroll_groups:{list:{px:-40,py:65,width:120,height:90,
+      scroll_x:false,scroll_y:true,members:[reference]}},
+  };
+  const sceneView = new client.SceneViewCore();
+  const call = (method, ...args) => {
+    const result = JSON.parse(sceneView.call(method, JSON.stringify(args)));
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  try {
+    call("initialize", scene);
+    call("scroll", "list", -25, 20);
+    const matrix = [1, 0, 0, 1, -80, 50];
+    const [{node:prepared}] = call("spriteNodes", [[reference, matrix]], null);
+    assert.deepEqual(prepared.clip, clip);
+    const fromCanvas = [preview.scroll_render_offset(25, 20, 0) + 0,
+      -preview.scroll_render_offset(25, 20, 1)];
+    assert.deepEqual(prepared.matrix, [...matrix.slice(0, 4), -80 + fromCanvas[0], 50 + fromCanvas[1]]);
+    const hitNode = {...prepared, geometry:{width:20,height:20}};
+    const candidate = [[-80, 50, 1, 1, 0], [false, false], [-10, -10, 10, 10],
+      [[-40, 65], [120, 90], [false, true], [25, 20]]];
+    for (const [px, py, expected] of [[560,290,true], [570,300,true], [571,290,false], [585,290,false]]) {
+      assert.equal(render("hit", hitNode, viewport, origin, px, py), expected);
+      assert.equal(pick([[px, py]], [candidate]) === 0, expected);
+    }
+  } finally {
+    sceneView.free();
+  }
   const verticalOnly = [...scrolledCandidate.slice(0, 3), [[-40, 65], [120, 90], [false, true], [25, 20]]];
   const verticalNode = {...shifted, matrix: [1, 0, 0, 1, -80, 70]};
   for (const [px, py, expected] of [[560, 290, true], [585, 290, false]]) {

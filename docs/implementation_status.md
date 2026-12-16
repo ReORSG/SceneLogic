@@ -1764,6 +1764,11 @@ A regression passes an offset from a differently configured group into a
 clip-only group and compares both draw and hit outputs. All 31 document,
 drawing and scroll tests passed.
 
+The Client View and Tools preview WASM parity test now passes a nonzero
+offset on both axes into a vertical-only group. It compares the clipped
+placement and checks points on and beyond the shifted sprite edges (S09/S12).
+All 56 consumer parity tests passed.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
