@@ -1758,6 +1758,12 @@ diagnostic paths and traversal order. A native bridge smoke test checked
 nested events and invalid child groups. The browser-backed Python suite
 requires the local pytest and Pillow environment.
 
+Prepared Scene frames reapply the destination scroll group's enabled axes
+before composing a saved offset into drawing and hit testing (S09/S12).
+A regression passes an offset from a differently configured group into a
+clip-only group and compares both draw and hit outputs. All 31 document,
+drawing and scroll tests passed.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.

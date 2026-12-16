@@ -344,6 +344,22 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
     let drawn = frame.draw(view, surface);
     assert_eq!(drawn[1].0.as_str(), "ui.button.front");
     assert_eq!(drawn[1].1.scissor, [630.0, 350.0, 20.0, 20.0]);
+    let other_viewport =
+        scene_logic::scroll::ScrollViewport::new([0.0; 2], [20.0; 2], [true; 2]).unwrap();
+    let stale_scroll = BTreeMap::from([("clip", other_viewport.position([100.0, 100.0]).unwrap())]);
+    let restored = prepared.frame(
+        &assets,
+        &FrameState {
+            visible: &prepared.initial_visible,
+            scroll_positions: &stale_scroll,
+            pressed: prepared.layout.layers.get(1),
+        },
+    );
+    assert_eq!(restored.draw(view, surface), drawn);
+    assert_eq!(
+        restored.hits(view, [640.0, 360.0]),
+        frame.hits(view, [640.0, 360.0])
+    );
     let labels = BTreeMap::from([(
         drawn[1].0.clone(),
         vec![

@@ -66,7 +66,7 @@ impl PreparedDocument<'_> {
                 group
                     .members
                     .iter()
-                    .map(move |&member| (member, (name, group.viewport.rect)))
+                    .map(move |&member| (member, (name, group.viewport)))
             })
             .collect();
         let entries = self
@@ -77,12 +77,18 @@ impl PreparedDocument<'_> {
                 let asset = assets.get(reference)?;
                 let data = self.layout.nodes[reference].data;
                 let mut transform = *self.matrices.get(reference)?;
-                let scroll_clip = membership.get(reference.as_str()).map(|&(group, clip)| {
-                    if let Some(position) = state.scroll_positions.get(group) {
-                        transform = position.move_content(transform);
-                    }
-                    clip
-                });
+                let scroll_clip = membership
+                    .get(reference.as_str())
+                    .map(|&(group, viewport)| {
+                        if let Some(position) = state
+                            .scroll_positions
+                            .get(group)
+                            .and_then(|position| viewport.position(position.offset()))
+                        {
+                            transform = position.move_content(transform);
+                        }
+                        viewport.rect
+                    });
                 let draw = if reference.parts().0 == Kind::Button {
                     ButtonVisual::select(
                         state.pressed == Some(reference),
