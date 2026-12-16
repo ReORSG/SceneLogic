@@ -1725,3 +1725,13 @@ The Client and Tools integration branches also build together with the
 SceneLogic source at `e8ca378`. The combined main tests and the particle
 parity suite passed against the rebuilt binaries. See [the test
 report](test_report.md) for revisions and build configuration.
+
+### S15 Client declared-file ordering
+
+Client derives its preparation order from the shared declared-file plan
+(`cd52cd64`). File reads that become runnable together are submitted in plan
+order (`de1c294d`), while each consumer still holds its own storage lock and reports its
+own verification and readiness. Required preparation still precedes optional
+prefetch. A model can discover additional reads during decoding, so the
+startup queue cannot schedule those files up front. All 268 Client JavaScript
+tests passed with the built WASM core, including the file-order regression.
