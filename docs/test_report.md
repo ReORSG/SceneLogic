@@ -335,3 +335,18 @@ in the main consumer suite. All 54 tests passed with the locally built
 Client WASM, Tools native bridge and Tools preview WASM. The particle
 fixture compares geometry, tint, blend factors and visibility transitions.
 Live browser and Pillow pixel output were outside this run.
+
+## Standalone and pinned consumer checks
+
+- SceneLogic `47112dd` passed all 112 native Rust tests, rustfmt, Clippy
+  with warnings denied, and the `wasm32-unknown-unknown` library build.
+- Tools `49e64a0` passed rustfmt, native Clippy, the release WASM preview
+  build, and all 56 Node preview tests.
+- Client passed its native Rust suite. The Client `be4c06ec` WASM build
+  and Clippy passed. The Scene, animation and consumer parity suites
+  passed 138 tests together. Client rustfmt reported differences in
+  unrelated Quest and storage code.
+- The Client and Tools gitlinks both pointed to `2056ddc` during those
+  consumer runs. A temporary Cargo path override resolved SceneLogic
+  `47112dd` for both consumers. Client WASM and both Tools targets passed
+  `cargo check` against that local source. The committed pins were unchanged.
