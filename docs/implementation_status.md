@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `7ab5d1a` gives save validation and preview rendering the same
+unclipped source dimensions and authored UVs before SceneLogic composes
+repeat buttons (S07). The Pillow regression fixture uses an edge whose
+source height differs from the repeat strip but whose cropped height
+matches it. Two native button tests, 54 consumer parity tests, and 49 Tools
+Node tests passed. The Pillow fixture has not run locally.
+
 Tools `8bf8f32` keys normal button rasters by both states and the relevant
 appearance fields (S07/S25). The raster endpoint validates both states
 before drawing. The editor now requests validation again when the inactive
