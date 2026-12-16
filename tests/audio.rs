@@ -1,8 +1,21 @@
 use scene_logic::audio::{
     Audio, AudioError, BgmCommand, BgmIntent, BgmSelection, BgmTarget, EffectCommand, EffectIntent,
-    OwnedAudio, OwnedTrack, Track, Volume, select_bgm,
+    OwnedAudio, OwnedTrack, SceneMusic, Track, Volume, select_bgm,
 };
 use std::collections::BTreeSet;
+
+#[test]
+fn scene_music_distinguishes_active_playback_from_pending_requests() {
+    assert!(!SceneMusic::Keep.stops_playing(&"old"));
+    assert!(!SceneMusic::Keep.keeps_pending(Some(&"old")));
+    assert!(SceneMusic::Silence.stops_playing(&"old"));
+    assert!(!SceneMusic::Silence.keeps_pending(Some(&"old")));
+    let next = SceneMusic::Track(&"next");
+    assert!(next.stops_playing(&"old"));
+    assert!(!next.stops_playing(&"next"));
+    assert!(next.keeps_pending(Some(&"next")));
+    assert!(!next.keeps_pending(Some(&"old")));
+}
 
 #[test]
 fn bgm_selection_and_generation_refuse_stale_playback() {

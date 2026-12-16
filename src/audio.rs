@@ -97,6 +97,28 @@ pub enum BgmCommand<Id> {
     AwaitPermission,
 }
 
+/// Scene activation may keep an active track while discarding a previous
+/// request that never started. Those decisions are separate.
+pub enum SceneMusic<'a, Id> {
+    Keep,
+    Silence,
+    Track(&'a Id),
+}
+
+impl<Id: Eq> SceneMusic<'_, Id> {
+    pub fn stops_playing(&self, content: &Id) -> bool {
+        match self {
+            Self::Keep => false,
+            Self::Silence => true,
+            Self::Track(next) => content != *next,
+        }
+    }
+
+    pub fn keeps_pending(&self, content: Option<&Id>) -> bool {
+        matches!(self, Self::Track(next) if content == Some(*next))
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EffectCommand<Id> {
     Load { token: Token, reference: Id },
