@@ -1735,3 +1735,8 @@ own verification and readiness. Required preparation still precedes optional
 prefetch. A model can discover additional reads during decoding, so the
 startup queue cannot schedule those files up front. All 268 Client JavaScript
 tests passed with the built WASM core, including the file-order regression.
+
+Toggle activation also uses the shared declared-file plan for critical assets
+that become visible (`828c8638`). Their existing per-model preparation runs
+concurrently, and the toggle commits only after the required bindings are ready.
+The four native Scene View tests and 69 WASM Scene runtime tests passed.
