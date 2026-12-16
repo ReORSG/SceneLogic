@@ -146,6 +146,10 @@ fn trim_origin(
 pub fn select_texture<'a>(
     candidates: impl IntoIterator<Item = &'a str>,
 ) -> Result<&'a str, AtlasError> {
+    select_candidate(candidates)
+}
+
+fn select_candidate<T: Eq>(candidates: impl IntoIterator<Item = T>) -> Result<T, AtlasError> {
     let mut candidates = candidates.into_iter();
     let first = candidates.next().ok_or(AtlasError::TextureMissing)?;
     if candidates.any(|candidate| candidate != first) {

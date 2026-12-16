@@ -1,4 +1,4 @@
-use super::{AtlasError, select_texture};
+use super::{AtlasError, select_candidate};
 use crate::asset::{AssetPath, PathUse, TextureStorage};
 use crate::plist::{Value, base64};
 use std::borrow::Cow;
@@ -131,12 +131,12 @@ impl ExternalTextures {
 
     /// The adapter returns permitted canonical paths for each logical reference.
     /// Equal canonical paths are treated as one candidate.
-    pub fn select<'a, I>(&self, mut lookup: impl FnMut(&str) -> I) -> Result<&'a str, TextureError>
+    pub fn select<T: Eq, I>(&self, mut lookup: impl FnMut(&str) -> I) -> Result<T, TextureError>
     where
-        I: IntoIterator<Item = &'a str>,
+        I: IntoIterator<Item = T>,
     {
         for tier in &self.tiers {
-            match select_texture(tier.iter().flat_map(|candidate| lookup(candidate))) {
+            match select_candidate(tier.iter().flat_map(|candidate| lookup(candidate))) {
                 Ok(path) => return Ok(path),
                 Err(AtlasError::TextureMissing) => {}
                 Err(error) => return Err(TextureError::Lookup(error)),
