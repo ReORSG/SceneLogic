@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `93846744` verifies each direct file once per critical preflight
+when multiple Scene bindings or button states refer to it. An atlas sprite
+or animation still gets its own binding check because it may require
+different data from the same file. The title preflight regression and all
+321 combined Client and consumer parity Node tests passed.
+
 Tools `51df984` verifies the editor's actual preview draw and pointer
 functions with the real WASM module and a simulated Canvas. It checks
 the emitted clip, sprite transform, a hit on the clip edge and rejection
