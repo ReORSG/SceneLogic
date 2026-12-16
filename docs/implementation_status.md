@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Both consumers now commit SceneLogic `d5eab5b`. Client `33e19936` uses
+the shared dictionary declarations, extension list and filename keys
+in startup and compatibility checks. Tools `239d5eb` applies pasted
+event references already filtered by SceneLogic. Client passed 20
+asset policy tests, the release WASM build and 321 Node tests including
+consumer comparisons. Tools passed 52 Node tests, Clippy and formatting.
+
 Client `384a47d1` validates the full QuestID u32 range at the Scene
 binding boundary. The active catalogue still requires every ID to
 resolve to a verified Quest file. Comparison coverage exercises zero
