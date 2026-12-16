@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `58ab8b9c` and Tools draft `aeab09e` use the shared ExportJson
+particle reference extractor (S15/S17). Tools' motion import now reports
+plist dependencies declared only on displays, in the same order as its
+preflight command. Client retains malformed entries for load diagnostics.
+
 Client draft `8ee4f5ab` resolves the texture and prepares the emitter in one
 WASM plist parse (S15/S18). The runtime passes embedded bytes to the image
 decoder without a separate gzip validation pass. The regression requires
