@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Both consumers pin `63606f6`. Client uses the shared button source iterator
+for title preflight and runtime image loading. The runtime test verifies
+the edge, repeat, and separate right edge read order for both states.
+The Client release WASM build, 323 Client and comparison tests, and 53
+Tools tests passed on this pin.
+
 Both consumers pin `3cf4a14`. Client `3935854e` uses the shared plan to
 identify bindings blocked by required files. The regression in `3c2e6da0`
 checks that a prepared binding still reports its missing resource when a
