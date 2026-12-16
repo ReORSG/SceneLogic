@@ -1,5 +1,9 @@
 # SceneLogic implementation status
 
+Tools `938f65a` watches a missing particle texture at its configured path so
+adding the file to an existing nested directory invalidates the cached model
+(S15/S25). A local probe verified the missing, created and replaced states.
+
 ExportJson Armature draw keys use the same blend-factor validation as
 particle emitters and Scene draw parts (S18). Client `f2db242a` verifies
 draw order, RGBA tint and blend changes through the WebGL adapter calls.
