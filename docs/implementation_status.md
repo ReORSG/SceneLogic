@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `b4b9347` calculates preview sheet ranges in the Rust/WASM adapter
+after selecting the frame with SceneLogic. Frame zero has a separate
+request, and the final sheet is trimmed to the clip duration. WASM build,
+Clippy, formatting, 51 Tools Node tests and 54 consumer parity tests passed.
+
 Tools `de5db3a` binds animation metadata replies to the request that
 opened the cache entry. A reset discards old replies even if a new
 preview requests the same file and movement. The regression verifies

@@ -1552,6 +1552,13 @@ test("Client and Tools exclude background time from animation playback", async (
 
 test("Client pose sampling and Tools clip selection agree at loop and hold boundaries", async () => {
   const preview = await loadPreview();
+  for (const [frame, duration, start, count] of [
+    [0, 1, 0, 1], [1, 30, 1, 11], [11, 30, 1, 11], [12, 30, 12, 11], [23, 30, 23, 7],
+  ]) {
+    const sheetStart = preview.preview_sheet_start(frame) >>> 0;
+    assert.equal(sheetStart, start);
+    assert.equal(preview.preview_sheet_count(sheetStart, duration), count);
+  }
   const document = {
     armature_data: [{name: "body", bone_data: [{name: "root", display_data: [{name: "root.png"}]}]}],
     animation_data: [{name: "body", mov_data: [{
