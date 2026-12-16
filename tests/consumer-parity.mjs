@@ -866,6 +866,14 @@ test("Client and Tools agree on animation dependency lookup", () => {
     {error: "AmbiguousDependency"},
     {path: null},
   ]);
+  const webp = `${root}/animation/preview.webp`;
+  for (const [runtime, expected] of [[false, webp.slice("./assets/".length)], [true, null]]) {
+    const result = runTools("resolve-animation-dependencies", {
+      base, runtime, paths: [...paths, webp], references: ["preview.webp", "page.png"],
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), [{path: expected}, outcomes[0]]);
+  }
 
   const resolver = new client.AnimationDependencyCore(base, paths);
   try {
