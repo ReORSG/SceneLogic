@@ -47,3 +47,14 @@ a decision before replacing the Tools preview policy.
 Validated Tools preview graphs now use the Client reachability rule from
 SceneLogic. A cycle of toggle-controlled groups stays closed without a
 reachable trigger. Invalid editor drafts still use the existing fallback.
+
+## S25 Particle structure and raster cache identities
+
+The Client ExportJson adapter uses `client.exportjson.v2` for models that
+reference particle plists. Its inputs are the original ExportJson bytes,
+atlas definitions in the established order, then particle plist bytes in
+first display-reference order. Alias references to the same installed plist
+use one input. Embedded texture bytes are part of the plist input. External
+textures are verified separately. Models without particle inputs still use
+`client.exportjson.v1`. Tools includes external image content in its sprite
+sheet cache key because that key identifies rendered pixels.

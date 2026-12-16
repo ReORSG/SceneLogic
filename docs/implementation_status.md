@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `9a4256dc` includes referenced particle plist bytes in its
+ExportJson structure fingerprint (S25). The WASM suite checks the framed
+input, rejects a model after its emitter changes, and confirms that external
+texture changes are outside this structure fingerprint.
+
 Tools `2092dd3` (integration branch `b64fbd1`) shares a bounded gzip reader
 between its atlas and particle image loaders (S15/S18). Like Client, Tools
 reads concatenated members and rejects truncated later members. A local probe
