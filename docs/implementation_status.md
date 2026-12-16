@@ -14,6 +14,10 @@ decoded before either state of an optional button. All 321 Client Node and
 consumer parity tests passed. The browser still resolves dependencies of
 each binding as it reads the source files.
 
+Client `19f6ffa2` rejects a cancelled preparation before it starts any
+asset reads, including cancellation while binding the transition ticket.
+The Scene runtime tests passed with the existing `1530003` submodule pin.
+
 After the particle integration merge (`2663f4c`), Client `6588ffba` and
 Tools `7bb1254` both build against their checked-out SceneLogic submodule at
 `1530003`. Client passed 139 native Rust tests, the release WASM build,
