@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `51df984` verifies the editor's actual preview draw and pointer
+functions with the real WASM module and a simulated Canvas. It checks
+the emitted clip, sprite transform, a hit on the clip edge and rejection
+of a pointer path with a sample outside it. All 50 Tools Node tests passed.
+Browser raster output is still unverified.
+
 Tools `bab200c` preserves prefetch references when a physical file is
 required by another binding. The native diagnostics bridge still emits
 one check per path, and the consumer comparison verifies the required
