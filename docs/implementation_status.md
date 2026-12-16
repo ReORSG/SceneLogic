@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Shared button appearance validation requires exactly `idle` and `on push`
+for ordinary image buttons as well as repeated or scaled buttons (S04/S07).
+Tools draft `511e55d` runs that validator on all normal buttons during Scene
+validation. The native check accepts ordinary states with UV and reports an
+extra state or omitted UV.
+
 Client draft `58ab8b9c` and Tools draft `aeab09e` use the shared ExportJson
 particle reference extractor (S15/S17). Tools' motion import now reports
 plist dependencies declared only on displays, in the same order as its
