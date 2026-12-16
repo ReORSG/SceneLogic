@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `a5149d0` (integration branch `3861172`) fixes the embedded particle
+image decoder's input binding (S15/S18). A Python probe verified that raw,
+gzip and Base64 PNG inputs all reach the image decoder. The pixel regression
+needs pytest/Pillow. A headless Chrome launch could not initialize Chromium's
+GPU process in the current sandbox, so real browser rendering is unverified.
+
 Particle visibility checks the bone's display index range before emission
 timing (S18). Client `a0191642` and Tools `991591a` use this rule on their
 integration branches. The playback regression in Client and the native
