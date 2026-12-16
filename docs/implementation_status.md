@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `54ba1e1` retains explicit atlas texture storage requirements
+per Scene binding. The diagnostic adapter compares them with the storage
+detected from the plist and reports the affected references. The native
+build, Clippy, formatting, 52 Tools Node tests and 54 consumer
+comparisons passed. Python warning rendering remains unverified.
+
 Tools `0a16b11` retains requested sprite names and referring Scene assets
 in the file-level diagnostic plan. The shared atlas parser provides the
 actual frame names, and the Python adapter compares them after checking

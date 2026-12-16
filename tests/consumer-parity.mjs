@@ -665,7 +665,8 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     version:2, scene:"home", asset_order:["ui.image.hero","ui.image.missing"],
     critical:[], prefetch:[],
     assets:{bgm:{},se:{},background:{},animation:{},ui:{
-      image:{hero:{source},missing:{source:{...source,sprite:"absent"}}},
+      image:{hero:{source:{...source,texture:"embedded"}},
+        missing:{source:{...source,sprite:"absent",texture:"external"}}},
       button:{},window:{},"toggle button":{},
     }},
   };
@@ -674,6 +675,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.deepEqual(JSON.parse(loadChecks.stdout).resources, [{
     path:"ui/hero.plist", required:true, references:["ui.image.hero","ui.image.missing"],
     sprites:{absent:["ui.image.missing"],hero:["ui.image.hero"]},
+    texture_storage:{embedded:["ui.image.hero"],external:["ui.image.missing"]},
   }]);
   const [embeddedPlan, bytes] = client.read_xml_plist_atlas(JSON.stringify(embedded), JSON.stringify(source));
   const atlas = JSON.parse(embeddedPlan);
