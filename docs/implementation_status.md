@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `f9c2411` removes the extra background SE rewrite from the typed
+edit bridge. The editor test runs the real native rename and delete
+commands and verifies background and embedded button references.
+All 52 Tools Node tests, Clippy and formatting passed.
+
 SceneLogic filters copied event targets against the resulting visual
 layout when pasting. The document test verifies that a source-only
 reference is removed while existing destination references and remapped
