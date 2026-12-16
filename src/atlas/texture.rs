@@ -112,6 +112,23 @@ impl ExternalTextures {
         &self.tiers
     }
 
+    /// Returns the lookup tiers accepted by the runtime material dictionary.
+    pub fn runtime_tiers(&self) -> Vec<Vec<&str>> {
+        self.tiers
+            .iter()
+            .map(|tier| {
+                tier.iter()
+                    .map(String::as_str)
+                    .filter(|candidate| {
+                        AssetPath::new(candidate, PathUse::Runtime)
+                            .is_ok_and(AssetPath::runtime_dictionary)
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .filter(|tier| !tier.is_empty())
+            .collect()
+    }
+
     /// Appends authored page filenames together as the last lookup tier.
     pub fn with_page_names<'a>(
         mut self,

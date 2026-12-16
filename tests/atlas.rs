@@ -291,6 +291,16 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
         candidates.tiers().last().unwrap(),
         &["./assets/ui/other.JPG", "./assets/ui/page.png"]
     );
+    let candidates = candidates.with_page_names(path, ["preview.webp"]).unwrap();
+    assert_eq!(
+        candidates.runtime_tiers(),
+        [
+            vec!["./assets/ui/explicit.png"],
+            vec!["./assets/ui/textures/page.jpg"],
+            vec!["./assets/ui/panel.png", "./assets/ui/panel.jpg"],
+            vec!["./assets/ui/other.JPG", "./assets/ui/page.png"],
+        ]
+    );
     assert_eq!(
         candidates.select(|candidate| match candidate {
             "./assets/ui/other.JPG" => Some("registered/other.jpg"),
