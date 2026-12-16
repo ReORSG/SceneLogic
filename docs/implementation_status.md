@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `066d068` reads scroll endpoints directly from SceneLogic's
+offset limits. The parity suite now verifies clip edges, wheel
+movement and limits through production exports. The WASM build,
+Clippy, formatting and 54 comparison tests passed.
+
 Tools `b88df45` stops an effects player and releases its shared reservation
 if the authored source changes during asynchronous playback startup.
 The WebView adapter regression uses the actual WASM audio controller

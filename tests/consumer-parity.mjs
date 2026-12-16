@@ -1090,9 +1090,12 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   const [left, top, clippedWidth, clippedHeight] = [0, 1, 2, 3].map(index => preview.scroll_clip(index));
   assert.deepEqual({x: left, y: top, width: clippedWidth, height: clippedHeight},
     render("clip", partial, viewport));
-  assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 3), 1);
+  const groups = new TextEncoder().encode(JSON.stringify([[true, -40, 65, 120, 90]]));
+  const groupBuffer = preview.preview_layout_buffer(groups.length);
+  assert.notEqual(groupBuffer, 0);
+  new Uint8Array(preview.memory.buffer, groupBuffer, groups.length).set(groups);
   for (const [px, py, expected] of [[540, 250, true], [660, 340, true], [539, 250, false], [640, 341, false]]) {
-    assert.equal(Boolean(preview.scroll_contains(px, py)), expected);
+    assert.equal(preview.scroll_pick(px, py) === 0, expected);
     assert.equal(render("hit", node, viewport, origin, px, py), expected);
   }
   const shifted = {clip, matrix: [1, 0, 0, 1, -55, 70], geometry: {width: 20, height: 20}};
@@ -1167,9 +1170,8 @@ test("Tools normalizes wheel input before applying shared scroll bounds", async 
   for (const [x, y] of [[590, 440], [640, 360], [690, 290]]) {
     preview.scroll_content_point(x, y);
   }
-  const [dx, dy] = wheel(0, -120, 0, 0, 2);
-  assert.equal(preview.scroll_clamp(dx, dy, 1), 30);
-  assert.equal(preview.scroll_clamp(0, -dy, 1), -20);
+  assert.deepEqual([preview.scroll_limit(1, 0), preview.scroll_limit(1, 1)], [-20, 30]);
+  wheel(0, -120, 0, 0, 2);
   const position = () => [0, 1].map(axis => preview.scroll_wheel_position(axis));
   assert.equal(preview.scroll_apply_wheel(0, -20), 1);
   assert.deepEqual(position(), [0, 30]);
