@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client integration `3276aa0d` builds the browser Widget keyframes from
+SceneLogic's normalized values and original tween codes (`4fbc677`, S17/S18).
+The parity fixture checks sparse transform fields, visibility, fractional
+scale and rotation, opacity and preservation of the authored tween code.
+All 11 shared export tests and 317 Client and parity tests passed. Client
+release WASM, Clippy and formatting passed with a Cargo override.
+
 Client integration `7a1ccd8e` uses the resolved Widget track targets from
 SceneLogic `6d3b2b5` (S17/S18). It preserves authored track order and the
 original tween codes in its browser model. The parity fixture uses tracks

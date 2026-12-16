@@ -1436,7 +1436,9 @@ test("Client Widget imports use shared node bindings without changing authored n
     ]},
     animation: {actionlist: [{name: "fill", loop: "True", unittime: 0.125, actionnodelist: [
       {ActionTag: 12, actionframelist: [{frameid: 2, positionx: 5}, {frameid: 0, visible: "False"}]},
-      {name: "first", actionframelist: [{frameid: 1, tweenType: 7, positiony: 4}]},
+      {name: "first", actionframelist: [
+        {frameid: 1, tweenType: 7, positiony: 4, visible: "1", scaley: 1.25, rotation: -12.5, opacity: 63},
+      ]},
     ]}]},
   };
   const result = JSON.parse(client.animation("parseWidgets", JSON.stringify([root])));
@@ -1448,7 +1450,7 @@ test("Client Widget imports use shared node bindings without changing authored n
   assert.equal(nodes[2].percent, 25);
   assert.deepEqual(actions, [["fill", {duration: 3, unit: 0.125, loop: true, tracks: [[2, [
     {frameid: 0, tweenType: 0, visible: false}, {frameid: 2, tweenType: 0, positionx: 5},
-  ]], [1, [{frameid: 1, tweenType: 7, positiony: 4}]]]}]]);
+  ]], [1, [{frameid: 1, tweenType: 7, positiony: 4, visible: true, scaley: 1.25, rotation: -12.5, opacity: 63}]]]}]]);
   root.animation.actionlist[0].actionnodelist[0].actionframelist.push({frameid: 2});
   const invalid = JSON.parse(client.animation("parseWidgets", JSON.stringify([root])));
   assert.equal(invalid.ok, false);
