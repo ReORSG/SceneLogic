@@ -315,6 +315,11 @@ the clip and apply the enabled axes to both draw and input matrices. All
 31 document, drawing and scroll tests and Clippy passed. Using the new
 entry point in the consumers requires refreshing their SceneLogic pins.
 
+Tools native button raster selection now uses the same `ButtonVisual`
+decision as the WebView and Client (`3300c9e`, S07). The regression covers
+idle, a separate pressed image, and press-scale limits. All 57 consumer
+parity tests passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer

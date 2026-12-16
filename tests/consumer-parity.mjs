@@ -1143,6 +1143,20 @@ test("Tools attached text reflects its offset while keeping glyphs readable", as
     [1, 0, 0, 1.5, 646, 342.5]);
 });
 
+test("Tools native and WebView button rendering agree on the selected state", async () => {
+  const preview = await loadPreview();
+  for (const [active, scale, key] of [
+    [false, null, "idle"], [false, 0.5, "idle"], [true, null, "on push"],
+    [true, 1, "idle"], [true, 0.02, "idle"],
+  ]) {
+    const result = runTools("button-state-key", [active, scale]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout), key);
+    assert.equal(active && preview.button_uses_pressed_image(Number(scale !== null), scale) !== 0,
+      key === "on push");
+  }
+});
+
 test("Client and Tools agree on rotated reflected sprite corners and clipped hits", async () => {
   const preview = await loadPreview();
   const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
