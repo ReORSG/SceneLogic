@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client `4ef3d7e1` (integration branch `c86ecef1`) validates authored normal
+button scroll commands during Scene preparation, including non-array events
+(S11/S12). The parity regression verifies rejection at the Client prepare and
+dispatch boundaries and the Tools save and preview boundaries.
+
 Client draft `88d433a7` delegates authored-transition permission and one-time
 delegation decisions to `ActionTransition` (S14/S24). Its WASM regression
 covers missing permission, duplicate delegation and completion, and failed

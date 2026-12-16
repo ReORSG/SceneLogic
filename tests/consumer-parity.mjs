@@ -1009,6 +1009,8 @@ test("Client and Tools apply scroll group commands atomically", async () => {
     assert.deepEqual(after, [["a", false], ["b", true], ["c", false]]);
     assert.deepEqual(call("visibility", []).value.groupVisibility, after);
     for (const invalid of [
+      null,
+      {type: "show_scroll_group", group: "a"},
       [{type: "show_scroll_group", group: "a"}, ...events],
       [{type: "show_scroll_group", group: 3}],
       [{type: "show_existing", group: "a"}],
@@ -1018,13 +1020,22 @@ test("Client and Tools apply scroll group commands atomically", async () => {
       assert.equal(call("events", [invalid]).ok, false);
       assert.deepEqual(call("visibility", []).value.groupVisibility, after);
     }
+    for (const events of [null, {type:"show_scroll_group",group:"a"}]) {
+      const invalidButton = structuredClone(scene);
+      invalidButton.assets.ui.button.scroll = {px:0,py:0,sx:1,sy:1,rotate:0,events};
+      invalidButton.asset_order.push("ui.button.scroll");
+      assert.match(call("initialize", [invalidButton]).error, /Invalid button scroll event/);
+      assert.deepEqual(call("visibility", []).value.groupVisibility, after);
+    }
     const save = runTools("scroll-action-issues", [["a", "b", "c"], [
       ["ui.button.valid", null, {events}],
+      ["ui.button.invalid", null, {events:null}],
       ["ui.button.duplicate", null, {events: [...events, events[0]]}],
       ["ui.button.self", "a", {events: [{type: "show_scroll_group", group: "a"}]}],
     ]]);
     assert.equal(save.status, 0, save.stderr);
     assert.deepEqual(JSON.parse(save.stdout), [
+      ["ui.button.invalid", "Invalid button scroll events"],
       ["ui.button.duplicate", 'DuplicateGroup("a")'],
       ["ui.button.self", 'SelfReveal("a")'],
     ]);
