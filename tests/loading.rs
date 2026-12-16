@@ -55,6 +55,10 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     )
     .unwrap();
     assert_eq!(
+        plan.pending_required_references().collect::<BTreeSet<_>>(),
+        BTreeSet::from(["ui.button.play"])
+    );
+    assert_eq!(
         plan.complete(&stale, "main.plist", Ok(&[])),
         Err(PlanError::StaleTicket)
     );

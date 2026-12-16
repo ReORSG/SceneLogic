@@ -247,8 +247,17 @@ impl<'a> Plan<'a> {
     }
 
     pub fn critical_ready(&self) -> bool {
-        self.resources.values().all(|resource| {
-            resource.priority() != Priority::Required || resource.readiness == Readiness::Ready
-        })
+        self.pending_required_references().next().is_none()
+    }
+
+    /// Returns the bindings blocked by unfinished required dependencies.
+    /// Shared files can appear once per usage so callers can retain their binding order.
+    pub fn pending_required_references(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.resources
+            .values()
+            .filter(|resource| resource.readiness != Readiness::Ready)
+            .flat_map(|resource| &resource.uses)
+            .filter(|usage| usage.priority == Priority::Required)
+            .map(|usage| usage.reference)
     }
 }
