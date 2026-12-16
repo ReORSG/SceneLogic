@@ -4,9 +4,9 @@ from __future__ import annotations
 import base64
 import os
 import subprocess
+import tempfile
+import unittest
 from pathlib import Path
-
-import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,18 +21,22 @@ def build_wasm(repository: Path, *target: str) -> None:
     )
 
 
-@pytest.mark.parametrize('vertical', [False, True], ids=['horizontal', 'vertical'])
-def test_three_slice_uses_linear_sampling_in_both_renderers(tmp_path, vertical):
-    playwright = pytest.importorskip('playwright.sync_api')
+def check_three_slice(test, tmp_path, vertical):
+    try:
+        from playwright.sync_api import sync_playwright
+    except ModuleNotFoundError as error:
+        if error.name != 'playwright':
+            raise
+        test.skipTest('Playwright is unavailable')
     client = ROOT / 'Client'
     tools = ROOT / 'Tools'
-    with playwright.sync_playwright() as api:
+    with sync_playwright() as api:
         override = os.environ.get('TEST_CHROMIUM_PATH')
         executable = Path(override or api.chromium.executable_path).expanduser()
         if override and not executable.is_file():
-            pytest.fail('TEST_CHROMIUM_PATH does not point to a file')
+            test.fail('TEST_CHROMIUM_PATH does not point to a file')
         if not executable.is_file():
-            pytest.skip('Playwright Chromium is unavailable')
+            test.skipTest('Playwright Chromium is unavailable')
         build_wasm(client, '--lib')
         build_wasm(tools, '--bin', 'scene-preview-clock')
         subprocess.run(
@@ -72,7 +76,7 @@ def test_three_slice_uses_linear_sampling_in_both_renderers(tmp_path, vertical):
             page.route(ORIGIN + '/**', serve)
             page.goto(ORIGIN + '/')
             if not page.evaluate("Boolean(document.createElement('canvas').getContext('webgl2'))"):
-                pytest.skip('Chromium has no WebGL 2 context')
+                test.skipTest('Chromium has no WebGL 2 context')
             page.evaluate('encoded => { window.__SCENE_PREVIEW_WASM_B64__ = encoded; }', encoded)
             page.add_script_tag(content=editor)
             result = page.evaluate("""async vertical => {
@@ -114,10 +118,24 @@ def test_three_slice_uses_linear_sampling_in_both_renderers(tmp_path, vertical):
         finally:
             browser.close()
     expected_size = [8, 12] if vertical else [12, 8]
-    assert result['size'] == expected_size * 2
+    test.assertEqual(result['size'], expected_size * 2)
     # Interior pixels interpolate between green and yellow at weights 0.4 and 0.6.
     expected = [[255, 0, 0, 255], [102, 255, 0, 255], [153, 255, 0, 255], [0, 0, 255, 255]]
     for index, target in enumerate(expected):
         for channel in range(4):
-            assert abs(result['canvas'][index][channel] - target[channel]) <= 2, result
-            assert abs(result['webgl'][index][channel] - target[channel]) <= 2, result
+            test.assertLessEqual(abs(result['canvas'][index][channel] - target[channel]), 2, result)
+            test.assertLessEqual(abs(result['webgl'][index][channel] - target[channel]), 2, result)
+
+
+class SliceBrowserParity(unittest.TestCase):
+    def test_horizontal_slice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            check_three_slice(self, Path(directory), False)
+
+    def test_vertical_slice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            check_three_slice(self, Path(directory), True)
+
+
+if __name__ == '__main__':
+    unittest.main()

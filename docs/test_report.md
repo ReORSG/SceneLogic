@@ -360,13 +360,20 @@ The recorded submodule pins were unchanged.
 
 ## Browser slice sampling
 
-`python -m pytest tests/test_slice_browser_parity.py` builds the checked-out
+`python -B tests/test_slice_browser_parity.py -v` runs the standard-library
+`unittest` suite and builds the checked-out
 Client and Tools WASM adapters offline and uses Playwright Chromium to compare
 their actual WebGL and Canvas pixel reads. Set `TEST_CHROMIUM_PATH` to an
 installed Chromium executable to use it with Playwright. The fixture checks
 fixed borders and interior linear interpolation on synthetic horizontal and
 vertical slices without installed game assets. Python and JavaScript syntax checks passed. The
-browser run was blocked by the missing pytest installation in local Python.
+browser cases are skipped when Playwright or Chromium is unavailable.
+
+From the Tools repository, `python -B -m unittest discover -s tests -p
+test_scene_animation_startup.py -v` runs the Scene animation regression
+suite without pytest. Material lookup only requires the Rust bridge. The
+raster cases require Pillow, and the browser startup case also requires
+Playwright and Chromium.
 
 ## Standalone and consumer regression suites
 

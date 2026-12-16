@@ -1678,9 +1678,10 @@ The local submodule updater stopped at Git's ownership check for
 reference before integrating the new APIs, including runtime atlas texture
 tiers. Ordinary image UV rounding (S06), slice output limits (S08), and the
 wheel policy for overlapping scroll groups (S12) still need a decision.
-Attached-text publication remains reserved by UI-35 (S19). Browser pixel
-comparison and the Python preview integration suite require an environment
-with the existing test dependencies installed.
+Attached-text publication remains reserved by UI-35 (S19). The browser pixel
+comparison uses standard-library `unittest` and requires Playwright and
+Chromium. Tools Scene animation startup and raster checks also run directly
+under `unittest`; the raster checks require Pillow.
 
 Client native tests and the wasm32-unknown-unknown compile check pass. The Tools bridge builds and a sample v1 migration preserves registry order in `asset_order`. Local Git operations inside the installed submodules are blocked by Git's ownership check.
 
