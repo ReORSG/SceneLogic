@@ -4,6 +4,10 @@ Tools `f7a30e6` (integration branch `16729ff`) retains the order of the
 renamed asset, scroll group or audio registration when applying a shared
 edit (S22). The Node probe covered the actual native image rename and
 scroll-group rename/delete before applying the editor's order restoration.
+The Tools Node suite now checks that both registration and drawing keep the
+renamed asset in place. All 40 tests passed on `codex_migration_rust`
+(`4c5731a`) using the installed submodule and on the integration branch
+(`ecb9bee`) using a build-time override to SceneLogic `80803ca`.
 
 Client `4ef3d7e1` (integration branch `c86ecef1`) validates authored normal
 button scroll commands during Scene preparation, including non-array events
