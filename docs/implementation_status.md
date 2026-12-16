@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `edd4545` converts browser pointer coordinates to the editor canvas
+inside its Rust adapter before applying the shared inverse transforms.
+The WASM comparison test now passes a nonzero browser origin and
+different CSS scales per axis through the production entry point.
+The preview WASM build, Clippy, formatting, 49 Tools Node tests and 54
+consumer parity tests passed.
+
 Client `7683b767` now uses the same shared pointer-path evaluator as
 Tools for captured Scene controls. Client supplies only the captured
 control, preserving its existing overlap and title fallback policies.

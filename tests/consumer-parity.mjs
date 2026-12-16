@@ -1049,7 +1049,7 @@ test("Client and Tools project and hit the same transformed image", async () => 
     for (const [x, y] of [[0, 0], [640, 360], [1280, 720], [217, 491]]) {
       const screen = [a * x + c * y + tx, b * x + d * y + ty];
       assert.deepEqual(screen, [640 + zoom * (x - 640 + panX), 360 + zoom * (y - 360 + panY)]);
-      preview.editor_pointer(...screen);
+      preview.editor_client_pointer(17 + screen[0] / 2, 43 + screen[1] / 4, 17, 43, 640, 180);
       assert.deepEqual(Array.from({length: 4}, (_, index) => preview.editor_pointer_value(index) + 0),
         [x, y, x - 640, 360 - y]);
     }
