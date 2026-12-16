@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `5435ad4` projects the editor's sprite outlines with shared Rust
+rectangles and affine transforms. The consumer suite compares that export
+with Client's draw vertices for the rotated and reflected fixture. All 52
+Tools tests and 55 consumer comparisons passed, along with WASM Clippy
+and formatting.
+
 Shared viewport clipping now rejects zero-area and non-finite viewports
 before generating draw plans or accepting hits. The native regression
 covers clipped and unclipped placements. Native tests, the WASM compile

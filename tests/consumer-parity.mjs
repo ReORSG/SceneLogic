@@ -1157,17 +1157,16 @@ test("Client and Tools agree on rotated reflected sprite corners and clipped hit
     return result.value;
   };
   preview.sprite_geometry(...transform, 1, 1);
-  const corners = [[-10, 6], [10, 6], [-10, -6], [10, -6]];
+  preview.sprite_corners(...bounds, 1);
   const plan = render("draw", node, viewport, size, size);
   assert.deepEqual(plan.scissor, [668, 325, 4, 30]);
   const vertices = plan.patches[0].vertices;
-  const offsets = [0, 8, 4, 20];
-  for (const [index, [x, y]] of corners.entries()) {
-    const offset = offsets[index];
+  const offsets = [0, 8, 20, 4];
+  for (const [index, offset] of offsets.entries()) {
     // Convert Client clip coordinates back to the canvas coordinates used by Tools.
     const actual = [(vertices[offset] + 1) * 640, (1 - vertices[offset + 1]) * 360];
     for (const [axis, coordinate] of actual.entries()) {
-      assert.ok(Math.abs(coordinate - preview.sprite_project(x, y, axis)) < 1e-9);
+      assert.ok(Math.abs(coordinate - preview.sprite_corner(index, axis)) < 1e-9);
     }
   }
   const points = [[670, 380, true], [667, 380, false], [670, 396, false]];
