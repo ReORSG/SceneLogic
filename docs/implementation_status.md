@@ -1769,6 +1769,12 @@ offset on both axes into a vertical-only group. It compares the clipped
 placement and checks points on and beyond the shifted sprite edges (S09/S12).
 All 56 consumer parity tests passed.
 
+Tools checks that a dependency is unchanged while hashing its contents
+before it uses the digest as an animation cache identity (`f35055b`, S25).
+A Python smoke test changed a synthetic file while hashing and verified that
+the read was rejected and a fresh read produced the new digest. The Pillow
+and pytest integration test remains unverified on this machine.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
