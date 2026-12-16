@@ -2560,6 +2560,23 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
   }
 });
 
+test("Tools native crops preserve the adapter's decimal UV at a pixel half-tie", () => {
+  const uv = ["0.19499999999999998", "0", "0.85", "1"];
+  const source = [100, 5];
+  const crop = runTools("uv-convert", {mode: "from_uv", size: source, values: uv});
+  const window = runTools("window-geometry", {
+    source, uv, size: [200, 5], scale: [1, 1], edges: [1, 1, 0, 0],
+    mode: "horizontal", fill: "stretch", max_side: 8192, max_pixels: 16_777_216,
+  });
+  const button = runTools("button-geometry", {
+    edge: source, repeat: [3, 5], width: 200, mode: "left", uvs: [uv, null, null],
+  });
+  for (const result of [crop, window, button]) assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(crop.stdout)[0], 19);
+  assert.equal(JSON.parse(window.stdout)[1][0][2][0], 19);
+  assert.equal(JSON.parse(button.stdout)[0][3][0], 19);
+});
+
 test("Client and both Tools adapters agree on scaled slice patches and repeat axes", async () => {
   const preview = await loadPreview();
   assert.equal(preview.window_scaled_dimension(5, 0.5), 2);
