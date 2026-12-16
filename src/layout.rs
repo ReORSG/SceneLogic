@@ -48,6 +48,15 @@ pub struct SceneLayout<'a, T> {
 }
 
 impl<'a, T> SceneLayout<'a, T> {
+    /// Yields the background, when present, followed by authored visual layers.
+    pub fn draw_order(&self) -> impl Iterator<Item = &AssetRef> {
+        self.nodes
+            .keys()
+            .find(|reference| reference.as_str() == "background.main")
+            .into_iter()
+            .chain(&self.layers)
+    }
+
     pub fn build(
         roots: &[Definition<'a, T>],
         order: &[AssetRef],

@@ -69,14 +69,9 @@ impl PreparedDocument<'_> {
                     .map(move |&member| (member, (name, group.viewport.rect)))
             })
             .collect();
-        let background = self
+        let entries = self
             .layout
-            .nodes
-            .keys()
-            .find(|reference| reference.as_str() == "background.main");
-        let entries = background
-            .into_iter()
-            .chain(&self.layout.layers)
+            .draw_order()
             .filter(|reference| state.visible.contains(reference.as_str()))
             .filter_map(|reference| {
                 let asset = assets.get(reference)?;

@@ -44,9 +44,21 @@ fn layout_combines_root_order_with_nested_absolute_layers() {
             data: &5,
             shows: Vec::new(),
         },
+        Definition {
+            reference: asset("background.main"),
+            data: &6,
+            shows: Vec::new(),
+        },
     ];
     let order = [asset("animation.title"), asset("ui.toggle button.parent")];
     let layout = SceneLayout::build(&roots, &order, &[asset("bgm.menu")], &[]).unwrap();
+    assert!(
+        layout
+            .draw_order()
+            .map(AssetRef::as_str)
+            .eq(std::iter::once("background.main")
+                .chain(layout.layers.iter().map(AssetRef::as_str)))
+    );
     assert_eq!(
         layout
             .layers
