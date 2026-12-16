@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools integration `a57842f` obtains inferred Armature companion names from
+SceneLogic (`ccf3127`, S17) and resolves missing companion types in one
+dependency query. Tools retains its PNG fallback, while Client's wire
+dependency list uses the shared default plist name. All 11 native export
+and 53 consumer parity tests passed. The Python/Pillow path remains unverified.
+
 Tools integration `d9df5bc` delegates external atlas texture selection to
 SceneLogic (`59c2b37`, S16). Tools supplies canonical in-root files to the
 shared priority resolver. Native bridge tests cover missing, unique,

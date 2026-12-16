@@ -698,6 +698,13 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
 test("Client and Tools agree on animation dependency lookup", () => {
   const root = "./assets/materials/unit";
   const base = `${root}/animation/model.ExportJson`;
+  const companionResult = runTools("armature-companion-names", {stem: "model"});
+  assert.equal(companionResult.status, 0, companionResult.stderr);
+  const [atlas, image] = JSON.parse(companionResult.stdout);
+  const clientDependencies = JSON.parse(client.animation_assets("dependencies",
+    JSON.stringify(["armature", {armature_data: []}, base])));
+  assert.deepEqual(clientDependencies.value, {atlases: [atlas], images: []});
+  assert.deepEqual([atlas, image], ["model0.plist", "model0.png"]);
   const paths = [
     `${root}/animation/Page.PNG`, `${root}/animation/sub/page.png`,
     `${root}/animation/one/shared.png`, `${root}/animation/two/shared.png`,
