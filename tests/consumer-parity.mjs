@@ -2151,7 +2151,7 @@ test("Tools resource checks preserve Client critical and prefetch priorities", (
     assets: {
       ui: {image: {base: image("shared")}, button: {}, window: {}, "toggle button": {
         owner: {...place, default: "off", state: {off: state, on: state}, events: [
-          show("shared", 2, "shared", true), show("warm", 3, "warm", true),
+          show("shared", 2, "shared", true), show("warm", 3, "ahead_of_required", true),
           show("deferred", 4, "deferred", false),
         ]},
       }},
@@ -2180,7 +2180,7 @@ test("Tools resource checks preserve Client critical and prefetch priorities", (
       {path: "ui/shared.png", required: true, references: ["ui.image.base", "ui.image.shared"],
         prefetch_references: ["ui.image.shared"]},
       {path: "ui/toggle.png", required: true, references: ["ui.toggle button.owner"]},
-      {path: "ui/warm.png", required: false, references: ["ui.image.warm"]},
+      {path: "ui/ahead_of_required.png", required: false, references: ["ui.image.warm"]},
     ]);
     const readiness = visible.required.map(reference => [reference, resources
       .filter(resource => resource.required && resource.references.includes(reference))
