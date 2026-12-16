@@ -92,7 +92,11 @@ impl<T> Input<T> {
     }
 
     pub fn owner_ref(&self, pointer: i32) -> Option<&Press<T>> {
-        self.press.as_ref().filter(|press| press.pointer == pointer)
+        self.active_press().filter(|press| press.pointer == pointer)
+    }
+
+    pub fn active_press(&self) -> Option<&Press<T>> {
+        self.press.as_ref()
     }
 
     pub fn move_pointer(
