@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+The Gravity particle regression from `codex_tools_particle_parity`
+now runs in the primary consumer suite (`075ef3a`, `9e80808`, S15/S18).
+All 54 tests passed. The original checkout still has staging-only
+SceneLogic gitlinks at `043e8c8` in both consumers. Neither integrated
+consumer commit records a Git tree entry for the submodule yet.
+
 Client integration `20031a31` uses the SceneLogic BGM retention rule
 (`98a56a2`, S20) at Scene activation. Keeping an active track and keeping a
 pending request are distinct decisions. Four SceneLogic audio tests and two

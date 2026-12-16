@@ -324,3 +324,14 @@ parity suite passed all 125 tests. The standalone SceneLogic Rust suite also
 passed. The override applies only to these commands. Both staged gitlinks
 remain at `043e8c8`; these results verify compatibility with the newer crate
 but do not verify a fresh submodule checkout.
+
+Client and Tools integration builds against SceneLogic `62cc80a` passed
+320 Client Node and parity tests and 46 Tools Node tests. Client
+`6ec0e32a` subsequently passed all 139 native Rust tests and Clippy against
+SceneLogic `540f5f4`. Both build sequences used local Cargo overrides.
+
+The Gravity particle comparison from the dedicated parity branch now runs
+in the main consumer suite. All 54 tests passed with the locally built
+Client WASM, Tools native bridge and Tools preview WASM. The particle
+fixture compares geometry, tint, blend factors and visibility transitions.
+Live browser and Pillow pixel output were outside this run.
