@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools integration `d9df5bc` delegates external atlas texture selection to
+SceneLogic (`59c2b37`, S16). Tools supplies canonical in-root files to the
+shared priority resolver. Native bridge tests cover missing, unique,
+duplicate and ambiguous matches alongside Client's tier construction.
+The native atlas tests, Tools build and Clippy, and 53 parity tests passed.
+
 Tools integration `d416a3d` constructs the atlas page fallback tier with
 the same SceneLogic API as Client (S16). The adapter still discovers legacy
 page groups before lookup. The consumer fixture verifies that duplicate

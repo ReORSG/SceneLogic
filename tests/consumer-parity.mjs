@@ -685,6 +685,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.deepEqual(resolve(), {ambiguous: true});
   await rm(join(root, "ui", "hero.png"));
   await rm(join(root, "ui", "hero.jpg"));
+  assert.deepEqual(resolve([]), {});
   assert.equal(resolve().path.replaceAll("\\", "/"), tiers[3][0]);
   assert.equal(resolve(["page.png", "page.png"]).path.replaceAll("\\", "/"), tiers[3][0]);
   await writeFile(join(root, "ui", "second.webp"), "");
