@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `5061d90f` prepares particle plist references in Rust and reports particle
+poses using the bone transform before sprite skin (S17/S18). The external
+texture preflight consumes those references. The regression covers an explicit
+plist overriding the display name and a particle display with a sprite skin.
+Client runtime emission and drawing are still pending.
+
 Unknown Armature display kinds are skipped by the shared render pose and the
 Client loader and pose (`2915984f`), matching the Tools renderer (S17/S18).
 The tests exercise an unknown display next to visible sprites through the
