@@ -280,6 +280,12 @@ preview requests the same file and movement. The regression verifies
 that sheet requests wait for the current metadata. All 51 Tools Node
 tests passed.
 
+Tools native authoring checks now pass embedded normal-button routes
+through the same shared transition parser as root routes (`a3005ba`, S14).
+The authoring check also reports transitions on other widget kinds and
+inline Actions on normal buttons. A Python bridge smoke test verified a
+valid embedded route and each of those rejection cases.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
