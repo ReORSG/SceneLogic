@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Client `0e125f08` uses the shared Scene plan to start required bindings
+and the selected BGM first. Optional prefetch starts after required visual
+and audio preparation succeeds and still runs asynchronously. The existing
+runtime test now verifies that both image states of the required button are
+decoded before either state of an optional button. All 321 Client Node and
+consumer parity tests passed. The browser still resolves dependencies of
+each binding as it reads the source files.
+
 After the particle integration merge (`2663f4c`), Client `6588ffba` and
 Tools `7bb1254` both build against their checked-out SceneLogic submodule at
 `1530003`. Client passed 139 native Rust tests, the release WASM build,
