@@ -1780,6 +1780,12 @@ Tools preview detaches browser audio sources after playback ends or fails
 simultaneous effects, recovery of a slot after failure, and rejection of a
 late duplicate completion. All 41 preview tests passed.
 
+Tools Armature drawing passes authored tracks directly to the shared
+fractional pose sampler (`5b50a70`, S17/S18). The bridge builds each
+track once per batch and no longer reconstructs an interpolation segment
+for each frame. The existing parity cases for preroll, duplicate key times,
+fractional frames, tint and particles passed in the 56-test suite.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
