@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `297908c` normalizes the preview raster cache parameters in WASM
+(S25). It parses them with SceneLogic, sorts object keys recursively and
+preserves array order. The production image-cache regression verifies
+reuse for reordered UV keys and a new lookup for a changed UV. Tools
+preview WASM, Clippy, formatting and all 48 Node tests passed.
+
 Tools `1f04b55` guards preview image cache publication with the owning
 request identity (S15/S25). Clearing the cache invalidates both pending
 bridge replies and pending browser decodes, even when the next request
