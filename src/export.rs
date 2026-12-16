@@ -13,7 +13,7 @@ pub use armature::{
 pub use dependencies::{ExportDependencies, ExportDependency, ExportDependencyError};
 pub use display::{DisplayAsset, DisplayBinding, DisplayError, DisplayResolver};
 pub use document::{ExportDocument, ExportDocumentError};
-pub use widget::{WidgetAction, WidgetBinding, WidgetModel, WidgetSourceError};
+pub use widget::{WidgetAction, WidgetBinding, WidgetModel, WidgetSourceError, WidgetTiming};
 
 const RESOURCE_FOLDERS: &[&str] = &[
     "export",

@@ -3,6 +3,29 @@ use crate::widget::{Keyframe, Track};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub struct WidgetTiming {
+    pub unit: f64,
+    pub duration: u64,
+}
+
+impl WidgetTiming {
+    pub fn new(unit: f64, last_frame: u64) -> Option<Self> {
+        if !(1.0 / 240.0..=60.0).contains(&unit) {
+            return None;
+        }
+        // Frame count includes frame zero and the last authored frame.
+        Some(Self {
+            unit,
+            duration: last_frame.checked_add(1)?,
+        })
+    }
+
+    pub fn frames_per_second(&self) -> f64 {
+        // Frames per second = 1 / seconds per frame.
+        1.0 / self.unit
+    }
+}
+
 pub struct WidgetAction {
     pub unit: f64,
     pub duration: u64,
@@ -21,10 +44,7 @@ impl WidgetModel<'_> {
             .map_err(|_| WidgetSourceError::Field("actionlist"))?;
         let action = actions.get(name).ok_or(WidgetSourceError::MissingAction)?;
         let unit = number(action, "unittime", 1.0 / 60.0)?;
-        if !(1.0 / 240.0..=60.0).contains(&unit) {
-            return Err(WidgetSourceError::Field("unittime"));
-        }
-        let mut duration = 1;
+        let mut latest = 0;
         let mut tracks = BTreeMap::new();
         for raw_track in list(action, "actionnodelist")? {
             let matches: BTreeSet<_> = identifiers(raw_track, "ActionTag")
@@ -44,21 +64,21 @@ impl WidgetModel<'_> {
             frames.sort_by_key(|key| key.frame);
             Track::new(&frames).map_err(WidgetSourceError::Pose)?;
             if let Some(last) = frames.last() {
-                // Duration counts frame zero through the last keyframe, inclusive.
-                duration = duration.max(last.frame + 1);
+                latest = latest.max(last.frame);
             }
             if tracks.insert(index, frames).is_some() {
                 return Err(WidgetSourceError::DuplicateTrack);
             }
         }
+        let timing = WidgetTiming::new(unit, latest).ok_or(WidgetSourceError::Field("unittime"))?;
         let looping = if action["loop"].is_null() {
             false
         } else {
             flag(action, "loop", false)?
         };
         Ok(WidgetAction {
-            unit,
-            duration,
+            unit: timing.unit,
+            duration: timing.duration,
             looping,
             tracks,
         })

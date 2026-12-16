@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod action;
-pub use action::WidgetAction;
+pub use action::{WidgetAction, WidgetTiming};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum WidgetSourceError {
