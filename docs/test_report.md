@@ -350,3 +350,10 @@ Live browser and Pillow pixel output were outside this run.
   consumer runs. A temporary Cargo path override resolved SceneLogic
   `47112dd` for both consumers. Client WASM and both Tools targets passed
   `cargo check` against that local source. The committed pins were unchanged.
+
+The next run built the Client WASM, Tools native bridge and Tools release
+preview WASM against standalone SceneLogic `fc130ab` using the temporary
+Cargo path override. All 138 Scene runtime, animation and consumer parity
+tests passed against those binaries. The Client build included unrelated
+worktree edits in the Quest code, so this run is not a clean-checkout test.
+The recorded submodule pins were unchanged.
