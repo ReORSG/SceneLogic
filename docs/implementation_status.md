@@ -1673,6 +1673,15 @@ and viewer export reuse the frame's batch-computed restoration plan (S16/S23).
 
 Client and Tools each record the same `SceneLogic` submodule revision, `2056ddc`, in their committed Git trees. The shared draft root ordering, canonical JSON value serialization, and incremental diagnostics are available in the newer standalone checkout and await consumer integration. Consumer setup is documented in both repositories. The shared parity harness covers the implemented contracts listed in the [test report](test_report.md). See also the [architecture overview](architecture.md), [Scene contract](scene_contract.md), [API reference](api_reference.md) and [migration record](migration.md).
 
+The local submodule updater stopped at Git's ownership check for
+`Client/SceneLogic`. The consumer checkouts still need a matching updated
+reference before integrating the new APIs, including runtime atlas texture
+tiers. Ordinary image UV rounding (S06), slice output limits (S08), and the
+wheel policy for overlapping scroll groups (S12) still need a decision.
+Attached-text publication remains reserved by UI-35 (S19). Browser pixel
+comparison and the Python preview integration suite require an environment
+with the existing test dependencies installed.
+
 Client native tests and the wasm32-unknown-unknown compile check pass. The Tools bridge builds and a sample v1 migration preserves registry order in `asset_order`. Local Git operations inside the installed submodules are blocked by Git's ownership check.
 
 A command-line Cargo override verified both current consumers against
