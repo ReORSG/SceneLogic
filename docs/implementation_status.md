@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools draft `0e436e2` (`codex_tools_particle_integration`) replaces Python's
+Gravity sampler in Armature previews and sprite sheets with the shared Rust
+sampler (S18/S25). A native build using the current SceneLogic locally passed
+the 49-case consumer suite with regression `bd1dc93` on
+`codex_tools_particle_parity`. Adoption on the main Tools work branch needs
+the newer submodule pin. Live preview verification also remains open.
+
 Armature particle draw parts round half-byte bone tints to even, matching the
 Tools raster before color modulation (S18). The shared frame regression covers
 both rounding directions at exact ties.
