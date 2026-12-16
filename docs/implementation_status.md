@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Client integration `04c48154` and Tools integration `4be0181` validate
+attached Scene effect names through `resolve_attached_effect` (`b934414`,
+S20). The same rules distinguish absent, malformed and unknown names while
+each consumer supplies its registry. The shared audio contract test, 317
+Client and parity tests, 44 Tools Node tests, Clippy and formatting passed
+with the Cargo override. Python save and live WebView remain unverified.
+
 Client integration `781f97e9` stores the pressed control reference directly
 in the shared pointer state (S13), using the active-press API at `c7067e5`.
 The browser still reports hit geometry and Scene/layout freshness. The two
