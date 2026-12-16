@@ -31,6 +31,14 @@ pub struct WidgetAction {
     pub duration: u64,
     pub looping: bool,
     pub(super) tracks: BTreeMap<usize, Vec<Keyframe>>,
+    track_indices: Vec<usize>,
+}
+
+impl WidgetAction {
+    /// The resolved node of each track, in the action's authored order.
+    pub fn track_indices(&self) -> &[usize] {
+        &self.track_indices
+    }
 }
 
 impl WidgetModel<'_> {
@@ -46,6 +54,7 @@ impl WidgetModel<'_> {
         let unit = number(action, "unittime", 1.0 / 60.0)?;
         let mut latest = 0;
         let mut tracks = BTreeMap::new();
+        let mut track_indices = Vec::new();
         for raw_track in list(action, "actionnodelist")? {
             let matches: BTreeSet<_> = identifiers(raw_track, "ActionTag")
                 .filter_map(|key| self.ids.get(&key))
@@ -69,6 +78,7 @@ impl WidgetModel<'_> {
             if tracks.insert(index, frames).is_some() {
                 return Err(WidgetSourceError::DuplicateTrack);
             }
+            track_indices.push(index);
         }
         let timing = WidgetTiming::new(unit, latest).ok_or(WidgetSourceError::Field("unittime"))?;
         let looping = if action["loop"].is_null() {
@@ -81,6 +91,7 @@ impl WidgetModel<'_> {
             duration: timing.duration,
             looping,
             tracks,
+            track_indices,
         })
     }
 }
