@@ -30,6 +30,11 @@ priority and marks the parent pending. Use `Plan::finish` to report the
 preparation outcome, or `Plan::complete` when both results arrive together.
 Each update must carry the plan's transition ticket.
 
+`SceneDocument::declared_dictionary_paths` enumerates authored file and
+plist references for dictionary compatibility checks. It walks root and
+embedded assets, includes all declared button states and repeat parts,
+and preserves the original spelling and invalid paths for diagnostics.
+
 `document::embedded_particle_plists` validates the declared paths on an
 animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and

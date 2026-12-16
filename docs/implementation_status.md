@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+SceneLogic now enumerates declared dictionary paths for root and embedded
+assets without discarding declarations that a compatibility check must
+report. The test covers both toggle states, a repeated button with a
+separate plist edge, and an invalid particle plist path. Client still
+uses its local enumerator until the submodule revision is updated.
+
 Client `93846744` verifies each direct file once per critical preflight
 when multiple Scene bindings or button states refer to it. An atlas sprite
 or animation still gets its own binding check because it may require

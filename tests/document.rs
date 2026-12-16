@@ -23,6 +23,43 @@ const SCENE: &str = r#"{
 }"#;
 
 #[test]
+fn dictionary_declarations_keep_nested_parts_and_unresolved_paths() {
+    let name = SceneName::new("title").unwrap();
+    let mut document = SceneDocument::parse(SCENE, name).unwrap();
+    document.assets.ui.toggle.insert(
+        "menu".into(),
+        serde_json::json!({
+            "state":{"off":{"file":"./assets/menu.png"},"on":{"file":"./assets/menu.png"}},
+            "events":[{"type":"show","asset":{"group":"button","name":"child","layer":1,
+                "critical":false,"prefetch":false,"data":{"state":{"idle":{
+                    "file":"./assets/Cap.PNG","repeat":{"file":"./assets/tile.png"},
+                    "edge_layout":{"right":{"source":{"plist":"./assets/right.plist"}}}
+                }}}}}]
+        }),
+    );
+    document.assets.animation.insert(
+        "effect".into(),
+        serde_json::json!({"file":"./assets/Effect.ExportJson","embedded_textures":[
+            {"plist":"./assets/.scene_generated/rejected.plist"}
+        ]}),
+    );
+    document.asset_order = vec!["ui.toggle button.menu".into(), "animation.effect".into()];
+    assert_eq!(
+        document.declared_dictionary_paths().unwrap(),
+        [
+            "./assets/.scene_generated/rejected.plist",
+            "./assets/Cap.PNG",
+            "./assets/Effect.ExportJson",
+            "./assets/menu.png",
+            "./assets/right.plist",
+            "./assets/tile.png",
+        ]
+        .into_iter()
+        .collect()
+    );
+}
+
+#[test]
 fn editor_load_diagnostics_follow_background_button_audio() {
     use scene_logic::document::{DocumentLoadError, asset_dependencies};
     use std::collections::BTreeSet;

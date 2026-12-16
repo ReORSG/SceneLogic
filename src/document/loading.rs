@@ -20,6 +20,17 @@ pub enum DocumentLoadError<'a> {
 }
 
 impl SceneDocument {
+    /// Lists declared dictionary paths across root and embedded assets.
+    /// Paths remain verbatim so compatibility checks can report rejected declarations.
+    pub fn declared_dictionary_paths(&self) -> Result<BTreeSet<&str>, super::DocumentLayoutError> {
+        let layout = self.layout()?;
+        Ok(layout
+            .nodes
+            .values()
+            .flat_map(|node| declared_paths(node.data))
+            .collect())
+    }
+
     /// Prepares an editor inspection plan alongside dependency issues.
     /// A partial plan with issues cannot establish runtime readiness.
     pub fn diagnostic_load_plan<'a>(
@@ -73,6 +84,25 @@ impl SceneDocument {
             bgm,
         )
     }
+}
+
+fn declared_paths(value: &Value) -> impl Iterator<Item = &str> {
+    let states = value["state"]
+        .as_object()
+        .into_iter()
+        .flat_map(|states| states.values())
+        .flat_map(|state| [state, &state["repeat"], &state["edge_layout"]["right"]]);
+    let images = std::iter::once(value).chain(states).flat_map(|part| {
+        [part["file"].as_str(), part["source"]["plist"].as_str()]
+            .into_iter()
+            .flatten()
+    });
+    let particles = value["embedded_textures"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|texture| texture["plist"].as_str());
+    images.chain(particles)
 }
 
 pub(super) fn plan_for_layout<'a>(
