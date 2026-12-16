@@ -1775,6 +1775,11 @@ A Python smoke test changed a synthetic file while hashing and verified that
 the read was rejected and a fresh read produced the new digest. The Pillow
 and pytest integration test remains unverified on this machine.
 
+Tools preview detaches browser audio sources after playback ends or fails
+(`2b7366f`, S20). The adapter test covers a playing BGM alongside five
+simultaneous effects, recovery of a slot after failure, and rejection of a
+late duplicate completion. All 41 preview tests passed.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
