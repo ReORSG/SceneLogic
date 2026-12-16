@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client draft `7924e124` and Tools draft `7ac5770` share the particle texture
+path rules (S04/S15/S18). The local Tools probe covered nested texture paths,
+embedded priority and rejection of directory traversal. Client's WASM suite
+verified canonical plist-relative lookups and rejection of invalid paths.
+
 Client draft `373aa37d` (`codex_client_particle_integration`) draws the
 shared Gravity samples through the Armature playback path (S15/S18). Its
 WASM regression covers resolving a declared external texture, emission,
