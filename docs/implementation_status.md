@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Client integration `f762edd1` removes the duplicate JSON visitor and
+uses the SceneLogic parser for its existing duplicate-free JSON inputs
+(S01). Both consumer entry points reject nested duplicate object keys.
+The Client release WASM and all 320 Client Node and parity tests passed.
+Four native Scene fixtures lacked required button or toggle visual states.
+After correcting those fixtures in `25a59385`, all 10 native Scene runtime
+tests passed without changing their behavioral assertions.
+
 Client integration `3df23ca8` and Tools integration `d75fbe1` validate
 decoded Scene envelopes through the same SceneLogic entry point
 (`45e6232`, S01). Client supplies the expected catalogue name. Tools

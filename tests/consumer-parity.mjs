@@ -1262,6 +1262,11 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     assert.match(runTools("preview-scene-document", reserved).stderr, /scene version or name mismatch/);
     assert.match(JSON.parse(client.validate_scene(JSON.stringify(reserved), reserved.scene)).error,
       /scene version or name mismatch/);
+    const duplicate = JSON.stringify(scene).replace('"base":{', '"base":{ "px":5,');
+    assert.match(JSON.parse(client.validate_scene(duplicate, scene.scene)).error, /duplicate JSON key/);
+    const duplicatePreview = spawnSync(tools, ["preview-scene-document"], {input: duplicate, encoding: "utf8"});
+    assert.equal(duplicatePreview.status, 1);
+    assert.match(duplicatePreview.stderr, /duplicate JSON key/);
     assert.deepEqual(toolsLayout(), result.value.order);
     assert.deepEqual(toolsLayout([{type: "hide"}, ...parent.events], 1), result.value.order);
 
