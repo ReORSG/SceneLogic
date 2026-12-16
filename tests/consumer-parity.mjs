@@ -1303,6 +1303,8 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     assert.equal(preview.sprite_apply_scroll(25, 20), 1);
     assert.deepEqual([preview.sprite_matrix(4), preview.sprite_matrix(5)],
       [viewport.cx + prepared.matrix[4], viewport.cy - prepared.matrix[5]]);
+    const [x, y, width, height] = [0, 1, 2, 3].map(index => preview.sprite_clip(index));
+    assert.deepEqual({x, y, width, height}, render("clip", prepared, viewport));
     const hitNode = {...prepared, geometry:{width:20,height:20}};
     const candidate = [[-80, 50, 1, 1, 0], [false, false], [-10, -10, 10, 10],
       [[-40, 65], [120, 90], [false, true], [25, 20]]];

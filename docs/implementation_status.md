@@ -303,6 +303,12 @@ canvas translation. Consumer parity uses the actual sprite draw matrix
 and verifies reflected label placement with one disabled scroll axis.
 All 56 consumer parity tests and 51 Tools preview and label tests passed.
 
+Tools Canvas previews apply the clip returned with the shared sprite draw
+transform (`77eb1db`, S09). The clip covers both the sprite and attached
+labels. The preview test verifies their draw order under that clip, and
+consumer parity compares the Tools and Client clip rectangles. All 51
+preview and label tests and 56 consumer parity tests passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
