@@ -2638,6 +2638,9 @@ test("Tools native crops preserve the adapter's decimal UV at a pixel half-tie",
   assert.equal(JSON.parse(crop.stdout)[0], 19);
   assert.equal(JSON.parse(window.stdout)[1][0][2][0], 19);
   assert.equal(JSON.parse(button.stdout)[0][3][0], 19);
+  const numericCrop = runTools("uv-convert", {mode: "from_uv", size: source, values: uv.map(Number)});
+  assert.equal(numericCrop.status, 0, numericCrop.stderr);
+  assert.deepEqual(JSON.parse(numericCrop.stdout), JSON.parse(crop.stdout));
 });
 
 test("Client and both Tools adapters agree on scaled slice patches and repeat axes", async () => {
