@@ -291,6 +291,12 @@ opening a document (`5e76bcf`, S23). A bridge smoke test supplied a BOM-prefixed
 file whose original registry order differed from the parsed draft. The
 conversion used the authored order, and a second upgrade left it unchanged.
 
+Tools now composes scroll offsets into preview sprite placement in Rust
+(`b745e88`, S09/S12). Drawing and pointer hits share the same offset
+composition and axis filtering. The Canvas adapter still applies the shared
+clip and projects attached labels under that clip. All 41 Scene preview
+tests and WASM Clippy passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer
