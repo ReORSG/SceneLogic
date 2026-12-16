@@ -367,3 +367,11 @@ installed Chromium executable to use it with Playwright. The fixture checks fixe
 and interior linear interpolation on a synthetic horizontal slice. It uses
 no installed game assets. Python and JavaScript syntax checks passed. The
 browser run was blocked by the missing pytest installation in local Python.
+
+## Standalone and consumer regression suites
+
+At `fa123be`, all 114 standalone Rust tests passed with `cargo test --offline
+--locked --all-targets`. Clippy and formatting also passed. The Node consumer
+harness passed 59 tests using the available Client WASM and Tools adapter
+artifacts. This run did not use rebuilt consumers at the latest standalone
+SceneLogic source revision.
