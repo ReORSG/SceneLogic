@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `9ccbf99` computes the required atlas texture extent from shared
+frame geometry and compares it with the image dimensions during Scene
+diagnostics. The bridge comparison verifies the same packed extent as
+Client. Native build, Clippy, formatting, 52 Tools Node tests and 54
+consumer comparisons passed. The Python/Pillow regression for embedded
+and external images was added and remains unrun in this environment.
+
 Tools `d506ee7` filters external atlas candidates in strict Scene
 diagnostics using the shared runtime dictionary format policy. Invalid
 texture metadata is rejected as in Client. Tools' standalone viewer

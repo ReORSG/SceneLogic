@@ -681,6 +681,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   const atlas = JSON.parse(embeddedPlan);
   assert.equal(atlas.ok, true, atlas.error);
   assert.deepEqual(atlas.value.extent, [6, 11]);
+  assert.deepEqual(JSON.parse(strictAtlas.stdout).extent, atlas.value.extent);
   assert.deepEqual(atlas.value.frames, [["hero", {
     x: 2, y: 3, sw: 4, sh: 8, tw: 8, th: 4, width: 12, height: 10,
     ox: 3, oy: 5, rotated: true,
