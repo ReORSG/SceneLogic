@@ -1920,6 +1920,13 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   assert.equal(preview.preview_transition_validate(), 1);
   writePreviewJson(`[${duplicateRoute},null]`);
   assert.equal(preview.preview_transition_resolve(), -1);
+  for (const [name, valid] of [["test_2", true], ["a".repeat(120), true],
+    ["a".repeat(121), false], ["scene_index", false], ["Scene", false], ["scene\n", false]]) {
+    writePreviewJson(name);
+    assert.equal(Boolean(preview.preview_scene_name_valid()), valid);
+    const routeForName = JSON.stringify({mode: "normal", scene: name});
+    assert.equal(JSON.parse(client.resolve_transition(routeForName, "{}")).ok, valid);
+  }
   const runtime = new client.SceneRuntimeCore();
   try {
     const validateEditor = names => {

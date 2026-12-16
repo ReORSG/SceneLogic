@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `f921a4e` validates Scene names in the create, rename and route
+forms using the shared Scene name type (S02). The filesystem adapter
+continues to exclude Windows device names. The consumer parity fixture
+compares the 120-byte boundary, reserved names and malformed names. Tools
+preview WASM, Clippy and formatting, 46 Tools Node tests and 54 parity
+tests passed.
+
 Tools `58476bd` uses SceneLogic's duplicate-free JSON parser at the
 WebView route validation and resolution entry points (S01/S14). A route
 with two destination members is rejected in both Tools preview operations
