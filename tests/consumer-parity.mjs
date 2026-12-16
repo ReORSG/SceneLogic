@@ -2266,6 +2266,27 @@ test("Tools resource checks preserve Client critical and prefetch priorities", (
   }
 });
 
+test("Tools plans the automatically selected BGM without suppressing visual checks", () => {
+  const scene = {
+    version: 2, scene: "home",
+    assets: {
+      ui: {image: {panel: {file: "./assets/panel.png"}}, button: {}, window: {}, "toggle button": {}},
+      animation: {}, background: {}, bgm: {main: {file: "./assets/main.hca"}}, se: {},
+    },
+    asset_order: ["ui.image.panel"], critical: ["ui.image.panel"], prefetch: [],
+  };
+  const resources = () => {
+    const native = runTools("scene-load-checks", scene);
+    assert.equal(native.status, 0, native.stderr);
+    const diagnostics = JSON.parse(native.stdout);
+    assert.deepEqual(diagnostics.dependency_issues, []);
+    return diagnostics.resources.map(({path, required}) => [path, required]);
+  };
+  assert.deepEqual(resources(), [["main.hca", true], ["panel.png", true]]);
+  scene.assets.bgm.alternate = {file: "./assets/alternate.hca"};
+  assert.deepEqual(resources(), [["panel.png", true]]);
+});
+
 test("Client and Tools agree on exclusive toggle state and dependent visibility", async () => {
   const preview = await loadPreview();
   const view = new client.SceneViewCore();
