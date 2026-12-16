@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `d7a1740` uses file content digests for in-memory
+animation sheet and bounds identity even when an existing file's timestamp
+changes (S25). The adapter tracks directory and missing-file observations
+for resolution changes. The disk cache regression now asserts identical
+signatures after a timestamp-only change. Four native fingerprint tests and
+53 consumer parity tests passed. The Pillow regression still needs to run.
+
 The S23 bridge regression now scans, enumerates and rewrites one Scene,
 including an embedded show image and separate button edge. It verifies
 rejection while a file-only window still references generated material,
