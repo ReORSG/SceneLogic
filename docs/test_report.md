@@ -35,6 +35,13 @@ passed. The consumer builds used a local Cargo override for validation. The
 normal submodule references and real browser or WebView rendering still
 need verification.
 
+The integration branches were rebuilt with Client `7af0fa24`, Tools
+`16729ff` and a build-time Cargo override to SceneLogic `e8ca378`. The Client
+release WASM, Tools native bridge and Tools release preview WASM builds passed.
+The 127 combined tests from the main parity suite and Client Scene runtime and
+animation suites passed. The 49-test parity suite at `b423324`, which includes
+the native/WASM particle draw comparison, also passed against these binaries.
+
 The audit at SceneLogic `8d750b8` passed the full native Rust suite,
 all-target Clippy, format checking and the release WASM build. Client
 `43c1387a` passed its 16 Scene runtime, Scene view and static-source tests

@@ -954,3 +954,8 @@ optional visual registered earlier. The release WASM build, WASM Clippy and
 126 combined Scene, animation and consumer parity tests passed on
 `codex_alpha_version` (`02a233af`). The same change is included in the
 Client integration branch (`7af0fa24`).
+
+The Client and Tools integration branches also build together with the
+SceneLogic source at `e8ca378`. The combined main tests and the particle
+parity suite passed against the rebuilt binaries. See [the test
+report](test_report.md) for revisions and build configuration.
