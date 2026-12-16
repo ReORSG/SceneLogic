@@ -70,6 +70,13 @@ The consumer parity test covers a group controlled by both a toggle and
 ordinary buttons. Both consumers keep a confirmed hide through toggle
 changes, and keep a subsequent confirmed show after the toggle turns off.
 
+## S12 Scroll center bounds
+
+The Scene schema allows each center coordinate from −1,000,000 through
++1,000,000. Tools validates and edits within that range (`72fe0db`).
+The shared viewport constructor enforces the same range. Tools previously
+limited coordinates to ±100,000. The runtime wheel policy remains open.
+
 ## S15/S20 Background button effects
 
 Tools authoring supports an effect attached to the background button. The

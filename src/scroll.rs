@@ -2,6 +2,8 @@ use crate::drawing::Rect;
 use crate::geometry::{Affine, Viewport};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub const MAX_CENTER_COORDINATE: f64 = 1_000_000.0;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GroupCommand {
     Show,
@@ -67,8 +69,9 @@ impl ScrollPosition {
 
 impl ScrollViewport {
     pub fn new(center: [f64; 2], size: [f64; 2], axes: [bool; 2]) -> Option<Self> {
-        if !center.into_iter().all(f64::is_finite)
-            || !(1.0..=7680.0).contains(&size[0])
+        if !center.into_iter().all(|coordinate| {
+            (-MAX_CENTER_COORDINATE..=MAX_CENTER_COORDINATE).contains(&coordinate)
+        }) || !(1.0..=7680.0).contains(&size[0])
             || !(1.0..=4320.0).contains(&size[1])
         {
             return None;

@@ -81,6 +81,8 @@ fn scroll_moves_content_in_scene_units_and_rejects_ambiguous_hits() {
     );
     assert_eq!(group.rect.origin, [-50.0, -50.0]);
     assert!(ScrollViewport::new([0.0; 2], [7681.0, 1.0], [true; 2]).is_none());
+    assert!(ScrollViewport::new([1_000_000.0, -1_000_000.0], [1.0; 2], [true; 2]).is_some());
+    assert!(ScrollViewport::new([1_000_001.0, 0.0], [1.0; 2], [true; 2]).is_none());
     let assets = BTreeSet::from(["member"]);
     let members: &[&str] = &["member"];
     assert_eq!(
