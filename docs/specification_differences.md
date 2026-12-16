@@ -53,6 +53,14 @@ The consumer parity test covers a group controlled by both a toggle and
 ordinary buttons. Both consumers keep a confirmed hide through toggle
 changes, and keep a subsequent confirmed show after the toggle turns off.
 
+## S15/S20 Background button effects
+
+Tools authoring supports an effect attached to the background button. The
+editor inspection load plan follows that effect from `background.main` and
+reports an unresolved registration without discarding the image dependency.
+The closed Client background schema has no nested button field. Runtime load
+planning and the Client's title-specific action retain their current scope.
+
 ## S19 Attached text publication
 
 The current Scene schema's UI-35 boundary reserves attached-text publication

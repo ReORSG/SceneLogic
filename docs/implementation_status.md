@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools editor diagnostics now follow the background button's effect binding
+from `background.main` (S15/S20). SceneLogic `2150d52` restricts this
+dependency to editor inspection. Tools integration `de78c09` covers the
+background image and its effect in the same plan. All 25 shared document
+tests, 44 Tools Node tests and 50 parity tests passed. Tools used a Cargo
+override to the shared source. Clippy and formatting also passed.
+
 Client integration `04c48154` and Tools integration `4be0181` validate
 attached Scene effect names through `resolve_attached_effect` (`b934414`,
 S20). The same rules distinguish absent, malformed and unknown names while
