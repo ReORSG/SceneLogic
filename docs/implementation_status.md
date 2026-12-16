@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client `8654b579` uses the shared attached-effect resolver in the runtime.
+The WASM regression in `8e39ff39` checks a prepared Scene with and without
+a registered effect. All 133 Scene runtime, audio, and consumer comparison
+tests passed after the release WASM rebuild.
+
 Tools `c506301` uses the shared Canvas projection for attached text, and
 `85beba1` draws its raster using the same bounds as selection and hit
 testing. The 107 Tools and comparison tests, WASM Clippy, and formatting
