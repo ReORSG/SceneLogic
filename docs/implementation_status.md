@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools integration `a1182ee` applies the content-based signature at the
+dependency observation boundary (S25). Parsed Widget models can now be
+reused after a timestamp-only change, in addition to sheets and bounds.
+Four native fingerprint tests and 53 consumer parity tests passed. The
+updated Widget regression requires the Tools Python/Pillow environment.
+
 Tools integration `d7a1740` uses file content digests for in-memory
 animation sheet and bounds identity even when an existing file's timestamp
 changes (S25). The adapter tracks directory and missing-file observations
