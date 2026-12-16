@@ -237,12 +237,27 @@ fn export_wire_dependencies_keep_missing_explicit_paths_and_scope_defaults() {
             {"displayType":2,"plist":"hero0.plist","name":"ignored.plist"},
             {"displayType":2,"name":"other.plist"},
             {"displayType":2,"plist":"hero0.plist"},
+            {"displayType":2,"plist":false,"name":"invalid-fallback.plist"},
+            {"displayType":2},
             {"displayType":0,"name":"sprite.png"}
         ]}]}],"config_file_path":"missing.plist","config_png_path":[]
     }"#,
         4096,
     )
     .unwrap();
+    assert_eq!(
+        document
+            .particle_display_references()
+            .cloned()
+            .collect::<Vec<_>>(),
+        vec![
+            serde_json::json!("hero0.plist"),
+            serde_json::json!("other.plist"),
+            serde_json::json!("hero0.plist"),
+            serde_json::json!(false),
+            serde_json::Value::Null
+        ]
+    );
     let explicit = document.dependencies(export, &catalog).unwrap();
     assert_eq!(explicit.atlases[0].reference, "missing.plist");
     assert_eq!(explicit.atlases[0].path, None);

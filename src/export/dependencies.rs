@@ -28,6 +28,26 @@ pub struct ExportDependencies<'a> {
 }
 
 impl ExportDocument {
+    /// Returns the authored plist field, or its display name fallback, for each
+    /// particle display. Invalid or missing declarations stay in the stream so
+    /// a caller preparing playback can report them.
+    pub fn particle_display_references(&self) -> impl Iterator<Item = &Value> {
+        self.raw()["armature_data"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|armature| armature["bone_data"].as_array().into_iter().flatten())
+            .flat_map(|bone| bone["display_data"].as_array().into_iter().flatten())
+            .filter(|display| display["displayType"].as_f64() == Some(2.0))
+            .map(|display| {
+                if display["plist"].is_null() {
+                    &display["name"]
+                } else {
+                    &display["plist"]
+                }
+            })
+    }
+
     pub fn dependencies<'a>(
         &self,
         path: AssetPath<'_>,
@@ -58,8 +78,9 @@ impl ExportDocument {
         let images = resolve(raw, image_field, image_default, catalog)?;
         let particles = if armature {
             let mut seen = BTreeSet::new();
-            particle_references(raw)
-                .filter(|reference| seen.insert(*reference))
+            self.particle_display_references()
+                .filter_map(Value::as_str)
+                .filter(|reference| !reference.is_empty() && seen.insert(*reference))
                 .map(|reference| resolve_reference(reference.to_owned(), false, catalog))
                 .collect::<Result<_, _>>()?
         } else {
@@ -71,24 +92,6 @@ impl ExportDocument {
             particles,
         })
     }
-}
-
-fn particle_references(raw: &Value) -> impl Iterator<Item = &str> {
-    raw["armature_data"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .flat_map(|armature| armature["bone_data"].as_array().into_iter().flatten())
-        .flat_map(|bone| bone["display_data"].as_array().into_iter().flatten())
-        .filter(|display| display["displayType"].as_f64() == Some(2.0))
-        .filter_map(|display| {
-            if display["plist"].is_null() {
-                display["name"].as_str()
-            } else {
-                display["plist"].as_str()
-            }
-        })
-        .filter(|reference| !reference.is_empty())
 }
 
 fn resolve<'a>(
