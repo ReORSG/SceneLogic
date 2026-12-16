@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `f8c44754` verifies embedded atlas gzip during Scene inspection
+using the same Rust decompression routine used by rendering and particle
+validation. Inspection checks compression integrity without retaining an
+inflated image. The release WASM build, WASM Clippy and all 321 Client
+and consumer comparison Node tests passed.
+
 Client `9a72ed21` enforces the external particle PNG/JPG requirement
 during both startup inspection and rendering preparation. The
 regression checks both paths against a GIF reference. The release WASM
