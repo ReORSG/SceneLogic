@@ -30,14 +30,25 @@ pub struct WidgetAction {
     pub unit: f64,
     pub duration: u64,
     pub looping: bool,
-    pub(super) tracks: BTreeMap<usize, Vec<Keyframe>>,
+    pub(super) tracks: BTreeMap<usize, WidgetTrack>,
     track_indices: Vec<usize>,
+}
+
+pub(super) struct WidgetTrack {
+    pub(super) frames: Vec<Keyframe>,
+    tween_types: Vec<f64>,
 }
 
 impl WidgetAction {
     /// The resolved node of each track, in the action's authored order.
     pub fn track_indices(&self) -> &[usize] {
         &self.track_indices
+    }
+
+    /// Normalized keys in frame order, paired with their authored tween codes.
+    pub fn track_frames(&self, index: usize) -> Option<impl Iterator<Item = (&Keyframe, f64)>> {
+        let track = self.tracks.get(&index)?;
+        Some(track.frames.iter().zip(track.tween_types.iter().copied()))
     }
 }
 
@@ -70,12 +81,22 @@ impl WidgetModel<'_> {
                 .iter()
                 .map(keyframe)
                 .collect::<Result<Vec<_>, _>>()?;
-            frames.sort_by_key(|key| key.frame);
+            frames.sort_by_key(|(key, _)| key.frame);
+            let (frames, tween_types): (Vec<_>, Vec<_>) = frames.into_iter().unzip();
             Track::new(&frames).map_err(WidgetSourceError::Pose)?;
             if let Some(last) = frames.last() {
                 latest = latest.max(last.frame);
             }
-            if tracks.insert(index, frames).is_some() {
+            if tracks
+                .insert(
+                    index,
+                    WidgetTrack {
+                        frames,
+                        tween_types,
+                    },
+                )
+                .is_some()
+            {
                 return Err(WidgetSourceError::DuplicateTrack);
             }
             track_indices.push(index);
@@ -96,7 +117,7 @@ impl WidgetModel<'_> {
     }
 }
 
-fn keyframe(frame: &Value) -> Result<Keyframe, WidgetSourceError> {
+fn keyframe(frame: &Value) -> Result<(Keyframe, f64), WidgetSourceError> {
     if !frame.is_object() {
         return Err(WidgetSourceError::Field("actionframelist"));
     }
@@ -109,16 +130,20 @@ fn keyframe(frame: &Value) -> Result<Keyframe, WidgetSourceError> {
     if opacity.is_some_and(|value| !(0.0..=255.0).contains(&value)) {
         return Err(WidgetSourceError::Field("opacity"));
     }
-    Ok(Keyframe {
-        frame: index as u64,
-        position: [optional("positionx")?, optional("positiony")?],
-        scale: [optional("scalex")?, optional("scaley")?],
-        rotation_degrees: optional("rotation")?,
-        opacity,
-        visible: frame
-            .get("visible")
-            .map(|_| flag(frame, "visible", true))
-            .transpose()?,
-        linear: number(frame, "tweenType", 0.0)? == 0.0,
-    })
+    let tween_type = number(frame, "tweenType", 0.0)?;
+    Ok((
+        Keyframe {
+            frame: index as u64,
+            position: [optional("positionx")?, optional("positiony")?],
+            scale: [optional("scalex")?, optional("scaley")?],
+            rotation_degrees: optional("rotation")?,
+            opacity,
+            visible: frame
+                .get("visible")
+                .map(|_| flag(frame, "visible", true))
+                .transpose()?,
+            linear: tween_type == 0.0,
+        },
+        tween_type,
+    ))
 }

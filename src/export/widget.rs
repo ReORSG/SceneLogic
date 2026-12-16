@@ -83,7 +83,10 @@ impl<'a> WidgetModel<'a> {
             .iter()
             .enumerate()
             .map(|(index, binding)| {
-                let frames = action.tracks.get(&index).map_or(&[][..], Vec::as_slice);
+                let frames = action
+                    .tracks
+                    .get(&index)
+                    .map_or(&[][..], |track| track.frames.as_slice());
                 Ok(Node {
                     state: binding.state,
                     track: Track::new(frames).map_err(WidgetSourceError::Pose)?,
