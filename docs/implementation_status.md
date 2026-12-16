@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `8b690fc` uses the shared embedded texture precedence for strict
+Scene atlas diagnostics. Both Client and Tools now reject an invalid
+higher-priority field even when a later texture is valid. Tools'
+permissive atlas viewer still shows the fallback for inspection.
+The native build, Clippy, formatting, 52 Tools Node tests and 54
+consumer parity tests passed.
+
 SceneLogic exposes the runtime dictionary extension list and filename
 key calculation separately from Scene path validation. This allows a
 consumer to normalize a validated manifest path without applying Scene

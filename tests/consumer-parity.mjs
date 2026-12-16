@@ -705,6 +705,21 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     JSON.stringify({...source, texture: "external"}));
   assert.match(JSON.parse(conflict).error, /storage disagrees/);
 
+  const invalidPreferredTexture = dict({
+    frames: dict({hero: frame}),
+    metadata: dict({textureImageData: leaf("string", "")}),
+    imageData: leaf("data", "AAEC/w=="),
+  });
+  const [invalidTexturePlan] = client.read_xml_plist_atlas(
+    JSON.stringify(invalidPreferredTexture), JSON.stringify(source));
+  assert.equal(JSON.parse(invalidTexturePlan).ok, false);
+  const strictTexture = runTools("check-xml-scene-atlas", records(invalidPreferredTexture));
+  assert.equal(strictTexture.status, 1);
+  assert.match(strictTexture.stderr, /Invalid embedded atlas image/);
+  const editorTexture = runTools("read-xml-atlas", records(invalidPreferredTexture));
+  assert.equal(editorTexture.status, 0, editorTexture.stderr);
+  assert.equal(JSON.parse(editorTexture.stdout).embedded, "000102ff");
+
   const metadata = {realTextureFileName: "real.png", textureFileName: "fallback.png"};
   const external = dict({
     frames: dict({"page.png": dict({hero: frame}), "icon.png": frame}),
