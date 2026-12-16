@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools integration `e450886` uses the shared generated-path predicate for
+missing Scene-relative images and the shared legacy identifier parser
+(`b314916`, S23). An absent digest remains absent through the bridge, so
+candidate matching relies on SceneLogic even for a valid all-zero digest.
+The filesystem adapter still excludes generated folders during traversal.
+All 5 native migration and 51 consumer parity tests passed.
+
 Tools integration `67413c7` obtains legacy RGBA hash headers from SceneLogic
 in batches and caches them by restored image size during a migration scan
 (S23). The Python adapter decodes images and hashes the RGBA bytes locally.
