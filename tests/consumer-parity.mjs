@@ -987,7 +987,7 @@ test("Client and Tools compare normal image geometry, UV editing and background 
   const readUv = () => Array.from({length: 8}, (_, i) => preview.preview_uv_value(i));
   const size = [10, 8];
   const authored = [0.25, 0.1875, 0.85, 0.8125];
-  const native = runTools("uv-convert", {mode: "from_uv", size, values: authored.map(String)});
+  const native = runTools("uv-convert", {mode: "from_uv", size, values: authored});
   assert.equal(native.status, 0, native.stderr);
   assert.equal(preview.preview_uv_convert(...size, 0, ...authored), 1);
   const [x, y, w, h, ...uv] = readUv();
@@ -2623,8 +2623,8 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
   }
 });
 
-test("Tools native crops preserve the adapter's decimal UV at a pixel half-tie", () => {
-  const uv = ["0.19499999999999998", "0", "0.85", "1"];
+test("Tools native crops preserve numeric UV at a pixel half-tie", () => {
+  const uv = [0.19499999999999998, 0, 0.85, 1];
   const source = [100, 5];
   const crop = runTools("uv-convert", {mode: "from_uv", size: source, values: uv});
   const window = runTools("window-geometry", {
@@ -2638,9 +2638,6 @@ test("Tools native crops preserve the adapter's decimal UV at a pixel half-tie",
   assert.equal(JSON.parse(crop.stdout)[0], 19);
   assert.equal(JSON.parse(window.stdout)[1][0][2][0], 19);
   assert.equal(JSON.parse(button.stdout)[0][3][0], 19);
-  const numericCrop = runTools("uv-convert", {mode: "from_uv", size: source, values: uv.map(Number)});
-  assert.equal(numericCrop.status, 0, numericCrop.stderr);
-  assert.deepEqual(JSON.parse(numericCrop.stdout), JSON.parse(crop.stdout));
 });
 
 test("Client and both Tools adapters agree on scaled slice patches and repeat axes", async () => {
