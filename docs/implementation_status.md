@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Both consumers pin `2056ddc`. Client and Tools now start ordinary
+button-opened scroll groups closed and use the shared visibility graph to
+open them. Tools Canvas and Pillow adapters select linear scaling for Scene
+slices. The release Client WASM build, 323 Client and comparison tests,
+and 53 Tools tests passed. Real browser pixels and Pillow output remain
+unverified, with Pillow unavailable to the Python launcher used here.
+
 Both consumers pin `e3e3c54`. Client uses the shared pending-file and
 binding pairs in entry and toggle diagnostics. A blocked toggle retains
 its old state and invalidates the incomplete model so that the next

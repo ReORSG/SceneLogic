@@ -39,19 +39,18 @@ one-pixel minimum center match the current Scene window contract.
 
 ## S08/S09 Slice sampling
 
-Client's WebGL textures use linear filtering. Tools uses nearest sampling
-when it constructs slice rasters in Canvas and Pillow. A scaled patch can
-therefore use the same source rectangle and yield different pixel values.
-The current specifications do not select a common sampler. The patch
-comparison remains verified, and the sampling decision is pending.
+The user selected linear filtering for both consumers. Client WebGL uses
+linear filtering, Tools Canvas enables low-quality smoothing for Scene and
+slice rendering, and the Tools Pillow slice adapter uses bilinear resampling.
+Browser pixel comparison remains pending. The available Python launcher
+could not import Pillow to run the raster check.
 
 ## S11 Initial scroll group visibility
 
-For a group referenced only by a normal button's show or toggle command,
-Client starts visible and the Tools preview starts hidden. The Scene schema
-defines the precedence of a confirmed button command and the opening of
-groups controlled by toggles. The initial state of this button-only case needs
-a decision before replacing the Tools preview policy.
+The user selected initial hidden visibility for groups opened only by a
+normal button's show or toggle command. Client and Tools use the same shared
+graph rule. A hide-only command leaves initial visibility open. Toggle
+reachability and confirmed button overrides still control later visibility.
 
 Validated Tools preview graphs now use the Client reachability rule from
 SceneLogic. A cycle of toggle-controlled groups stays closed without a
