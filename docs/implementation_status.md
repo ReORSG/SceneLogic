@@ -297,6 +297,12 @@ composition and axis filtering. The Canvas adapter still applies the shared
 clip and projects attached labels under that clip. All 41 Scene preview
 tests and WASM Clippy passed.
 
+Tools applies the same Rust scroll position to attached labels before
+Canvas projection (`4adf7b1`, S09/S19). The adapter removed its separate
+canvas translation. Consumer parity uses the actual sprite draw matrix
+and verifies reflected label placement with one disabled scroll axis.
+All 56 consumer parity tests and 51 Tools preview and label tests passed.
+
 Tools `e8f173a` tests two overlapping preview transitions through the
 editor and the real WASM ticket controller. A superseded response arriving
 first leaves the current Scene active and does not cancel the newer

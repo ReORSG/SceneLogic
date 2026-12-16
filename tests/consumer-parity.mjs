@@ -1137,6 +1137,10 @@ test("Tools attached text reflects its offset while keeping glyphs readable", as
   preview.text_geometry(10, 20, 2, 3, 0, 1, 4, -5, 20, 12, 0.5);
   assert.deepEqual(Array.from({length: 6}, (_, index) => preview.text_matrix(index) + 0),
     [1, 0, 0, 1.5, 646, 347.5]);
+  assert.equal(preview.scroll_geometry(10, 20, 120, 90, 2), 1);
+  assert.equal(preview.text_apply_scroll(30, 5), 1);
+  assert.deepEqual(Array.from({length: 6}, (_, index) => preview.text_matrix(index) + 0),
+    [1, 0, 0, 1.5, 646, 342.5]);
 });
 
 test("Client and Tools agree on rotated reflected sprite corners and clipped hits", async () => {
@@ -1270,9 +1274,11 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
   assert.equal(pick([[585, 290], [535, 290], [586, 290]]), -1);
   candidates.splice(1, 0, [[null, 70, 1, 1, 0], [false, false], [-10, -10, 10, 10], null]);
   assert.equal(pick([[585, 290], [586, 290]]), 2);
-  assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis)), [25, -20]);
+  assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 3), 1);
+  preview.sprite_geometry(-80, 50, 1, 1, 0, 0, 1);
+  assert.equal(preview.sprite_apply_scroll(25, 20), 1);
+  assert.deepEqual([preview.sprite_matrix(4), preview.sprite_matrix(5)], [585, 290]);
   assert.equal(preview.scroll_geometry(-40, 65, 120, 90, 2), 1);
-  assert.deepEqual([0, 1].map(axis => preview.scroll_render_offset(25, 20, axis) + 0), [0, -20]);
   const reference = "ui.image.card";
   const scene = {
     version:2, scene:"scroll_preview", asset_order:[reference], critical:[], prefetch:[],
@@ -1293,9 +1299,10 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     const matrix = [1, 0, 0, 1, -80, 50];
     const [{node:prepared}] = call("spriteNodes", [[reference, matrix]], null);
     assert.deepEqual(prepared.clip, clip);
-    const fromCanvas = [preview.scroll_render_offset(25, 20, 0) + 0,
-      -preview.scroll_render_offset(25, 20, 1)];
-    assert.deepEqual(prepared.matrix, [...matrix.slice(0, 4), -80 + fromCanvas[0], 50 + fromCanvas[1]]);
+    preview.sprite_geometry(-80, 50, 1, 1, 0, 0, 1);
+    assert.equal(preview.sprite_apply_scroll(25, 20), 1);
+    assert.deepEqual([preview.sprite_matrix(4), preview.sprite_matrix(5)],
+      [viewport.cx + prepared.matrix[4], viewport.cy - prepared.matrix[5]]);
     const hitNode = {...prepared, geometry:{width:20,height:20}};
     const candidate = [[-80, 50, 1, 1, 0], [false, false], [-10, -10, 10, 10],
       [[-40, 65], [120, 90], [false, true], [25, 20]]];
