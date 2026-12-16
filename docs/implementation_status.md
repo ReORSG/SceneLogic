@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+SceneLogic's load plan can register dependencies discovered during parsing
+before the parent is ready. The loading test checks stale tickets, priority
+propagation through a shared atlas, and readiness after both the texture and
+its parent finish. Client still reports physical dependencies at completion,
+and Tools still checks resolved files during its diagnostic pass.
+
 Client `0e125f08` uses the shared Scene plan to start required bindings
 and the selected BGM first. Optional prefetch starts after required visual
 and audio preparation succeeds and still runs asynchronously. The existing

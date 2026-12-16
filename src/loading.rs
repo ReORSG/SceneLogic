@@ -166,6 +166,19 @@ impl<'a> Plan<'a> {
         path: &'a str,
         result: Result<&[Dependency<'a>], ()>,
     ) -> Result<(), PlanError<'a>> {
+        if let Ok(dependencies) = result {
+            self.discover(ticket, path, dependencies)?;
+        }
+        self.finish(ticket, path, result.map(|_| ()))
+    }
+
+    /// Replaces the discovered dependencies before the resource is ready.
+    pub fn discover(
+        &mut self,
+        ticket: &Ticket,
+        path: &'a str,
+        dependencies: &[Dependency<'a>],
+    ) -> Result<(), PlanError<'a>> {
         if &self.ticket != ticket {
             return Err(PlanError::StaleTicket);
         }
@@ -173,14 +186,7 @@ impl<'a> Plan<'a> {
             .resources
             .get_mut(path)
             .ok_or(PlanError::UnknownResource(path))?;
-        let dependencies = match result {
-            Ok(dependencies) => dependencies,
-            Err(()) => {
-                resource.readiness = Readiness::Failed;
-                return Ok(());
-            }
-        };
-        resource.readiness = Readiness::Ready;
+        resource.readiness = Readiness::Pending;
         let dependencies = dependencies.iter().copied().collect();
         let removed = !resource.dependencies.is_subset(&dependencies);
         resource.dependencies = dependencies;
@@ -196,6 +202,28 @@ impl<'a> Plan<'a> {
         } else {
             self.propagate(vec![path]);
         }
+        Ok(())
+    }
+
+    /// Records the outcome of preparing a resource without changing its dependencies.
+    pub fn finish(
+        &mut self,
+        ticket: &Ticket,
+        path: &'a str,
+        result: Result<(), ()>,
+    ) -> Result<(), PlanError<'a>> {
+        if &self.ticket != ticket {
+            return Err(PlanError::StaleTicket);
+        }
+        let resource = self
+            .resources
+            .get_mut(path)
+            .ok_or(PlanError::UnknownResource(path))?;
+        resource.readiness = if result.is_ok() {
+            Readiness::Ready
+        } else {
+            Readiness::Failed
+        };
         Ok(())
     }
 

@@ -1,4 +1,6 @@
-use scene_logic::loading::{Binding, Dependency, Plan, PlanError, Priority, Role, Stage};
+use scene_logic::loading::{
+    Binding, Dependency, Plan, PlanError, Priority, Readiness, Role, Stage,
+};
 use scene_logic::transition::{Controller, Identity, SceneName};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -56,6 +58,14 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         plan.complete(&stale, "main.plist", Ok(&[])),
         Err(PlanError::StaleTicket)
     );
+    assert_eq!(
+        plan.discover(&stale, "main.plist", &[]),
+        Err(PlanError::StaleTicket)
+    );
+    assert_eq!(
+        plan.finish(&stale, "main.plist", Ok(())),
+        Err(PlanError::StaleTicket)
+    );
     plan.complete(
         &ticket,
         "shared.plist",
@@ -69,13 +79,13 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         plan.resources()["shared.png"].priority(),
         Priority::Prefetch
     );
-    plan.complete(
+    plan.discover(
         &ticket,
         "main.plist",
-        Ok(&[Dependency {
+        &[Dependency {
             path: "shared.plist",
             role: Role::Plist,
-        }]),
+        }],
     )
     .unwrap();
     plan.complete(&ticket, "click.hca", Ok(&[])).unwrap();
@@ -88,6 +98,9 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     plan.complete(&ticket, "shared.png", Err(())).unwrap();
     assert!(!plan.critical_ready());
     plan.complete(&ticket, "shared.png", Ok(&[])).unwrap();
+    assert_eq!(plan.resources()["main.plist"].readiness, Readiness::Pending);
+    assert!(!plan.critical_ready());
+    plan.finish(&ticket, "main.plist", Ok(())).unwrap();
     assert!(plan.critical_ready());
 
     plan.complete(

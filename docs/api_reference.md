@@ -24,6 +24,12 @@ identify and a list of dependency issues. Editors can report a valid
 image dependency even when, for example, a BGM is incompatible. Use
 `SceneDocument::load_plan` for transition readiness.
 
+Use `Plan::discover` when parsing an atlas or animation reveals dependencies
+before preparation finishes. The plan adds the files with the parent's
+priority and marks the parent pending. Use `Plan::finish` to report the
+preparation outcome, or `Plan::complete` when both results arrive together.
+Each update must carry the plan's transition ticket.
+
 `document::embedded_particle_plists` validates the declared paths on an
 animation asset and preserves their order. `atlas::particle_texture` reads the
 declared texture bytes from a parsed particle plist. Texture decompression and
