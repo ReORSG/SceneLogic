@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client `9e739831` (integration branch `8fb9e6c3`) starts loading selected
+initial BGM before optional prefetch (S15/S20). Its existing criticality
+still controls whether a terminal failure prevents the transition. The
+release WASM build, Clippy, formatting and 127 combined tests passed on
+`codex_alpha_version`; the integration branch received the same patch.
+
 Tools integration `f7aedcc` uses the shared partial load diagnostics (S15).
 A malformed dependency is reported alongside the other required files. BGM
 selection still considers all declared registrations, so rejecting an invalid
