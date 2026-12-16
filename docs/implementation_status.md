@@ -1752,6 +1752,12 @@ path (`f4d72e58`, S16). The animation tests cover both the critical preflight
 and the sprite decode failure against the same binary plist fixture. All 13
 animation tests passed.
 
+Tools uses the same Rust draft-link traversal in native widget diagnostics
+as in the WebView (`c386813`, S03). The Python adapter preserves the existing
+diagnostic paths and traversal order. A native bridge smoke test checked
+nested events and invalid child groups. The browser-backed Python suite
+requires the local pytest and Pillow environment.
+
 Client Scene View initialization, critical bindings and file scheduling
 use the shared envelope validation (`1a1adeff`, S01). The startup and
 binding entry points reject unsupported versions and invalid Scene names.
