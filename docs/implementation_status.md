@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `58476bd` uses SceneLogic's duplicate-free JSON parser at the
+WebView route validation and resolution entry points (S01/S14). A route
+with two destination members is rejected in both Tools preview operations
+and Client. Tools preview WASM, target Clippy and formatting, 46 Tools Node
+tests and 54 consumer parity tests passed.
+
 Tools `eaec1cd` computes the Canvas raster destination in Rust and reuses
 the same local rectangle conversion for hit testing and scroll content
 bounds (S09/S12). The fixture compares actual Canvas destination corners

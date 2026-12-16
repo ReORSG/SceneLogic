@@ -1908,7 +1908,18 @@ test("Tools reports Client-incompatible Scene routes in validation and preview",
   const conditional = JSON.stringify({mode: "conditional", routes: [route]});
   assert.equal(JSON.parse(client.resolve_transition(conditional, '{"Available":false}')).value, null);
   assert.match(JSON.parse(client.resolve_transition(conditional, '{}')).error, /unbound condition: Available/);
-  assert.equal(JSON.parse(client.resolve_transition('{"mode":"normal","scene":"a","scene":"b"}', '{}')).ok, false);
+  const duplicateRoute = '{"mode":"normal","scene":"a","scene":"b"}';
+  assert.equal(JSON.parse(client.resolve_transition(duplicateRoute, '{}')).ok, false);
+  const writePreviewJson = raw => {
+    const bytes = new TextEncoder().encode(raw);
+    const ptr = preview.preview_layout_buffer(bytes.length);
+    assert.notEqual(ptr, 0);
+    new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
+  };
+  writePreviewJson(duplicateRoute);
+  assert.equal(preview.preview_transition_validate(), 1);
+  writePreviewJson(`[${duplicateRoute},null]`);
+  assert.equal(preview.preview_transition_resolve(), -1);
   const runtime = new client.SceneRuntimeCore();
   try {
     const validateEditor = names => {
