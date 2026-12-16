@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools `eaec1cd` computes the Canvas raster destination in Rust and reuses
+the same local rectangle conversion for hit testing and scroll content
+bounds (S09/S12). The fixture compares actual Canvas destination corners
+with the Client WebGL plan for rotated and reflected placements. It also
+checks a non-centered raster rectangle. Tools preview WASM, Clippy and
+formatting, 46 Tools Node tests, and 54 consumer parity tests passed.
+
 Tools `96959ca` uses SceneLogic's content bounds accumulator for scroll
 limits (S09/S12). The WASM preview adds a transformed sprite rectangle
 directly; attached text still contributes its resolved corners. A

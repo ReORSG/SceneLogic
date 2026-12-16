@@ -951,6 +951,9 @@ test("Client and Tools project and hit the same transformed image", async () => 
   const bounds = [-50, -40, 50, 40];
   const corners = [[-50, 40], [-50, -40], [50, 40], [50, 40], [-50, -40], [50, -40]];
   const project = ([x, y]) => [preview.sprite_project(x, y, 0), preview.sprite_project(x, y, 1)];
+  const rasterRect = () => [0, 1, 2, 3].map(index => preview.sprite_raster_value(index));
+  preview.sprite_raster_destination(-12, -5, 20, 33);
+  assert.deepEqual(rasterRect(), [-12, -33, 32, 38]);
 
   for (const flip of [0, 1, 2, 3]) {
     const placement = {px: 19, py: -24, sx: 1.75, sy: 0.625, rotate: 0.4,
@@ -958,12 +961,20 @@ test("Client and Tools project and hit the same transformed image", async () => 
     preview.sprite_geometry(placement.px, placement.py, placement.sx, placement.sy, placement.rotate, flip, 1);
     const node = {matrix: value(scene("transform", [placement])), geometry};
     const [{vertices}] = value(render("draw", [node, viewport, surface, surface])).patches;
+    preview.sprite_raster_destination(...bounds);
+    const [left, top, width, height] = rasterRect();
+    const [a, b, c, d, tx, ty] = Array.from({length: 6}, (_, index) => preview.sprite_matrix(index));
+    const rasterCorners = [[left, top], [left, top + height], [left + width, top],
+      [left + width, top], [left, top + height], [left + width, top + height]];
     for (const [index, corner] of corners.entries()) {
       const [x, y] = project(corner);
       const [clipX, clipY] = vertices.slice(4 * index, 4 * index + 2);
       // Client clip coordinates map back to Tools canvas pixels.
       assert.ok(Math.abs((clipX + 1) * surface.width / 2 - x) < 1e-9);
       assert.ok(Math.abs((1 - clipY) * surface.height / 2 - y) < 1e-9);
+      const [localX, localY] = rasterCorners[index];
+      assert.ok(Math.abs(a * localX + c * localY + tx - x) < 1e-9);
+      assert.ok(Math.abs(b * localX + d * localY + ty - y) < 1e-9);
     }
     for (const [point, expected] of [[[49, -39], true], [[51, 0], false], [[0, 41], false]]) {
       const screen = project(point);
