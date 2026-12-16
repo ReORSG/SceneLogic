@@ -2,6 +2,7 @@ use super::SceneDocument;
 use crate::edit::{AssetRef, Kind};
 use crate::layout::{Definition, LayoutError, LoadingFlags, MAX_EMBEDDED_DEPTH, SceneLayout, Show};
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum DocumentLayoutError {
@@ -51,6 +52,24 @@ fn references(list: &[String]) -> Result<Vec<AssetRef>, DocumentLayoutError> {
                 .ok_or_else(|| DocumentLayoutError::InvalidReference(entry.clone()))
         })
         .collect()
+}
+
+/// Orders editable roots by authored layer, then unplaced roots by registry order.
+/// Invalid entries are ignored, and repeated entries retain their last position.
+pub fn draft_root_order(roots: &[String], order: &[Value]) -> Vec<usize> {
+    let positions: BTreeMap<_, _> = order
+        .iter()
+        .enumerate()
+        .filter_map(|(index, name)| Some((name.as_str()?, index)))
+        .collect();
+    let mut sorted: Vec<_> = (0..roots.len()).collect();
+    sorted.sort_by_key(|&index| {
+        positions
+            .get(roots[index].as_str())
+            .copied()
+            .unwrap_or(usize::MAX)
+    });
+    sorted
 }
 
 fn definition(

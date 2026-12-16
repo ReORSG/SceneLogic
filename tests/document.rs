@@ -1563,3 +1563,10 @@ fn button_wire_states_keep_explicit_atlas_storage_and_validate_uv() {
         Err(VisualError::Field("uv"))
     );
 }
+#[test]
+fn draft_root_order_preserves_unplaced_registry_entries() {
+    let roots = ["ui.image.a", "ui.image.b", "ui.image.c", "ui.image.d"].map(String::from);
+    let order = serde_json::json!(["ui.image.d", null, "ui.image.b", "ui.image.d"]);
+    let sorted = scene_logic::document::draft_root_order(&roots, order.as_array().unwrap());
+    assert_eq!(sorted, [1, 3, 0, 2]);
+}
