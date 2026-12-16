@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client integration `f2cdc770` and Tools integration `77760c7` use the shared
+button visual selector (S07/S09). Tests cover the pressed image without a
+scale and a scaled idle image with independent hit geometry. Two shared
+button tests, 314 Client and parity tests, and 42 Tools Node tests passed.
+Both consumers passed WASM Clippy with a Cargo override to `0846cc9`.
+
 The paired consumer verification was refreshed on parity branch `5f5a142`
 with the latest Client and Tools integration commits. The 129 Client Scene,
 animation and parity tests and 42 Tools Node tests passed. See

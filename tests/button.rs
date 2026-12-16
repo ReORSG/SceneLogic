@@ -1,5 +1,5 @@
 use scene_logic::button::{
-    ButtonError, ButtonGeometry, Edges, Part, TextureRole, pressed_transform,
+    ButtonError, ButtonGeometry, ButtonVisual, Edges, Part, TextureRole, pressed_transform,
 };
 use scene_logic::geometry::Affine;
 use scene_logic::uv::{TextureSize, UvRect};
@@ -60,7 +60,15 @@ fn variable_button_preserves_edges_and_reports_partial_final_tile() {
 #[test]
 fn press_scale_preserves_the_sprite_origin() {
     let idle = Affine::placement([32.0, -16.0], [2.0, 1.0], 0.0, [true, false]);
-    let pressed = pressed_transform(idle, 0.5).unwrap();
+    let resting = ButtonVisual::select(false, Some(0.5));
+    let image = ButtonVisual::select(true, None);
+    let scaled = ButtonVisual::select(true, Some(0.5));
+    assert_eq!(resting, ButtonVisual::Idle);
+    assert_eq!(image, ButtonVisual::PressedImage);
+    assert_eq!(resting.draw_transform(idle), Some(idle));
+    assert_eq!(image.draw_transform(idle), Some(idle));
+    assert_eq!(scaled, ButtonVisual::ScaledIdle(0.5));
+    let pressed = scaled.draw_transform(idle).unwrap();
     assert_eq!(pressed.project([0.0, 0.0]), idle.project([0.0, 0.0]));
     assert_eq!(pressed.project([2.0, 2.0]), idle.project([1.0, 1.0]));
     assert!(pressed_transform(idle, 0.0).is_none());
