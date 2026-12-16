@@ -167,6 +167,16 @@ impl<'a> Graph<'a> {
             .collect()
     }
 
+    /// Closes viewports opened by ordinary buttons until an input opens them.
+    /// A toggle can still make a viewport visible through the normal graph edges.
+    pub fn close_button_opened_groups(&mut self, groups: impl IntoIterator<Item = &'a str>) {
+        for group in groups {
+            if let Some(open) = self.initial_groups.get_mut(group) {
+                *open = false;
+            }
+        }
+    }
+
     pub fn propose_toggle(
         &self,
         name: &'a str,

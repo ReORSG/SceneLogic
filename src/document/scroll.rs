@@ -66,6 +66,17 @@ pub fn scroll_commands(data: &Value) -> Result<Vec<(&str, GroupCommand)>, &'stat
         .collect()
 }
 
+pub fn button_opened_groups(data: &Value) -> impl Iterator<Item = &str> {
+    data["events"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|event| match scroll_event(event).ok()? {
+            (group, GroupCommand::Show | GroupCommand::Toggle) => Some(group),
+            (_, GroupCommand::Hide) => None,
+        })
+}
+
 /// Decodes one authored scroll command without requiring the surrounding asset.
 pub(crate) fn scroll_event(event: &Value) -> Result<(&str, GroupCommand), &'static str> {
     let group = event["group"]

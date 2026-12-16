@@ -56,10 +56,18 @@ impl SceneDocument {
                 },
             );
         }
-        Graph::with_events(nodes, groups.into_keys().collect(), |name, _| {
+        let mut graph = Graph::with_events(nodes, groups.into_keys().collect(), |name, _| {
             events.remove(name).unwrap_or_default()
         })
-        .map_err(DocumentVisibilityError::Graph)
+        .map_err(DocumentVisibilityError::Graph)?;
+        graph.close_button_opened_groups(
+            layout
+                .nodes
+                .iter()
+                .filter(|(reference, _)| reference.parts().0 == Kind::Button)
+                .flat_map(|(_, node)| super::scroll::button_opened_groups(node.data)),
+        );
+        Ok(graph)
     }
 }
 

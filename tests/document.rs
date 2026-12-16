@@ -589,7 +589,7 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
         serde_json::json!({
             "px":0,"py":0,"sx":1,"sy":1,"rotate":0,
             "state":{"idle":source,"on push":source},
-            "events":[{"type":"hide_scroll_group","group":"panel"}],
+            "events":[{"type":"hide_scroll_group","group":"panel"},{"type":"show_scroll_group","group":"reveal"}],
             "transition":{"mode":"conditional","routes":[{"condition":"ready","scene":"home"}]}
         }),
     );
@@ -599,6 +599,13 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
             "px":0,"py":0,"width":20,"height":20,"scroll_x":false,"scroll_y":false,"members":[]
         }),
     );
+    document
+        .scroll_groups
+        .insert("reveal".into(), document.scroll_groups["panel"].clone());
+    let layout = document.layout().unwrap();
+    let graph = document.visibility_graph(&layout).unwrap();
+    let initial = graph.visibility(&graph.initial_on(), &Default::default());
+    assert_eq!(initial.groups, [("panel", true), ("reveal", false)].into());
     let prepared = document
         .prepare(OutputLimits {
             max_side: 8192,
@@ -646,9 +653,10 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
     };
     let mut overrides = Default::default();
     intent
-        .apply_scroll(&[("panel", true)].into(), &mut overrides)
+        .apply_scroll(&initial.groups, &mut overrides)
         .unwrap();
     assert_eq!(overrides.get("panel"), Some(&false));
+    assert_eq!(overrides.get("reveal"), Some(&true));
     assert_eq!(intent.action, Some("start_action"));
     let mut delegated = intent.begin_action().unwrap();
     assert_eq!(delegated.delegate(), Ok(()));
