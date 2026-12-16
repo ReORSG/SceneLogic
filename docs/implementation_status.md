@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools `d506ee7` filters external atlas candidates in strict Scene
+diagnostics using the shared runtime dictionary format policy. Invalid
+texture metadata is rejected as in Client. Tools' standalone viewer
+still resolves its authoring formats. The native build, Clippy,
+formatting, 52 Tools Node tests and 54 consumer comparisons passed.
+
 Tools `45dd273` consumes the shared atlas page names for strict Scene
 diagnostics. The comparison fixture distinguishes a texture page
 from an ordinary sprite whose name ends in PNG. Native build, Clippy,

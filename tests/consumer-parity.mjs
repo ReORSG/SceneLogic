@@ -771,9 +771,9 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     // The lookup tests file availability. The decoder does not run here.
     await writeFile(join(root, "ui", file), "");
   }
-  const resolve = (pages = ["page.png"]) => {
+  const resolve = (pages = ["page.png"], runtime = false) => {
     const result = runTools("resolve-atlas-texture", {
-      root, filename: "ui/hero.plist", metadata, pages,
+      root, filename: "ui/hero.plist", metadata, pages, runtime,
     });
     assert.equal(result.status, 0, result.stderr);
     return JSON.parse(result.stdout);
@@ -786,6 +786,13 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.deepEqual(resolve([]), {});
   assert.equal(resolve().path.replaceAll("\\", "/"), tiers[3][0]);
   assert.equal(resolve(["page.png", "page.png"]).path.replaceAll("\\", "/"), tiers[3][0]);
+  await writeFile(join(root, "ui", "hero.webp"), "");
+  assert.equal(resolve().path.replaceAll("\\", "/"), "ui/hero.webp");
+  assert.equal(resolve(["page.png"], true).path.replaceAll("\\", "/"), "ui/page.png");
+  assert.deepEqual(resolve([], true), {});
+  assert.equal(runTools("resolve-atlas-texture", {root, filename:"ui/hero.plist",
+    metadata:{textureFileName:null},pages:[],runtime:true}).status, 1);
+  await rm(join(root, "ui", "hero.webp"));
   await writeFile(join(root, "ui", "second.webp"), "");
   assert.deepEqual(resolve(["page.png", "second.webp"]), {ambiguous: true});
   const [unsafe] = client.read_xml_plist_atlas(JSON.stringify(external),
