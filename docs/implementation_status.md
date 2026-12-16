@@ -1,11 +1,11 @@
 # SceneLogic implementation status
 
 `SceneLayout::draw_order` includes `background.main` before the validated
-visual layers and is used by the prepared frame. The layout test verifies
-that nested layers retain their order and audio stays outside the draw
-list. Client `b78b9c03` already consumes a Rust-provided order that includes
-the background, with the shared iterator available after the next pin.
-The 28 layout and document tests, Clippy, and formatting passed.
+visual layers and is used by the prepared frame. Client `d9c4a0c9` and the
+Tools saved Scene preview in `7b60e72` use the same iterator at pin
+`7cf536f`. The 52 Tools tests and 55 consumer comparisons passed. The
+comparison covers a background followed by nested layers through both
+adapters. Tools editable drafts still use the draft layer path.
 
 Client `55d71f23` uses shared viewport validation before reading draw
 patches. Tools `f07b3c0` skips Canvas drawing when the shared viewport

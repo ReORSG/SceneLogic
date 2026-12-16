@@ -1505,6 +1505,14 @@ test("Client and Tools merge root order with nested absolute layers", async () =
     const saved = runTools("preview-scene-document", scene);
     assert.equal(saved.status, 0, saved.stderr);
     assert.deepEqual(JSON.parse(saved.stdout).layers, result.value.order);
+    const withBackdrop = {...scene, assets: {...scene.assets,
+      background: {main: {file: "./assets/ui/backdrop.png"}}}};
+    const clientBackdrop = JSON.parse(view.call("initialize", JSON.stringify([withBackdrop])));
+    assert.equal(clientBackdrop.ok, true, clientBackdrop.error);
+    const toolsBackdrop = runTools("preview-scene-document", withBackdrop);
+    assert.equal(toolsBackdrop.status, 0, toolsBackdrop.stderr);
+    assert.deepEqual(clientBackdrop.value.order, ["background.main", ...result.value.order]);
+    assert.deepEqual(JSON.parse(toolsBackdrop.stdout).layers, clientBackdrop.value.order);
     const reserved = {...scene, scene: "scene_index"};
     assert.match(runTools("preview-scene-document", reserved).stderr, /scene version or name mismatch/);
     assert.match(JSON.parse(client.validate_scene(JSON.stringify(reserved), reserved.scene)).error,
