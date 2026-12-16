@@ -282,6 +282,7 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
         "settings": tool_settings,
         "texture": [20, 10],
         "default_display": -1,
+        "display_count": 2,
         "display_keys": [[0, -1], [30, 0], [90, 1], [100, -1], [100, 1], [180, null]],
         "samples": [
             {"frame": 29, "matrix": owner.0, "tint": [255, 255, 255, 255]},
@@ -341,25 +342,26 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
         key(180.0, -1),
     ];
     let timeline = Timeline::from_legacy_export(&keys).unwrap();
-    assert_eq!(timeline.visible_since(90.0, -1), Some(30.0));
+    assert_eq!(timeline.visible_since(90.0, -1, 2), Some(30.0));
     assert_eq!(
         emitter
-            .sample_visible(&timeline, -1, 90.0, [20, 10], owner)
+            .sample_visible(&timeline, -1, 2, 90.0, [20, 10], owner)
             .unwrap(),
         particles,
     );
-    assert_eq!(timeline.visible_since(100.0, -1), Some(100.0));
+    assert_eq!(timeline.visible_since(100.0, -1, 2), Some(100.0));
     for frame in [0.0, 100.0, 180.0] {
         assert!(
             emitter
-                .sample_visible(&timeline, -1, frame, [20, 10], owner)
+                .sample_visible(&timeline, -1, 2, frame, [20, 10], owner)
                 .unwrap()
                 .is_empty()
         );
     }
     let empty = Timeline::new(&[]).unwrap();
-    assert_eq!(empty.visible_since(90.0, 0), Some(0.0));
-    assert_eq!(empty.visible_since(90.0, -1), None);
+    assert_eq!(empty.visible_since(90.0, 0, 1), Some(0.0));
+    assert_eq!(empty.visible_since(90.0, -1, 1), None);
+    assert_eq!(empty.visible_since(90.0, 1, 1), None);
     assert_eq!(
         emitter.sample(90.0, 30.0, [20, 10], owner).unwrap(),
         particles

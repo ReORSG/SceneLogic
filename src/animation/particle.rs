@@ -48,6 +48,7 @@ struct RasterRequest {
     settings: serde_json::Value,
     texture: [u32; 2],
     default_display: i32,
+    display_count: usize,
     display_keys: Vec<(f64, Option<i32>)>,
     samples: Vec<RasterSample>,
 }
@@ -90,6 +91,7 @@ pub fn raster_samples_json(input: &str) -> Result<String, String> {
                 .sample_visible(
                     &timeline,
                     request.default_display,
+                    request.display_count,
                     sample.frame,
                     request.texture,
                     Affine(sample.matrix),
@@ -145,6 +147,7 @@ impl GravityEmitter {
         &self,
         timeline: &Timeline<'_>,
         default_display: i32,
+        display_count: usize,
         world_frame: f64,
         texture: [u32; 2],
         owner: Affine,
@@ -152,7 +155,7 @@ impl GravityEmitter {
         if !world_frame.is_finite() {
             return Err(ParticleError::InvalidTime);
         }
-        match timeline.visible_since(world_frame, default_display) {
+        match timeline.visible_since(world_frame, default_display, display_count) {
             Some(start) => self.sample(world_frame, start, texture, owner),
             None => Ok(Vec::new()),
         }

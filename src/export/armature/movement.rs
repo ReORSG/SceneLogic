@@ -138,9 +138,11 @@ impl<'a> ArmatureMovement<'a> {
                     (pose.matrix.compose(display.skin.matrix()), None)
                 }
                 PARTICLE_DISPLAY => {
-                    let start = self
-                        .timeline(bone.name)?
-                        .visible_since(sample.frame, bone.display);
+                    let start = self.timeline(bone.name)?.visible_since(
+                        sample.frame,
+                        bone.display,
+                        bone.displays.len(),
+                    );
                     (pose.matrix, start.map(|start| [sample.frame, start]))
                 }
                 _ => continue,

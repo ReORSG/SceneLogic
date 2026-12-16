@@ -132,7 +132,7 @@ fn armature_particle_pose_uses_the_bone_transform_and_visible_interval() {
     ]}],"animation_data":[{"name":"hero","mov_data":[{"name":"flash","dr":300,
         "mov_bone_data":[{"name":"body","frame_data":[
             {"fi":0,"dI":-1},{"fi":30,"dI":0},{"fi":90,"dI":1},
-            {"fi":120,"dI":-1},{"fi":150,"dI":1}
+            {"fi":120,"dI":99},{"fi":150,"dI":1}
         ]}]}]}]}"#;
     let document = ExportDocument::parse(fixture, 4096).unwrap();
     let movement = document.armature_movement(None, "flash").unwrap();

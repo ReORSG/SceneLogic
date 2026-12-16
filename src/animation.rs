@@ -217,12 +217,21 @@ impl<'a> Timeline<'a> {
 
     /// Returns the start of the current visible interval for a particle
     /// display. Use authored display indices before checking asset availability.
-    pub fn visible_since(&self, at: f64, default_display: i32) -> Option<f64> {
+    pub fn visible_since(
+        &self,
+        at: f64,
+        default_display: i32,
+        display_count: usize,
+    ) -> Option<f64> {
         if !at.is_finite() {
             return None;
         }
-        let visible = |key: &Keyframe| key.display.unwrap_or(default_display) >= 0;
-        let initial = self.0.first().map_or(default_display >= 0, visible);
+        let in_range = |display| usize::try_from(display).is_ok_and(|index| index < display_count);
+        let visible = |key: &Keyframe| in_range(key.display.unwrap_or(default_display));
+        let initial = self
+            .0
+            .first()
+            .map_or_else(|| in_range(default_display), visible);
         let mut start = initial.then_some(0.0);
         for key in self.0.iter().take_while(|key| key.frame <= at) {
             if visible(key) {
