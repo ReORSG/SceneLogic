@@ -1207,10 +1207,10 @@ test("Tools and Client retain their scroll target policies at overlapping viewpo
   const preview = await loadPreview();
   const a = {px: 0, py: 0, width: 100, height: 80, x: 0, y: 0};
   const b = {...a, px: 25};
-  const groups = [["a", a], ["b", b]];
+  const groups = [["a", a], ["b", b], ["edge", {...a, px: -640}]];
   const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
   const pick = (x, showB) => {
-    const visible = {a: true, b: showB};
+    const visible = {a: true, b: showB, edge: true};
     const bytes = new TextEncoder().encode(JSON.stringify(groups.map(([name, g]) =>
       [visible[name], g.px, g.py, g.width, g.height])));
     const ptr = preview.preview_layout_buffer(bytes.length);
@@ -1227,6 +1227,8 @@ test("Tools and Client retain their scroll target policies at overlapping viewpo
   assert.deepEqual(pick(640, true), ["b", null]);
   assert.deepEqual(pick(640, false), ["a", "a"]);
   assert.deepEqual(pick(716, true), [null, null]);
+  assert.deepEqual(pick(0, true), ["edge", "edge"]);
+  assert.deepEqual(pick(-1, true), [null, null]);
 });
 
 test("Client and Tools apply scroll group commands atomically", async () => {

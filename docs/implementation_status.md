@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Tools `db11147` uses the shared viewport clip to select a wheel target
+within the visible Scene. The comparison test covers a scroll group
+straddling the canvas edge and preserves each consumer's overlap policy.
+The preview WASM build, Clippy, formatting and 54 consumer parity tests passed.
+
 Tools `edd4545` converts browser pointer coordinates to the editor canvas
 inside its Rust adapter before applying the shared inverse transforms.
 The WASM comparison test now passes a nonzero browser origin and
