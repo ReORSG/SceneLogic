@@ -11,9 +11,9 @@ order. Root critical and prefetch lists address root assets; embedded loading
 flags belong to their owning show definition.
 
 Positions use a centered 1280 by 720 Scene, with positive X rightward and
-positive Y upward. UV uses a top-left origin. Geometry can use either the
-continuous extent or restored integral pixel edges while compatibility is
-being checked. The draw path applies the viewport projection and scroll
+positive Y upward. UV uses a top-left origin. Ordinary image, repeat button
+and slice geometry restore integral pixel edges using nearest-even rounding.
+The draw path applies the viewport projection and scroll
 clip; hit testing uses its inverse and the idle placement matrix.
 
 Logical resource paths begin with ./assets/. Directory case remains

@@ -98,13 +98,6 @@ impl UvRect {
         PixelRect::new([x0, y0], [x1 - x0, y1 - y0], texture)
     }
 
-    pub fn continuous_extent(self, texture: TextureSize) -> [f64; 2] {
-        let [u0, v0, u1, v1] = self.0;
-        let [width, height] = texture.extent();
-        // The current Client's normal image geometry uses the continuous UV span.
-        [(u1 - u0) * width, (v1 - v0) * height]
-    }
-
     pub fn background_cover(texture: TextureSize) -> Self {
         let [width, height] = texture.extent();
         // Scale to cover, then take the centered Scene extent / scaled texture extent.
