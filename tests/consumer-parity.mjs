@@ -184,6 +184,14 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
   });
   assert.equal(negativeZero.status, 0, negativeZero.stderr);
   assert.deepEqual(JSON.parse(negativeZero.stdout), draws.slice(0,1));
+  for (const [blend, expected] of [[[776,0],[776,0]],[[770,776],null],[[770.5,1],null]]) {
+    const changed = structuredClone(request);
+    changed.frames = [0];
+    changed.tracks[0].keys[0].blend = blend;
+    const result = runTools("animation-bone-draws", changed);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout)[0][0][4], expected);
+  }
 });
 
 test("Tools samples fractional Armature frames without advancing discrete keys", () => {

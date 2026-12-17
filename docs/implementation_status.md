@@ -1,5 +1,17 @@
 # SceneLogic implementation status
 
+SceneLogic exposes stable authored key indices for strict runtime and legacy
+viewer timelines (`e8ec676`, S17). Its strict ExportJson movement decoder
+uses those indices. Tools moves preview timeline sorting and source duration
+normalization into its native Rust bridge (`f53e81b`). Both consumers use
+shared blend-factor validation (`0ca28cae`, `ed2fb8f`), retaining explicit
+zero and rejecting invalid destination factors. Client prepares its hierarchy
+from the validated value directly (`8380b433`). Both consumers currently pin
+`76ea70a`; their ordering adapters can adopt the new shared API when available.
+The 21 shared tests, 13 Client animation tests, four consumer comparisons and
+one Tools movement layout test passed. Clippy passed for all three crates.
+The 15 Pillow-dependent Tools tests were skipped.
+
 Client resource preflight and runtime use the same raw structure input
 framing and dependency validation (`549bc2f4`, S25). Prepared Quest movement
 reuse checks both structure digests and the selected Armature (`9ef65149`).
