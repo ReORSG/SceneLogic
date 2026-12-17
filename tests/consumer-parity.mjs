@@ -130,6 +130,33 @@ test("Tools updates background button sounds during typed Scene audio edits", ()
   assert.deepEqual(after.prefetch, []);
 });
 
+test("Tools registers and updates audio with shared loading and reference decisions", () => {
+  const document = {version:2, scene:"draft", assets:{bgm:{}, se:{}, background:{}, animation:{},
+    ui:{image:{}, button:{start:{se:"tap"}}, window:{}, "toggle button":{}}},
+    asset_order:["ui.button.start"], critical:[], prefetch:[]};
+  const request = {document, kind:"se", previous:null, name:"tap", file:"./assets/tap.wav", critical:true, prefetch:false};
+  const added = runTools("edit-audio-registration", request);
+  assert.equal(added.status, 0, added.stderr);
+  const registered = JSON.parse(added.stdout);
+  assert.deepEqual(registered.assets.se, {tap:{file:"./assets/tap.wav"}});
+  assert.deepEqual(registered.asset_order, document.asset_order);
+  assert.deepEqual(registered.critical, ["se.tap"]);
+  registered.assets.se.tap.note = "preserved when only the name changes";
+  const change = {...request,document:registered,previous:"tap",name:"confirm",file:null,critical:false,prefetch:true};
+  const renamed = runTools("edit-audio-registration", change);
+  assert.equal(renamed.status, 0, renamed.stderr);
+  const next = JSON.parse(renamed.stdout);
+  assert.deepEqual(next.assets.se, {confirm:registered.assets.se.tap});
+  assert.equal(next.assets.ui.button.start.se, "confirm");
+  assert.deepEqual(next.critical, []);
+  assert.deepEqual(next.prefetch, ["se.confirm"]);
+  const replaced = runTools("edit-audio-registration", {...change,document:next,previous:"confirm",file:"./assets/confirm.hca"});
+  assert.equal(replaced.status, 0, replaced.stderr);
+  assert.deepEqual(JSON.parse(replaced.stdout).assets.se.confirm, {file:"./assets/confirm.hca"});
+  assert.notEqual(runTools("edit-audio-registration", {...request,document:registered}).status, 0);
+  assert.notEqual(runTools("edit-audio-registration", {...request,file:"./assets/not_audio.png"}).status, 0);
+});
+
 test("Tools rewrites a validated scroll group and its button commands together", () => {
   const settings = {px:0,py:0,width:320,height:240,scroll_x:false,scroll_y:true,members:["ui.image.cell"]};
   const document = {version:2, scene:"scroll_scene", assets:{bgm:{}, se:{}, background:{}, animation:{},

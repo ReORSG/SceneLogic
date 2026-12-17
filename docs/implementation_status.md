@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools applies audio registration changes through a Rust transaction
+(`b35ae3c`, S20/S22). New sounds use shared root insertion and loading flags;
+renames use the shared document reference rewrite. Replacements retain the
+authoring path and format policy, and the editor preserves registry order.
+All 64 consumer parity tests passed, including insert, rename, replacement,
+loading flag changes, and invalid input. Native and WASM builds, native
+Clippy and syntax checks passed. Live WebView interaction is unverified.
+
 Tools creates an exclusive toggle row through shared root insertion and
 toggle grouping (`dfb6735`, S22). The native adapter calculates positions
 using the existing editor spacing and rounding policy, validates the layout
