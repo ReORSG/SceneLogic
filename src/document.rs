@@ -33,7 +33,7 @@ pub use button::{
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use frame::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState, SceneFrame};
 pub use isometric::{IsometricBinding, IsometricBindingError};
-pub use layout::{DocumentLayoutError, draft_root_order, draft_show_links};
+pub use layout::{DocumentLayoutError, draft_root_order, draft_show_links, draft_visual_order};
 pub use loading::{
     DocumentLoadError, LoadDiagnostics, asset_dependencies, embedded_particle_plists,
 };
