@@ -1386,7 +1386,8 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     call("initialize", scene);
     call("scroll", "list", -25, 20);
     const matrix = [1, 0, 0, 1, -80, 50];
-    const [{node:prepared}] = call("spriteNodes", [[reference, matrix]], null);
+    const resources = {[reference]:{matrix, states:["normal"], ready:true}};
+    const [{node:prepared}] = call("frameNodes", resources, null);
     assert.deepEqual(prepared.clip, clip);
     preview.sprite_geometry(-80, 50, 1, 1, 0, 0, 1);
     assert.equal(preview.sprite_apply_scroll(25, 20), 1);
@@ -1404,7 +1405,7 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
     scene.scroll_groups.list.scroll_x = true;
     call("initialize", scene);
     call("scroll", "list", -25, 20);
-    const [{node:bothAxes}] = call("spriteNodes", [[reference, matrix]], null);
+    const [{node:bothAxes}] = call("frameNodes", resources, null);
     assert.deepEqual(bothAxes.matrix, shifted.matrix);
     assert.deepEqual(bothAxes.clip, clip);
     const shiftedHitNode = {...bothAxes, geometry:shifted.geometry};
