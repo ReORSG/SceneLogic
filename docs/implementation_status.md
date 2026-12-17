@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Independent Client sprite states and repeat parts become runnable together
+(`3dde8a9b`, S15), so the file queue can apply declared priority within a
+single binding. Geometry and diagnostics consume results in authored order;
+failed or cancelled loads release images completed before or after failure.
+`FileReadOrder` owns its plan data for reuse across browser read batches
+(`805e9ea`), pending adoption when the consumer pin includes it. The 71
+Client Scene runtime tests and four shared loading tests passed.
+
 Client includes attached sound effects in each owner's Scene entry, prefetch
 and newly visible critical toggle dependency closure (`b9357e95`, S15).
 The shared load plan propagates priority, and each effect has its own
