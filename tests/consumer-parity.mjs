@@ -1371,6 +1371,18 @@ test("Client and Tools agree on scroll clip bounds and edge hits", async () => {
       assert.equal(render("hit", hitNode, viewport, origin, px, py), expected);
       assert.equal(pick([[px, py]], [candidate]) === 0, expected);
     }
+    scene.scroll_groups.list.scroll_x = true;
+    call("initialize", scene);
+    call("scroll", "list", -25, 20);
+    const [{node:bothAxes}] = call("spriteNodes", [[reference, matrix]], null);
+    assert.deepEqual(bothAxes.matrix, shifted.matrix);
+    assert.deepEqual(bothAxes.clip, clip);
+    const shiftedHitNode = {...bothAxes, geometry:shifted.geometry};
+    const points = [[575, 280, true], [595, 300, true], [596, 290, false], [560, 290, false]];
+    for (const [px, py, expected] of points) {
+      assert.equal(render("hit", shiftedHitNode, viewport, origin, px, py), expected);
+      assert.equal(pick([[px, py]], [scrolledCandidate]) === 0, expected);
+    }
   } finally {
     sceneView.free();
   }
