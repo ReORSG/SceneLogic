@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools calculates UV handles and crop gestures in Rust/WASM (`ec9006e`,
+S06/S22). The shared affine projection maps the handles and the pointer;
+drag updates preserve the initial rectangle and validate the resulting
+positive, bounded pixel extent through `PixelRect`. Browser capture and
+gesture cancellation remain in the editor. All 44 Scene editor adapter
+tests and three shared UV tests passed, including reverse drawing, edge
+clamping, resizing, authored UV conversion and ending a drag. WASM build
+and Clippy passed. Live WebView drag interaction remains unverified.
+
 Tools calculates slice editor mode changes and guide interaction in
 Rust/WASM (`57ddb9e`, S08/S22). Both editor entry points use the same
 active-edge normalization. Guide selection measures CSS-pixel distance,
