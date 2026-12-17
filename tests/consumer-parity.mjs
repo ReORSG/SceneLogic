@@ -184,6 +184,10 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
   });
   assert.equal(negativeZero.status, 0, negativeZero.stderr);
   assert.deepEqual(JSON.parse(negativeZero.stdout), draws.slice(0,1));
+  const reordered = runTools("animation-bone-draws", {...request, parents:[1,null], tracks:[...request.tracks].reverse()});
+  assert.equal(reordered.status, 0, reordered.stderr);
+  assert.deepEqual(JSON.parse(reordered.stdout), draws.map(pose => [...pose].reverse()));
+  assert.notEqual(runTools("animation-bone-draws", {...request, parents:[1,0]}).status, 0);
   for (const [blend, expected] of [[[776,0],[776,0]],[[770,776],null],[[770.5,1],null]]) {
     const changed = structuredClone(request);
     changed.frames = [0];
@@ -1939,6 +1943,16 @@ test("Client imports Armature bones with the shared parent-first order", () => {
   assert.deepEqual(armature.bones.map(bone => bone.name), ["child", "other", "parent"]);
   assert.deepEqual(armature.order, [2, 0, 1]);
   assert.equal(armature.bones[1].dI, 2 ** 32);
+  const frames = [{fi:5.75,x:57},{fi:1,x:10},{fi:3,x:30}];
+  document.animation_data = [{name:"actor", mov_data:[{name:"walk", dr:0,
+    mov_bone_data:[{name:"child", frame_data:frames}]}]}];
+  const movement = parse().value.armatures[0].movements[0];
+  const native = runTools("animation-movement-layouts", [[0,[frames.map(frame => frame.fi)]]]);
+  assert.equal(native.status, 0, native.stderr);
+  const [[duration, [order]]] = JSON.parse(native.stdout);
+  assert.equal(movement.duration, duration);
+  assert.deepEqual(movement.timelines[0][1].frames.map(({fi,x}) => [fi,x]),
+    order.map(index => [frames[index].fi,frames[index].x]));
   document.armature_data[0].bone_data[0].parent = "missing";
   assert.match(parse().error, /Unknown bone parent/);
 });
