@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools validates numeric transform input, adjusts scale fields by wheel,
+converts rotation units and calculates new asset placement in Rust/WASM
+(`a7871b3`, S05/S22). The existing editor bounds, grid rounding and
+rotation operation order are preserved, using the shared Scene dimensions.
+All 55 Scene editor adapter tests, WASM build and Clippy passed. Live
+WebView form interaction remains unverified.
+
 Tools calculates scroll viewport editor handles, border hits and drag
 positions in Rust/WASM (`34eb2f0`, S09/S22). Handle placement uses the
 shared affine camera and rectangle hit contract; the host supplies measured
