@@ -152,28 +152,6 @@ impl ScrollViewport {
         let next = self.position(std::array::from_fn(|axis| position.0[axis] + delta[axis]))?;
         Some(self.clamp(next, content))
     }
-
-    pub fn wheel(
-        self,
-        position: ScrollPosition,
-        view: Viewport,
-        surface_delta: [f64; 2],
-    ) -> Option<ScrollPosition> {
-        if !view.scale.is_finite()
-            || view.scale <= 0.0
-            || !surface_delta.into_iter().all(f64::is_finite)
-        {
-            return None;
-        }
-        // Convert a surface wheel delta to logical offset by dividing by viewport scale.
-        self.position(std::array::from_fn(|axis| {
-            if self.axes[axis] {
-                position.0[axis] + surface_delta[axis] / view.scale
-            } else {
-                0.0
-            }
-        }))
-    }
 }
 
 /// Selects the last registered visible viewport containing the pointer.
@@ -217,23 +195,6 @@ pub fn wheel_delta(
     } else {
         [0.0, -delta]
     })
-}
-
-pub fn unique_scroll_target<'a>(
-    view: Viewport,
-    surface_point: [f64; 2],
-    groups: &BTreeMap<&'a str, ScrollViewport>,
-    visible: &BTreeMap<&str, bool>,
-) -> Option<&'a str> {
-    if !view.surface_clip(None)?.contains(surface_point) {
-        return None;
-    }
-    let point = view.surface_to_scene(surface_point)?;
-    let mut hits = groups
-        .iter()
-        .filter(|(name, group)| visible.get(**name) == Some(&true) && group.rect.contains(point));
-    let (&name, _) = hits.next()?;
-    hits.next().is_none().then_some(name)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

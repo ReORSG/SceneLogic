@@ -2,7 +2,7 @@ use scene_logic::drawing::Rect;
 use scene_logic::geometry::{Affine, Viewport};
 use scene_logic::scroll::{
     CommandError, GroupCommand::*, MemberError, ScrollViewport, apply_group_commands,
-    membership_index, unique_scroll_target,
+    membership_index,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -85,45 +85,17 @@ fn button_commands_validate_atomically_and_can_hide_their_own_group() {
 }
 
 #[test]
-fn scroll_moves_content_in_scene_units_and_rejects_ambiguous_hits() {
+fn scroll_validates_viewports_membership_and_placement() {
     let group = ScrollViewport::new([0.0, 0.0], [100.0, 100.0], [true, false]).unwrap();
-    let view = Viewport::show_all([640.0, 360.0], [0.0; 4]).unwrap();
-    assert_eq!(
-        unique_scroll_target(
-            view,
-            [320.0, 180.0],
-            &BTreeMap::from([("a", group)]),
-            &BTreeMap::from([("a", true)])
-        ),
-        Some("a")
-    );
-    assert_eq!(
-        unique_scroll_target(
-            view,
-            [320.0, 180.0],
-            &BTreeMap::from([("a", group), ("b", group)]),
-            &BTreeMap::from([("a", true), ("b", true)])
-        ),
-        None
-    );
-    let position = group.wheel(Default::default(), view, [25.0, 20.0]).unwrap();
-    assert_eq!(position.offset(), [50.0, 0.0]);
-    assert_eq!(
-        group.wheel(Default::default(), view, [25.0, f64::MAX]),
-        Some(position)
-    );
-    assert!(
-        group
-            .wheel(Default::default(), view, [f64::MAX, 20.0])
-            .is_none()
-    );
     let content = Some(Rect {
         origin: [-50.0, -50.0],
         size: [120.0, 100.0],
     });
     assert_eq!(group.offset_limits(content), [[0.0, 20.0], [0.0, 0.0]]);
     assert_eq!(group.offset_limits(None), [[0.0; 2]; 2]);
-    let position = group.clamp(position, content);
+    let position = group
+        .move_offset(Default::default(), [50.0, 0.0], content)
+        .unwrap();
     assert_eq!(
         position.move_content(Affine::IDENTITY).project([0.0, 0.0]),
         [-20.0, 0.0]
