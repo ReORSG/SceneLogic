@@ -1337,6 +1337,22 @@ test("Client and Tools project and hit the same transformed image", async () => 
   assert.deepEqual(scales(), [1,32]);
   assert.equal(preview.editor_transform_begin(NaN, 0, 1, 1, 0, 0, 0), 0);
   assert.equal(preview.editor_transform_scale(1, 1, 0), 0);
+  const snapResult = () => Array.from({length:4},(_,index)=>preview.editor_snap_value(index));
+  assert.equal(preview.editor_snap(-15,15,10,1,0,0),1);
+  assert.deepEqual(snapResult(),[-10,20,NaN,NaN]);
+  const extent = [[-10,-5,10,5],[1,1]];
+  const peers = [[[100,50],extent],[[200,100],extent]];
+  const snapInput = new TextEncoder().encode(JSON.stringify([extent,peers]));
+  const snapPtr = preview.preview_layout_buffer(snapInput.length);
+  new Uint8Array(preview.memory.buffer,snapPtr,snapInput.length).set(snapInput);
+  assert.equal(preview.editor_snap(79,38,1,1,1,0),1);
+  assert.deepEqual(snapResult(),[80,40,90,45]);
+  assert.equal(preview.editor_snap(147,77,1,1,0,1),1);
+  assert.deepEqual(snapResult(),[150,75,150,75]);
+  assert.equal(preview.editor_snap(140,65,1,2,0,1),1);
+  assert.deepEqual(snapResult(),[140,65,NaN,NaN]);
+  assert.equal(preview.editor_snap(0,0,0,1,0,0),0);
+  assert.deepEqual(snapResult(),[NaN,NaN,NaN,NaN]);
 });
 
 test("Tools attached text reflects its offset while keeping glyphs readable", async () => {

@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools calculates editor drag snapping in Rust/WASM (`ca863dc`, S05/S22).
+Grid rounding, nearest edge and center alignment, adjacent-center midpoint
+selection, zoom-dependent tolerance and guide positions retain the existing
+editor policy. The host supplies loaded source extents and visible peer
+positions. The consumer comparison covers negative grid ties, alignment,
+equal spacing, zoom tolerance and invalid input. All 66 parity tests,
+native and WASM builds, WASM Clippy and syntax checks passed. Live WebView
+drag interaction remains unverified.
+
 Tools calculates editor rotation and scale gestures in Rust/WASM
 (`ddaa4c9`, S05/S22). It unprojects the pointer through the shared affine
 placement to obtain rotation-local displacement, preserves the existing
