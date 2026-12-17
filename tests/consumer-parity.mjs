@@ -341,6 +341,25 @@ test("Tools classifies structure and material changes with the shared asset revi
   }
 });
 
+test("Tools frames structured pose settings with canonical JSON bytes", () => {
+  const request = {version:13, source:"01".repeat(32), dependencies:{"atlas.png":"02".repeat(32)},
+    parameters:["motion\n\"例", 1, 2]};
+  const field = value => {
+    const bytes = Buffer.from(value);
+    const size = Buffer.alloc(8);
+    size.writeBigUInt64BE(BigInt(bytes.length));
+    return Buffer.concat([size, bytes]);
+  };
+  const expected = Buffer.concat([Buffer.from("scene-derived-v1"), field("pose"),
+    Buffer.from([0,0,0,13]), Buffer.from(request.source,"hex"), Buffer.from([0,0,0,1]),
+    field("atlas.png"), Buffer.from(request.dependencies["atlas.png"],"hex"),
+    field(JSON.stringify(request.parameters))]).toString("hex");
+  const result = runTools("pose-cache-preimage", request);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout), expected);
+  assert.notEqual(runTools("pose-cache-preimage", {...request, parameters:["motion", -1, 2]}).status, 0);
+});
+
 test("Tools save validation uses the shared viewport dimension limits", async () => {
   const sizes = [["maximum", [7680, 4320]], ["wide", [7681, 10]],
     ["tall", [10, 4320.5]], ["tiny", [0.99, 1]], ["minimum", [1, 1]]];
