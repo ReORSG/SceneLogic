@@ -1016,8 +1016,7 @@ test("Client and Tools compare normal image geometry, UV editing and background 
     assert.ok(Math.abs(actualHeight - height) < 1e-12);
   };
   assertExtent(uv, w, h);
-  // Existing Client normal images retain the continuous span at fractional edges.
-  assertExtent(authored, 6, 5);
+  assertExtent(authored, w, h);
   assert.deepEqual([w, h], [6, 4]);
   const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
   const origin = {left: 0, top: 0};
@@ -1030,15 +1029,15 @@ test("Client and Tools compare normal image geometry, UV editing and background 
   const clientFractional = normalGeometry(authored);
   const clientInteger = normalGeometry(uv);
   preview.sprite_geometry(0, 0, 1, 1, 0, 0, 1);
-  for (const [point, fractionalHit, integerHit] of [
-    [[640, 360], true, true],
-    [[640, 357.75], true, false],
-    [[640, 362.25], true, false],
-    [[640, 363], false, false],
+  for (const [point, expected] of [
+    [[640, 360], true],
+    [[640, 357.75], false],
+    [[640, 362.25], false],
+    [[640, 363], false],
   ]) {
-    assert.equal(clientHit(clientFractional, point), fractionalHit);
-    assert.equal(clientHit(clientInteger, point), integerHit);
-    assert.equal(Boolean(preview.sprite_hit(...point, -w / 2, -h / 2, w / 2, h / 2)), integerHit);
+    assert.equal(clientHit(clientFractional, point), expected);
+    assert.equal(clientHit(clientInteger, point), expected);
+    assert.equal(Boolean(preview.sprite_hit(...point, -w / 2, -h / 2, w / 2, h / 2)), expected);
   }
   preview.preview_uv_projection(10, 8, 100, 40, 20, 32);
   assert.deepEqual([preview.preview_uv_project(5, 3, 0), preview.preview_uv_project(5, 3, 1)], [110, 52]);

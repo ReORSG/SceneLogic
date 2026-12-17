@@ -1,5 +1,10 @@
 # SceneLogic implementation status
 
+Client ordinary image geometry now restores UVs through the same pixel
+rectangle conversion as Tools (a75ee071, S06). Both consumers use the
+restored pixel extent for hit tests. All 60 cross-consumer parity tests
+and 11 Client geometry/render tests passed.
+
 Both consumers now pin `8a83a18`. Tools uses the shared draft root ordering,
 canonical raster-key serialization, and scroll placement. Client now uses
 the same `ScrollViewport::place` API for scroll translation and clipping

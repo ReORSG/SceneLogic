@@ -12,22 +12,15 @@ boundary.
 
 ## S06 UV and texture geometry
 
-Tools restores integer pixel edges using nearest-even rounding. Client uses
-that rule for sliced windows and repeat buttons. Its usual image geometry
-uses the continuous normalized span to obtain the displayed size. SceneLogic
-now exposes both operations explicitly. Pixel-authored UV uses ten decimal
-places and the left/top-inclusive, right/bottom-exclusive pixel rectangle.
-
-Consumer integration must compare actual dimensions and hit geometry before
-changing the default operation for ordinary images. The synthetic
-cross-consumer test uses a 10×8 texture. UV boundaries authored from integer
-pixels yield the same dimensions within floating-point precision. The
-fractional UV `[0.25, 0.1875, 0.85, 0.8125]` yields 6×5 in Client and 6×4 in
-Tools. For a sprite centered in the scene at unit scale, Client hits at a
-vertical distance of 2.25 pixels from the center and Tools misses. Both miss at
-3 pixels and hit at the center. Using the pixel-authored UV makes the Client
-and Tools hits agree for these points. Existing Scene assets still need to be
-compared before selecting a rounding rule for ordinary images.
+Client and Tools restore integer pixel edges using nearest-even rounding,
+following the Scene schema's pixel-rectangle and Python round() contract.
+Ordinary images previously used a continuous span in Client. Client now
+uses the shared pixel rectangle and normalized restored edges for drawing
+and hit geometry (a75ee071). The synthetic 10×8 texture with fractional UV
+`[0.25, 0.1875, 0.85, 0.8125]` yields 6×4 in both consumers. Their hit
+results agree at the center and outside the restored extent. Empty pixel
+crops are rejected. All 60 consumer parity tests and 11 Client geometry
+and render tests passed. Existing Scene assets remain unverified.
 
 ## S08 Slice output bounds
 
