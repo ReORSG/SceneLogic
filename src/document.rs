@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 mod activation;
 mod audio;
 mod button;
+mod draft_visibility;
 mod edit;
 mod frame;
 mod isometric;
@@ -30,6 +31,7 @@ pub use button::{
     ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance,
     button_image_states, button_render_sources,
 };
+pub use draft_visibility::{DraftVisibility, draft_visibility};
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use frame::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState, SceneFrame};
 pub use isometric::{IsometricBinding, IsometricBindingError};
