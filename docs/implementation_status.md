@@ -1,5 +1,15 @@
 # SceneLogic implementation status
 
+Tools assembles button appearance edits in Rust/WASM (`ac11d80`, S07/S22).
+The adapter preserves the authored record, replaces the selected image
+fields, constructs repeated and separate-edge states, and copies the idle
+image fields for press-scale buttons. The shared appearance parser validates
+both assembled states. Odd-width explicit edge splitting also runs in Rust.
+All 45 Scene editor adapter tests and two shared button tests passed,
+including preserved press-scale precision, invalid inputs and conversion
+back to single images. WASM build and Clippy passed. Live WebView editing
+remains unverified.
+
 Tools calculates UV handles and crop gestures in Rust/WASM (`ec9006e`,
 S06/S22). The shared affine projection maps the handles and the pointer;
 drag updates preserve the initial rectangle and validate the resulting
