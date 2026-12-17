@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools resolves root and embedded visual registry references in Rust/WASM
+(`8dc8342`, S03). The adapter applies shared draft ordering and canonical
+asset reference construction, preserves invalid draft names for repair,
+and traverses nested show events using shared document logic. The editor
+uses returned indices to retain live record identity. All 51 Scene editor
+adapter tests and 66 consumer parity tests passed. Both WASM builds and
+Tools WASM Clippy passed. Live WebView editing remains unverified.
+
 Tools assembles button appearance edits in Rust/WASM (`ac11d80`, S07/S22).
 The adapter preserves the authored record, replaces the selected image
 fields, constructs repeated and separate-edge states, and copies the idle
