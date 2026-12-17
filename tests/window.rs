@@ -93,6 +93,17 @@ fn nine_slice_validates_output_limits_and_preserves_fixed_corners() {
         }),
         Err(WindowError::OutputLimit)
     );
+    let large = Window {
+        size: [8192, 8192],
+        scale: [32.0, 32.0],
+        ..window
+    };
+    assert_eq!(large.output_size(LIMITS), Err(WindowError::OutputLimit));
+    let plan = large
+        .geometry(texture, UvRect::FULL, OutputLimits::UNBOUNDED)
+        .unwrap();
+    assert_eq!(plan.size, [262_144, 262_144]);
+    assert_eq!(plan.patches[0].size, [4, 4]);
 }
 
 #[test]

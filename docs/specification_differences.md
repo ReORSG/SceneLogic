@@ -24,17 +24,15 @@ and render tests passed. Existing Scene assets remain unverified.
 
 ## S08 Slice output bounds
 
-The current Tools and Client apply different resource ceilings to the scaled
-output. The geometry core takes explicit side and pixel ceilings while
-consumer fixtures and the common publication limit are being verified.
-The 8192-pixel base-side limit, nearest-even output dimensions, and
-one-pixel minimum center match the current Scene window contract.
-
-The current Scene schema specifies a base-side limit and the rounded
-output-size formula. It does not set a numeric output cap for windows.
-Tools currently uses 8192 pixels per side and 16,777,216 total pixels for
-preview rasters. Client submits patches directly and does not apply those
-raster ceilings. The shared output-limit policy is awaiting confirmation.
+The user selected geometry-only validation for scaled output with limits
+applied by the rendering environment. The 8192-pixel base-side limit,
+nearest-even output dimensions, and one-pixel minimum center remain part
+of the shared window contract. `OutputLimits::UNBOUNDED` represents this
+geometry-only policy. The shared test accepts a 262144×262144 output plan
+while rejecting allocation of that size under the Tools raster limits.
+Tools retains its preview raster limits of 8192 per side and 16,777,216
+total pixels. Client submits patches directly. Consumer integration tests
+require the updated shared submodule.
 
 Tools preview now rejects explicit unknown and null values for slice mode
 or fill (`7c594a5`). The preview defaults apply only when the corresponding
