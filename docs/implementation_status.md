@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Client consumes the shared `FileReadOrder` through its WASM Scene queue
+(`b73e9a55`, S15, pin `9c8ecdc`). Concurrent reads use canonical relative
+paths, declared priorities and required binding ranks. Scene disposal also
+releases the main and temporary toggle queues. All 156 related Client tests,
+the WASM build, Clippy and formatting checks passed.
+
 Independent Client sprite states and repeat parts become runnable together
 (`3dde8a9b`, S15), so the file queue can apply declared priority within a
 single binding. Geometry and diagnostics consume results in authored order;
