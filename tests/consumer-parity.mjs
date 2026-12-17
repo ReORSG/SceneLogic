@@ -1318,6 +1318,25 @@ test("Client and Tools project and hit the same transformed image", async () => 
         [x, y, x - 640, 360 - y]);
     }
   }
+  // Editing uses the same rotation-local coordinates as sprite placement.
+  const rotation = Math.PI / 2;
+  assert.equal(preview.editor_transform_begin(20, -10, 2, 3, rotation, 0, 0), 1);
+  assert.equal(preview.editor_transform_scale(-40, 10, 0), 1);
+  const scales = () => [preview.editor_transform_scale_value(0), preview.editor_transform_scale_value(1)];
+  assert.deepEqual(scales(), [4, 9]);
+  assert.equal(preview.editor_transform_scale(-40, 10, 1), 1);
+  assert.deepEqual(scales(), [4, 6]);
+  assert.equal(preview.editor_transform_scale(20, -10, 0), 1);
+  assert.deepEqual(scales(), [0.02, 0.02]);
+  assert.equal(preview.editor_transform_begin(0, 0, 1, 1, 0, -10, 1), 1);
+  const delta = preview.editor_transform_rotate(-10, -1, 0);
+  assert.ok(Math.abs(delta - 2 * Math.atan(0.1)) < 1e-12);
+  assert.equal(preview.editor_transform_rotate(-10, -1, 1), Math.PI / 12);
+  assert.equal(preview.editor_transform_begin(0, 0, 1, 1, 0, 0, 10), 1);
+  assert.equal(preview.editor_transform_scale(1000, 1000, 0), 1);
+  assert.deepEqual(scales(), [1,32]);
+  assert.equal(preview.editor_transform_begin(NaN, 0, 1, 1, 0, 0, 0), 0);
+  assert.equal(preview.editor_transform_scale(1, 1, 0), 0);
 });
 
 test("Tools attached text reflects its offset while keeping glyphs readable", async () => {

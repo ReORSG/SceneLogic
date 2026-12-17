@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools calculates editor rotation and scale gestures in Rust/WASM
+(`ddaa4c9`, S05/S22). It unprojects the pointer through the shared affine
+placement to obtain rotation-local displacement, preserves the existing
+angle snapping, aspect-ratio option, rounding and scale limits, and returns
+the edited values to the editor. The consumer comparison covers rotated
+axes, uniform scale, limits, angular wrap, snapping and invalid inputs.
+All 66 parity tests passed. Native and WASM builds, WASM Clippy and syntax
+checks passed. Live WebView drag interaction remains unverified.
+
 Tools validates new existing-asset and scroll-group events through shared
 visibility and command rules (`5a2c96b`, S11/S12/S22). The native adapter
 projects the edited owner, root references and scroll membership, so a
