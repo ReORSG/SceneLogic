@@ -1,4 +1,7 @@
+use crate::asset::dictionary_path_key;
 use crate::transition::Ticket;
+use std::borrow::Cow;
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -24,6 +27,50 @@ pub enum Priority {
     OnDemand,
     Prefetch,
     Required,
+}
+
+/// Orders concurrently runnable physical reads using the declared file plan.
+/// Paths are already validated, relative to the asset root. Browser locks and
+/// cancellation stay with the caller.
+pub struct FileReadOrder<'a> {
+    declared: BTreeMap<Cow<'a, str>, (usize, bool)>,
+    required_bindings: BTreeSet<&'a str>,
+}
+
+impl<'a> FileReadOrder<'a> {
+    pub fn new(
+        declared: impl IntoIterator<Item = (&'a str, bool)>,
+        required_bindings: impl IntoIterator<Item = &'a str>,
+    ) -> Self {
+        let mut files = BTreeMap::new();
+        for (rank, (path, required)) in declared.into_iter().enumerate() {
+            let entry = files
+                .entry(dictionary_path_key(path))
+                .or_insert((rank, required));
+            // Dictionary aliases share the first declared rank and strongest priority.
+            entry.1 |= required;
+        }
+        Self {
+            declared: files,
+            required_bindings: required_bindings.into_iter().collect(),
+        }
+    }
+
+    pub fn ready_indices(&self, requests: &[(&str, Option<&str>)]) -> Vec<usize> {
+        let mut indices: Vec<_> = (0..requests.len()).collect();
+        indices.sort_by_key(|&index| {
+            let (path, binding) = requests[index];
+            let (rank, required) = self
+                .declared
+                .get(dictionary_path_key(path).as_ref())
+                .copied()
+                .unwrap_or((usize::MAX, false));
+            let required =
+                required || binding.is_some_and(|name| self.required_bindings.contains(name));
+            (Reverse(required), rank)
+        });
+        indices
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

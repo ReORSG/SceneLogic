@@ -5,6 +5,28 @@ use scene_logic::transition::{Controller, Identity, SceneName};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
+fn runnable_reads_keep_declared_priority_and_promote_discovered_dependencies() {
+    use scene_logic::loading::FileReadOrder;
+    let schedule = FileReadOrder::new(
+        [
+            ("images/Required.PNG", false),
+            ("images/optional.png", false),
+            ("images/required.png", true),
+        ],
+        ["animation.critical"],
+    );
+    let requests = [
+        ("images/optional.png", None),
+        ("images/texture.png", Some("animation.critical")),
+        ("images/required.png", None),
+        ("Images/required.png", None),
+        ("images/optional.png", Some("animation.critical")),
+        ("images/another.png", Some("animation.critical")),
+    ];
+    assert_eq!(schedule.ready_indices(&requests), [2, 4, 1, 5, 0, 3]);
+}
+
+#[test]
 fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     let mut controller = Controller::default();
     let scene = SceneName::new("home").unwrap();
