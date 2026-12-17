@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools applies inspector initial-toggle changes through the shared grouping
+transaction (`8d8ff9e`, S11/S22). The native adapter handles independent
+defaults and rejects turning off the only selected exclusive member. The
+editor applies validated field patches only while the originating inspector
+and document remain current. All six editor grouping tests passed with
+rebuilt native and WASM bridges. Native Clippy and syntax checks passed.
+
 Tools applies audio registration changes through a Rust transaction
 (`b35ae3c`, S20/S22). New sounds use shared root insertion and loading flags;
 renames use the shared document reference rewrite. Replacements retain the
