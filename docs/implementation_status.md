@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools calculates slice editor mode changes and guide interaction in
+Rust/WASM (`57ddb9e`, S08/S22). Both editor entry points use the same
+active-edge normalization. Guide selection measures CSS-pixel distance,
+and dragging clamps each edge to leave the center in the source, base and
+scaled output. The existing editor regression covers mode switches, ties,
+inactive guides, hit tolerance and constrained drags. All 43 Scene editor
+adapter tests, the WASM build and WASM Clippy passed. Live WebView guide
+interaction remains unverified.
+
 Tools calculates new-window dimensions, default borders and editor geometry
 validation in Rust/WASM (`117e0bf`, S08/S22). The adapter preserves the
 existing 1.5-scale placement and one-fifth border policy, delegates valid
