@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools calculates marquee selection and grouped drag translation in Rust/WASM
+(`792f04a`, S05/S22). The selection batch consumes shared affine placements
+and transformed content bounds, includes edge contact, and preserves indices
+when another draft entry is invalid. The same translation adapter calculates
+preview and commit positions for all selected elements. All 66 consumer
+parity tests passed, including reflected bounds, degenerate selections and
+uniform translation. Native and WASM builds, WASM Clippy and syntax checks
+passed. Live WebView gestures remain unverified.
+
 Tools calculates editor drag snapping in Rust/WASM (`ca863dc`, S05/S22).
 Grid rounding, nearest edge and center alignment, adjacent-center midpoint
 selection, zoom-dependent tolerance and guide positions retain the existing

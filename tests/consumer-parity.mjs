@@ -1353,6 +1353,28 @@ test("Client and Tools project and hit the same transformed image", async () => 
   assert.deepEqual(snapResult(),[140,65,NaN,NaN]);
   assert.equal(preview.editor_snap(0,0,0,1,0,0),0);
   assert.deepEqual(snapResult(),[NaN,NaN,NaN,NaN]);
+  const writeGeometryInput = value => {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    const ptr = preview.preview_layout_buffer(bytes.length);
+    assert.notEqual(ptr,0);
+    new Uint8Array(preview.memory.buffer,ptr,bytes.length).set(bytes);
+  };
+  const selectionNodes = [
+    [[0,0,1,1,0],[false,false],[-10,-5,10,5],null],
+    null,
+    [[20,0,1,1,Math.PI/2],[true,false],[-10,-5,10,5],null],
+    [[200,0,1,1,0],[false,false],[-10,-5,10,5],null],
+  ];
+  writeGeometryInput([[655,350],[650,355],selectionNodes]);
+  assert.equal(preview.editor_marquee_pick(),2);
+  assert.deepEqual([preview.editor_marquee_index(0),preview.editor_marquee_index(1)],[0,2]);
+  writeGeometryInput([[650,355],[650,355],selectionNodes]);
+  assert.equal(preview.editor_marquee_pick(),1);
+  assert.equal(preview.editor_marquee_index(0),0);
+  writeGeometryInput([[10,20],[-4,3]]);
+  assert.equal(preview.editor_translate_selection(10,20,13,-5),1);
+  assert.deepEqual([0,1].map(index=>[preview.editor_translated_value(index,0),preview.editor_translated_value(index,1)]),[[13,-5],[-1,-22]]);
+  assert.equal(preview.editor_translate_selection(10,20,NaN,-5),0);
 });
 
 test("Tools attached text reflects its offset while keeping glyphs readable", async () => {
