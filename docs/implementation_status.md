@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools builds the editor layer tree in Rust/WASM (`0964597`, S09/S22).
+The adapter uses shared draft visibility membership, including first-group
+ownership of duplicate draft memberships. Group containers appear at their
+first member's position, with empty groups appended in authored order.
+The editor retains live asset records and caches the plan by structural
+input. All 56 Scene editor adapter tests, WASM build and Clippy passed.
+Live WebView layer interaction remains unverified.
+
 Tools validates numeric transform input, adjusts scale fields by wheel,
 converts rotation units and calculates new asset placement in Rust/WASM
 (`a7871b3`, S05/S22). The existing editor bounds, grid rounding and
