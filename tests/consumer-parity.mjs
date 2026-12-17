@@ -81,6 +81,23 @@ test("Tools inserts root assets through shared layout validation", () => {
   const collision = runTools("insert-root", {...request, reference:"ui.image.child"});
   assert.equal(collision.status, 1);
   assert.match(collision.stderr, /NameCollision/);
+  document.assets.ui.image.panel = record;
+  document.asset_order.push("ui.image.panel");
+  document.critical.push("ui.toggle button.owner");
+  document.prefetch.push("ui.image.panel");
+  const loading = {document, reference:"ui.image.panel", flag:"critical", enabled:true};
+  const changed = runTools("edit-root-loading", loading);
+  assert.equal(changed.status, 0, changed.stderr);
+  assert.deepEqual(JSON.parse(changed.stdout), {
+    critical:["ui.toggle button.owner", "ui.image.panel"], prefetch:["ui.image.panel"],
+  });
+  const cleared = runTools("edit-root-loading", {...loading, flag:"prefetch", enabled:false});
+  assert.equal(cleared.status, 0, cleared.stderr);
+  assert.deepEqual(JSON.parse(cleared.stdout), {critical:["ui.toggle button.owner"],prefetch:[]});
+  for(const reference of ["ui.image.child", "ui.image.missing"]){
+    assert.notEqual(runTools("edit-root-loading", {...loading,reference}).status, 0);
+    assert.notEqual(runTools("edit-root-loading", {...loading,reference,enabled:false}).status, 0);
+  }
 });
 
 test("Tools creates an exclusive toggle row as one validated insertion", () => {

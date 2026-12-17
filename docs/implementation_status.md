@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools routes root critical and prefetch edits through a native transaction
+(`e2bde07`, S15/S22). The visual inspector and audio registration adapter
+reuse the same flag update and shared layout validation, preserving the
+other flag and registration order. The consumer tests cover independent
+flag changes and refusal of missing or embedded targets. All 64 consumer
+parity tests passed. Native and WASM builds, native Clippy and syntax checks
+passed. Live WebView interaction is unverified.
+
 Tools applies inspector initial-toggle changes through the shared grouping
 transaction (`8d8ff9e`, S11/S22). The native adapter handles independent
 defaults and rejects turning off the only selected exclusive member. The
