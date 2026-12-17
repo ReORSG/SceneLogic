@@ -1,5 +1,15 @@
 # SceneLogic implementation status
 
+Client includes attached sound effects in each owner's Scene entry, prefetch
+and newly visible critical toggle dependency closure (`b9357e95`, S15).
+The shared load plan propagates priority, and each effect has its own
+readiness record and retryable audio preparation. Title preflight includes
+the critical effects. SceneLogic also exposes `FileReadOrder` for concurrently
+runnable reads, including dictionary alias ranks and discovered required
+dependencies (`d8b0364`). The browser queue can adopt that API when its
+submodule reference includes it. Six Client Scene View tests, 70 Client
+Scene runtime tests and four shared loading tests passed.
+
 Client builds its ordered runtime Scene frame through one Rust request
 (`3f238267`, S09). The request joins available sprite states and evaluated
 animation parts to the shared Scene layout, button visual and scroll
