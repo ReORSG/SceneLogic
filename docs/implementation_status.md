@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools calculates camera pan, zoom and marquee overlay geometry in Rust/WASM
+(`6793d5c`, S05/S22). Pan uses the shared Scene dimensions and existing
+CSS-to-logical conversion; zoom retains button and wheel factors. Marquee
+drawing and selection use the same normalized bounds, including reverse
+drags and edge contact. All 58 Scene editor adapter tests, WASM build and
+Clippy passed. Live WebView gestures remain unverified.
+
 Tools plans native animation sheet pages and shares tile coordinates with
 preview WASM (`f40d5ed`, S18). Python requests the complete page plan once
 per sheet and performs image compositing and PNG encoding. The existing
