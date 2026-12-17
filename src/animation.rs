@@ -188,6 +188,37 @@ impl Default for DrawProperties {
 
 pub struct Timeline<'a>(&'a [Keyframe]);
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TimelinePolicy {
+    Strict,
+    LegacyExport,
+}
+
+/// Returns source indices in stable, ascending key time order. The legacy
+/// viewer permits preroll and repeated times; runtime registration is strict.
+pub fn keyframe_order(times: &[f64], policy: TimelinePolicy) -> Result<Vec<usize>, AnimationError> {
+    if times
+        .iter()
+        .any(|&time| !time.is_finite() || (policy == TimelinePolicy::Strict && time < 0.0))
+    {
+        return Err(AnimationError::InvalidTimeline);
+    }
+    let mut indices: Vec<_> = (0..times.len()).collect();
+    indices.sort_by(|&a, &b| {
+        times[a]
+            .partial_cmp(&times[b])
+            .expect("finite keyframe times")
+    });
+    if policy == TimelinePolicy::Strict
+        && indices
+            .windows(2)
+            .any(|pair| times[pair[0]] == times[pair[1]])
+    {
+        return Err(AnimationError::InvalidTimeline);
+    }
+    Ok(indices)
+}
+
 impl<'a> Timeline<'a> {
     pub fn new(frames: &'a [Keyframe]) -> Result<Self, AnimationError> {
         if frames

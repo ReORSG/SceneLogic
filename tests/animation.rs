@@ -4,6 +4,29 @@ use scene_logic::animation::{
 };
 
 #[test]
+fn authored_key_order_retains_legacy_duplicates_and_rejects_runtime_ambiguity() {
+    use scene_logic::animation::{TimelinePolicy, keyframe_order};
+    assert_eq!(
+        keyframe_order(&[5.75, 1.0, 3.0], TimelinePolicy::Strict),
+        Ok(vec![1, 2, 0])
+    );
+    assert_eq!(
+        keyframe_order(&[5.75, 0.0, -0.0, -1.0, 0.0], TimelinePolicy::LegacyExport),
+        Ok(vec![3, 1, 2, 4, 0])
+    );
+    for times in [&[0.0, -0.0][..], &[-1.0][..], &[f64::NAN][..]] {
+        assert_eq!(
+            keyframe_order(times, TimelinePolicy::Strict),
+            Err(AnimationError::InvalidTimeline)
+        );
+    }
+    assert_eq!(
+        keyframe_order(&[f64::INFINITY], TimelinePolicy::LegacyExport),
+        Err(AnimationError::InvalidTimeline)
+    );
+}
+
+#[test]
 fn scene_animation_clock_distinguishes_hidden_policies_and_foreground_pause() {
     for (policy, seconds) in [
         (HiddenPlayback::Continue, 0.75),

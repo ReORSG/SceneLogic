@@ -2,7 +2,8 @@ use super::{
     ArmatureDisplay, ArmatureError, ExportDocument, Skeleton, list, named, number, transform,
 };
 use crate::animation::{
-    ARMATURE_FPS, Bone, BonePose, DEFAULT_BLEND, DrawProperties, Keyframe, Timeline, blend_factors,
+    ARMATURE_FPS, Bone, BonePose, DEFAULT_BLEND, DrawProperties, Keyframe, Timeline,
+    TimelinePolicy, blend_factors, keyframe_order,
     particle::{GravityEmitter, Particle, ParticleError},
     pose_at, sample_frame,
 };
@@ -198,12 +199,16 @@ fn parse_movement<'a>(
         if !skeleton.bones.iter().any(|entry| entry.name == bone) {
             return Err(ArmatureError::UnknownTimelineBone(bone));
         }
-        let mut frames = list(timeline, "frame_data")?
+        let frames = list(timeline, "frame_data")?
             .iter()
             .map(keyframe)
             .collect::<Result<Vec<_>, _>>()?;
-        frames.sort_by(|a, b| a.frame.total_cmp(&b.frame));
-        Timeline::new(&frames).map_err(ArmatureError::Pose)?;
+        let times: Vec<_> = frames.iter().map(|frame| frame.frame).collect();
+        let frames: Vec<_> = keyframe_order(&times, TimelinePolicy::Strict)
+            .map_err(ArmatureError::Pose)?
+            .into_iter()
+            .map(|index| frames[index])
+            .collect();
         if let Some(last) = frames.last() {
             latest = latest.max(last.frame);
         }
