@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools calculates scroll viewport editor handles, border hits and drag
+positions in Rust/WASM (`34eb2f0`, S09/S22). Handle placement uses the
+shared affine camera and rectangle hit contract; the host supplies measured
+label width and owns pointer capture. The existing grid rounding, drag
+threshold and coordinate bounds are applied in Rust. All 54 Scene editor
+adapter tests, WASM build and Clippy passed. Live WebView interaction
+remains unverified.
+
 Tools applies UV field wheel adjustments in Rust/WASM (`b0176a2`,
 S06/S22). Pixel origins, extents and normalized edges share the pointer
 editing crop calculation and shared PixelRect validation. The regression
