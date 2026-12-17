@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Tools applies UV field wheel adjustments in Rust/WASM (`b0176a2`,
+S06/S22). Pixel origins, extents and normalized edges share the pointer
+editing crop calculation and shared PixelRect validation. The regression
+covers all eight fields, one-pixel extents, image boundaries, invalid input
+and independent pointer drag state. All 53 Scene editor adapter tests,
+WASM build and Clippy passed. Live WebView wheel interaction is unverified.
+
 Tools calculates rotation and scale handle geometry and selection in
 Rust/WASM (`df3530f`, S05/S22). Drawing and pointer selection use shared
 affine-projected corners, the same outward rotation handle, and the same
