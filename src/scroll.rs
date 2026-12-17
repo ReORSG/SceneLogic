@@ -142,6 +142,17 @@ impl ScrollViewport {
         }))
     }
 
+    pub fn move_offset(
+        self,
+        position: ScrollPosition,
+        delta: [f64; 2],
+        content: Option<Rect>,
+    ) -> Option<ScrollPosition> {
+        // Next offset = current offset + logical displacement, clamped to content.
+        let next = self.position(std::array::from_fn(|axis| position.0[axis] + delta[axis]))?;
+        Some(self.clamp(next, content))
+    }
+
     pub fn wheel(
         self,
         position: ScrollPosition,
@@ -163,6 +174,49 @@ impl ScrollViewport {
             }
         }))
     }
+}
+
+/// Selects the last registered visible viewport containing the pointer.
+pub fn last_scroll_target<T>(
+    view: Viewport,
+    point: [f64; 2],
+    groups: impl DoubleEndedIterator<Item = (T, ScrollViewport)>,
+) -> Option<T> {
+    groups.rev().find_map(|(name, group)| {
+        view.surface_clip(Some(group.rect))
+            .filter(|clip| clip.contains(point))
+            .map(|_| name)
+    })
+}
+
+/// Converts DOM wheel input into logical offset independently of display scale.
+pub fn wheel_delta(
+    axes: [bool; 2],
+    [dx, dy]: [f64; 2],
+    mode: u32,
+    shift: bool,
+) -> Option<[f64; 2]> {
+    if !dx.is_finite() || !dy.is_finite() {
+        return None;
+    }
+    let vertical = axes[1];
+    let horizontal = axes[0] && (shift || !vertical || (dy == 0.0 && dx != 0.0));
+    if !horizontal && !vertical {
+        return None;
+    }
+    let raw = if horizontal && dx != 0.0 { dx } else { dy };
+    let pixels_per_unit = match mode {
+        1 => 16.0,
+        2 => crate::geometry::SCENE_HEIGHT,
+        _ => 1.0,
+    };
+    // Logical displacement = clamp(pixel delta / 120, -3, 3) * 56.
+    let delta = (raw * pixels_per_unit / 120.0).clamp(-3.0, 3.0) * 56.0;
+    (delta != 0.0).then_some(if horizontal {
+        [delta, 0.0]
+    } else {
+        [0.0, -delta]
+    })
 }
 
 pub fn unique_scroll_target<'a>(

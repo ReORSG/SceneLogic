@@ -7,6 +7,55 @@ use scene_logic::scroll::{
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
+fn wheel_policy_uses_registration_order_logical_steps_and_content_bounds() {
+    use scene_logic::scroll::{last_scroll_target, wheel_delta};
+    let group = ScrollViewport::new([0.0; 2], [100.0; 2], [true; 2]).unwrap();
+    let view = Viewport::show_all([640.0, 360.0], [0.0; 4]).unwrap();
+    assert_eq!(
+        last_scroll_target(
+            view,
+            [320.0, 180.0],
+            [("z", group), ("a", group)].into_iter()
+        ),
+        Some("a")
+    );
+    assert_eq!(
+        last_scroll_target(view, [0.0, 0.0], [("a", group)].into_iter()),
+        None
+    );
+    assert_eq!(
+        wheel_delta([true; 2], [0.0, 120.0], 0, false),
+        Some([0.0, -56.0])
+    );
+    assert_eq!(
+        wheel_delta([true; 2], [0.0, 1200.0], 0, true),
+        Some([168.0, 0.0])
+    );
+    assert_eq!(
+        wheel_delta([true; 2], [0.0, 7.5], 1, false),
+        Some([0.0, -56.0])
+    );
+    let content = Rect {
+        origin: [-50.0; 2],
+        size: [120.0, 100.0],
+    };
+    assert_eq!(
+        group
+            .move_offset(Default::default(), [168.0, 0.0], Some(content))
+            .unwrap()
+            .offset(),
+        [20.0, 0.0]
+    );
+    assert_eq!(
+        group
+            .move_offset(Default::default(), [168.0, 0.0], None)
+            .unwrap()
+            .offset(),
+        [0.0; 2]
+    );
+}
+
+#[test]
 fn button_commands_validate_atomically_and_can_hide_their_own_group() {
     let groups = BTreeMap::from([("a", true), ("b", false)]);
     let mut overrides = BTreeMap::new();
