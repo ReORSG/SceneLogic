@@ -23,6 +23,14 @@ pub struct OutputLimits {
     pub max_pixels: u64,
 }
 
+impl OutputLimits {
+    /// Geometry-only validation. Raster allocation limits are supplied by the host.
+    pub const UNBOUNDED: Self = Self {
+        max_side: u32::MAX,
+        max_pixels: u64::MAX,
+    };
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Window {
     pub size: [u32; 2],
