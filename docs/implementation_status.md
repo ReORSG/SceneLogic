@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools calculates new-window dimensions, default borders and editor geometry
+validation in Rust/WASM (`117e0bf`, S08/S22). The adapter preserves the
+existing 1.5-scale placement and one-fifth border policy, delegates valid
+geometry to the shared Window contract, and returns diagnostic codes for
+the editor's messages. All 43 Scene editor adapter tests and three shared
+window tests passed, including invalid modes, source and output centers,
+nearest-even defaults and raster limits. WASM build and Clippy passed.
+
 Tools calculates marquee selection and grouped drag translation in Rust/WASM
 (`792f04a`, S05/S22). The selection batch consumes shared affine placements
 and transformed content bounds, includes edge contact, and preserves indices
