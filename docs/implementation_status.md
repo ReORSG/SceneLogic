@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools validates the complete authored transition with the shared
+`TransitionBinding` parser via WASM (`8820ffa`, S14). The adapter reports
+the failing conditional row, including duplicate and invalid condition
+names and invalid destinations. The editor retains its local Windows
+filename restriction. The separate condition-list validator was removed.
+All 64 consumer parity tests passed, including invalid route counts and
+diagnostic reset. Native and WASM builds, WASM Clippy and syntax checks
+passed. Live WebView form interaction remains unverified.
+
 Tools routes root critical and prefetch edits through a native transaction
 (`e2bde07`, S15/S22). The visual inspector and audio registration adapter
 reuse the same flag update and shared layout validation, preserving the
