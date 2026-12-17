@@ -137,6 +137,29 @@ test("Tools plans a unique embedded image at the next absolute layer", () => {
   assert.notEqual(runTools("plan-event-layers", [references,[...draft,draft[0]]]).status, 0);
 });
 
+test("Tools uses shared rules when adding reference and scroll events", () => {
+  const roots = ["ui.toggle button.owner", "ui.button.start", "ui.image.panel"];
+  const groups = {inside:{members:[roots[0],roots[1]]},outside:{members:[roots[2]]}};
+  const request = {roots,owner:roots[0],groups,events:[],type:"show_existing",target:roots[2]};
+  const accepted = runTools("plan-reference-event", request);
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.deepEqual(JSON.parse(accepted.stdout), {type:"show_existing",target:roots[2]});
+  for(const change of [{target:roots[0]}, {target:"ui.image.embedded"}, {target:"background.main"},
+    {events:[{type:"show_existing",target:roots[2]}]}, {type:"show_scroll_group",target:"inside"},
+    {type:"hide_scroll_group",target:"outside"}, {owner:roots[1]}]){
+    assert.notEqual(runTools("plan-reference-event", {...request,...change}).status, 0);
+  }
+  const button = {...request,owner:roots[1],type:"hide_scroll_group",target:"inside"};
+  const hidden = runTools("plan-reference-event", button);
+  assert.equal(hidden.status, 0, hidden.stderr);
+  assert.deepEqual(JSON.parse(hidden.stdout), {type:"hide_scroll_group",group:"inside"});
+  for(const change of [{type:"show_scroll_group"},{type:"toggle_scroll_group"},{target:"missing"},
+    {events:[{type:"hide_scroll_group",group:"inside"}]},
+    {groups:{...groups,duplicate:{members:[roots[1]]}}}]){
+    assert.notEqual(runTools("plan-reference-event", {...button,...change}).status, 0);
+  }
+});
+
 test("Tools updates background button sounds during typed Scene audio edits", () => {
   const document = {
     version: 2, scene: "home",

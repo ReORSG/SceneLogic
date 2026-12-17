@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools validates new existing-asset and scroll-group events through shared
+visibility and command rules (`5a2c96b`, S11/S12/S22). The native adapter
+projects the edited owner, root references and scroll membership, so a
+candidate is checked together with that owner's existing reference events.
+All 66 consumer parity tests passed, including duplicate targets, self
+references, missing groups, group membership collisions and the permitted
+self-hide case. Native and WASM builds, native Clippy and syntax checks
+passed. Live WebView event editing remains unverified.
+
 Tools plans embedded show-image creation in Rust (`006fe4e`, S03/S22).
 The adapter validates the shared image-source contract, allocates an unused
 canonical name, and derives the absolute layer from the draft visual count.
