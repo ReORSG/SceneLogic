@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Both consumers pin `087787e`. Tools delegates valid and invalid draft
+visual layer ordering to the shared document API (`94693f0`, S03).
+The shared implementation preserves first-claim layer placement and
+unplaced draft entries. All 29 shared document/layout tests and 56 Tools
+editor tests passed. Shared Clippy and format checks passed.
+
 Client ordinary image geometry now restores UVs through the same pixel
 rectangle conversion as Tools (a75ee071, S06). Both consumers use the
 restored pixel extent for hit tests. All 60 cross-consumer parity tests
