@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools calculates per-placement animation frames and sheet crop rectangles
+in Rust/WASM (`e605d2b`, S18). Placement elapsed ticks use the shared clip
+frame evaluator; the selected sheet page uses checked integer tile
+coordinates. The browser retains decoded image handles and first-frame
+readiness events. The existing regression covers independent placements,
+loop and hold boundaries, multiple pages and invalid crop geometry.
+All 56 Scene editor adapter tests, WASM build and Clippy passed. Live
+WebView playback remains unverified.
+
 Tools builds the editor layer tree in Rust/WASM (`0964597`, S09/S22).
 The adapter uses shared draft visibility membership, including first-group
 ownership of duplicate draft memberships. Group containers appear at their
