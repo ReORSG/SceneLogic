@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Tools cancels pending preview BGM by its shared audio ticket (`7764527`,
+S20). The WebView passes the request's ticket to Rust, preserving the active
+track and rejecting cancellation of a superseded ticket. All four shared
+audio tests and 61 consumer parity tests passed. The native Tools bridge,
+both WASM consumers, Tools WASM Clippy and formatting checks passed.
+
 Client consumes the shared `FileReadOrder` through its WASM Scene queue
 (`b73e9a55`, S15, pin `9c8ecdc`). Concurrent reads use canonical relative
 paths, declared priorities and required binding ranks. Scene disposal also

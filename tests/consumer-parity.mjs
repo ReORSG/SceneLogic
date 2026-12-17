@@ -2110,7 +2110,7 @@ test("Client and Tools agree on BGM selection and track retention", async () => 
   };
   assert.equal(preview.finish_preview_bgm(preparePreview(playing)), 2);
   const cancelled = preparePreview("cd".repeat(32));
-  preview.cancel_preview_bgm();
+  preview.cancel_preview_bgm(cancelled);
   assert.equal(preview.finish_preview_bgm(cancelled), 0);
   const retained = preparePreview(playing.toUpperCase());
   assert.equal(preview.retain_preview_bgm(retained), 1);
@@ -2120,6 +2120,7 @@ test("Client and Tools agree on BGM selection and track retention", async () => 
   assert.equal(preview.finish_preview_bgm(restart), 2);
   const stale = preparePreview("cd".repeat(32));
   const current = preparePreview("ef".repeat(32));
+  preview.cancel_preview_bgm(stale);
   assert.equal(preview.retain_preview_bgm(stale), 0);
   assert.equal(preview.retain_preview_bgm(current), 0);
   assert.equal(preview.finish_preview_bgm(stale), 0);
