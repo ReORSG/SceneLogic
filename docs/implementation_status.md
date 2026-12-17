@@ -1,5 +1,15 @@
 # SceneLogic implementation status
 
+Tools plans native animation sheet pages and shares tile coordinates with
+preview WASM (`f40d5ed`, S18). Python requests the complete page plan once
+per sheet and performs image compositing and PNG encoding. The existing
+pixel budget now includes padding in the final row; the cache format was
+advanced for the changed packing. Native page plans and WASM crops agree
+on full-resolution tiles and bounded multi-page batches. All 57 Scene
+editor adapter tests, native and WASM builds and Clippy passed. Python
+compositing and live WebView playback remain unverified because the
+Python executable could not be accessed in this environment.
+
 Tools calculates per-placement animation frames and sheet crop rectangles
 in Rust/WASM (`e605d2b`, S18). Placement elapsed ticks use the shared clip
 frame evaluator; the selected sheet page uses checked integer tile
