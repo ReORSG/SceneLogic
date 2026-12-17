@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools plans embedded show-image creation in Rust (`006fe4e`, S03/S22).
+The adapter validates the shared image-source contract, allocates an unused
+canonical name, and derives the absolute layer from the draft visual count.
+Event commits preserve surviving visual order, append new children, and
+use the shared deletion transaction to clean up removed descendants.
+All 65 consumer parity tests passed, including name collisions, invalid
+sources and layer compaction. Native and WASM builds, native Clippy and
+syntax checks passed. Live WebView event editing remains unverified.
+
 Tools validates the complete authored transition with the shared
 `TransitionBinding` parser via WASM (`8820ffa`, S14). The adapter reports
 the failing conditional row, including duplicate and invalid condition

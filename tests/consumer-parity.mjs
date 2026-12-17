@@ -121,6 +121,22 @@ test("Tools creates an exclusive toggle row as one validated insertion", () => {
   assert.notEqual(runTools("insert-exclusive-toggles", {...request, initial:4}).status, 0);
 });
 
+test("Tools plans a unique embedded image at the next absolute layer", () => {
+  const references = ["ui.image.popup_3", "ui.toggle button.owner", "ui.image.popup_5", "ui.button.start"];
+  const request = {references, previous:[...references,"ui.image.popup_4"], event_count:2,
+    source:{file:"./assets/panel.png"}};
+  const result = runTools("plan-show-image", request);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {type:"show",asset:{group:"image",name:"popup_6",layer:4,
+    data:{file:"./assets/panel.png",px:0,py:0,sx:1,sy:1,rotate:0},critical:false,prefetch:false}});
+  assert.notEqual(runTools("plan-show-image", {...request,source:{file:"./assets/panel.hca"}}).status, 0);
+  const draft = [references[3],references[1],"ui.image.popup_6",references[2],references[0]];
+  const layers = runTools("plan-event-layers", [request.previous,draft]);
+  assert.equal(layers.status, 0, layers.stderr);
+  assert.deepEqual(JSON.parse(layers.stdout), {removed:["ui.image.popup_4"],added:true,ordered:[...references,"ui.image.popup_6"]});
+  assert.notEqual(runTools("plan-event-layers", [references,[...draft,draft[0]]]).status, 0);
+});
+
 test("Tools updates background button sounds during typed Scene audio edits", () => {
   const document = {
     version: 2, scene: "home",
