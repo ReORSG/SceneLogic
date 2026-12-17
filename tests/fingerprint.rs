@@ -157,7 +157,7 @@ fn scene_content_identity_sorts_objects_and_preserves_layer_order() {
     let canonical = |text: &str| {
         SceneDocument::parse(text, SceneName::new("home").unwrap())
             .unwrap()
-            .canonical_bytes()
+            .canonical_bytes(&[])
             .unwrap()
     };
     let bytes = canonical(first);
@@ -173,4 +173,15 @@ fn scene_content_identity_sorts_objects_and_preserves_layer_order() {
         bytes,
         canonical(&first.replace("./assets/b.png", "./assets/d.png"))
     );
+    let mut document = SceneDocument::parse(first, SceneName::new("home").unwrap()).unwrap();
+    let group = serde_json::json!({"px":0,"py":0,"width":100,"height":100,
+        "scroll_x":true,"scroll_y":true,"members":[]});
+    document.scroll_groups.insert("a".into(), group.clone());
+    document.scroll_groups.insert("b".into(), group);
+    assert_ne!(
+        document.canonical_bytes(&["a", "b"]).unwrap(),
+        document.canonical_bytes(&["b", "a"]).unwrap()
+    );
+    assert!(document.canonical_bytes(&["a"]).is_err());
+    assert!(document.canonical_bytes(&["a", "a"]).is_err());
 }

@@ -1,7 +1,7 @@
 use crate::{json, migration::CURRENT_SCENE_VERSION, transition::SceneName};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod activation;
 mod audio;
@@ -101,9 +101,21 @@ impl SceneDocument {
         Ok(document)
     }
 
-    /// Serializes a parsed Scene for content identity. Object keys are sorted
-    /// recursively; ordered fields such as layers and events retain their order.
-    pub fn canonical_bytes(&self) -> Result<Vec<u8>, serde_json::Error> {
-        json::canonical_bytes(serde_json::to_value(self)?)
+    /// Serializes a parsed Scene for content identity. The caller supplies the
+    /// authored scroll registry order because it determines overlapping input priority.
+    pub fn canonical_bytes(&self, scroll_group_order: &[&str]) -> Result<Vec<u8>, String> {
+        let names: BTreeSet<_> = scroll_group_order.iter().copied().collect();
+        if names.len() != scroll_group_order.len()
+            || !names
+                .iter()
+                .copied()
+                .eq(self.scroll_groups.keys().map(String::as_str))
+        {
+            return Err("invalid scroll group order".into());
+        }
+        let scene = serde_json::to_value(self).map_err(|error| error.to_string())?;
+        // Keep registry priority as an ordered array in the identity preimage.
+        json::canonical_bytes(serde_json::json!([scene, scroll_group_order]))
+            .map_err(|error| error.to_string())
     }
 }
