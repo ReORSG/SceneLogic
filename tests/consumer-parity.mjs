@@ -2759,6 +2759,22 @@ test("Client and both Tools adapters agree on scaled slice patches and repeat ax
     edges:[5,5,0,0], mode:"horizontal", fill:"repeat", max_side:8192, max_pixels:16_777_216});
   assert.equal(narrow.status, 1);
   assert.match(narrow.stderr, /InvalidCrop/);
+  const large = {source, size:[8192,8192], scale:[32,32], edges:[10,10,20,20],
+    mode:"nine", fill:"repeat"};
+  const nativeLarge = runTools("window-geometry", large);
+  assert.equal(nativeLarge.status, 0, nativeLarge.stderr);
+  const [largeExtent, largePatches] = JSON.parse(nativeLarge.stdout);
+  const clientLarge = JSON.parse(client.scene_geometry("windowGeometry", JSON.stringify([
+    {width:source[0], height:source[1]},
+    {file:"./assets/window/panel.png", px:0, py:0, rotate:0, sx:32, sy:32,
+     size:{width:8192,height:8192}, slice:{left:10,right:10,top:20,bottom:20}, fill:"repeat", alpha:"source"},
+  ])));
+  assert.equal(clientLarge.ok, true, clientLarge.error);
+  assert.deepEqual(largeExtent, [clientLarge.value.width,clientLarge.value.height]);
+  assert.deepEqual(largeExtent, [262144,262144]);
+  assert.equal(preview.window_patches(...large.size,...large.scale,...large.edges,0,1,...source,0,0), largePatches.length);
+  assert.deepEqual([preview.window_output_extent(0),preview.window_output_extent(1)], largeExtent);
+  assert.equal(preview.window_patches(...large.size,...large.scale,...large.edges,0,1,...source,8192,16777216),0);
 });
 
 test("Tools isometric adapters agree and Client renders authored positions", async () => {

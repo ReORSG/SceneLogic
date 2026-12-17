@@ -31,8 +31,11 @@ of the shared window contract. `OutputLimits::UNBOUNDED` represents this
 geometry-only policy. The shared test accepts a 262144×262144 output plan
 while rejecting allocation of that size under the Tools raster limits.
 Tools retains its preview raster limits of 8192 per side and 16,777,216
-total pixels. Client submits patches directly. Consumer integration tests
-require the updated shared submodule.
+total pixels. Client submits patches directly. Both consumers use this
+geometry policy at `ae30139`. The cross-consumer test verifies the maximum
+scaled geometry through Client WASM and both Tools adapters. The Tools
+editor test verifies that the geometry is valid while the preview raster
+is rejected.
 
 Tools preview now rejects explicit unknown and null values for slice mode
 or fill (`7c594a5`). The preview defaults apply only when the corresponding

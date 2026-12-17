@@ -1,5 +1,12 @@
 # SceneLogic implementation status
 
+Both consumers pin `ae30139`. Tools evaluates editable visibility through
+SceneLogic (`a601fdb`, S10/S11). Client and Tools validate window geometry
+without an additional scaled-output ceiling, while Tools enforces its
+raster allocation limits during preview (`526e05ab`, `e301b55`, S08).
+All 22 Client Scene tests, 57 Tools editor tests and 60 consumer parity
+tests passed, including the maximum-scale window geometry.
+
 Both consumers pin `087787e`. Tools delegates valid and invalid draft
 visual layer ordering to the shared document API (`94693f0`, S03).
 The shared implementation preserves first-claim layer placement and
