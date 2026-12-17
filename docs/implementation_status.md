@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools creates an exclusive toggle row through shared root insertion and
+toggle grouping (`dfb6735`, S22). The native adapter calculates positions
+using the existing editor spacing and rounding policy, validates the layout
+and group, and returns the entire creation plan before a single editor edit.
+All 27 document tests and 63 consumer parity tests passed, including edge
+clamping, initial selection and embedded name collision. Native and WASM
+builds, native Clippy and syntax checks passed. Live WebView creation has
+not been exercised.
+
 Tools creates root visual registrations through `SceneDocument::insert_root`
 (`5d2dce7`, S22). The native adapter returns the validated record and layer
 order. The editor checks that the draft and form are still current before

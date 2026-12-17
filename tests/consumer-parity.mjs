@@ -83,6 +83,27 @@ test("Tools inserts root assets through shared layout validation", () => {
   assert.match(collision.stderr, /NameCollision/);
 });
 
+test("Tools creates an exclusive toggle row as one validated insertion", () => {
+  const document = {version:2, scene:"draft", assets:{bgm:{}, se:{}, background:{}, animation:{},
+    ui:{image:{}, button:{}, window:{}, "toggle button":{owner:{default:"off",events:[
+      {type:"show", asset:{group:"toggle button", name:"taken_2", layer:0, critical:false, prefetch:false,
+        data:{default:"off"}}},
+    ]}}}}, asset_order:["ui.toggle button.owner"], critical:[], prefetch:[]};
+  const source = {file:"./assets/switch.png", uv:{u0:0,v0:0,u1:1,v1:1}};
+  const request = {document, group:"tabs", prefix:"switch", count:3, initial:2, position:[639.5,-0.5], source};
+  const result = runTools("insert-exclusive-toggles", request);
+  assert.equal(result.status, 0, result.stderr);
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.initial, "switch_2");
+  assert.deepEqual(plan.asset_order, [...document.asset_order, ...[1,2,3].map(n=>`ui.toggle button.switch_${n}`)]);
+  assert.deepEqual(plan.records.map(([name,record])=>[name,record.px,record.py,record.group,record.default]), [
+    ["switch_1",496,0,"tabs","off"], ["switch_2",640,0,"tabs","on"], ["switch_3",640,0,"tabs","off"],
+  ]);
+  assert.deepEqual(plan.records[0][1].state, {off:source,on:source});
+  assert.match(runTools("insert-exclusive-toggles", {...request, prefix:"taken"}).stderr, /NameCollision/);
+  assert.notEqual(runTools("insert-exclusive-toggles", {...request, initial:4}).status, 0);
+});
+
 test("Tools updates background button sounds during typed Scene audio edits", () => {
   const document = {
     version: 2, scene: "home",
