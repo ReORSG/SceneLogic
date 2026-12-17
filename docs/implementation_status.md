@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools creates root visual registrations through `SceneDocument::insert_root`
+(`5d2dce7`, S22). The native adapter returns the validated record and layer
+order. The editor checks that the draft and form are still current before
+applying a single edit. The shared insertion regression and all 62 consumer
+parity tests passed, including collision with an embedded asset. Native and
+WASM builds, native Clippy and syntax checks passed. Live WebView creation
+has not been exercised.
+
 Tools cancels pending preview BGM by its shared audio ticket (`7764527`,
 S20). The WebView passes the request's ticket to Rust, preserving the active
 track and rejecting cancellation of a superseded ticket. All four shared

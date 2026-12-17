@@ -66,6 +66,23 @@ test("Tools deletes validated Scene assets and repairs the exclusive toggle choi
   });
 });
 
+test("Tools inserts root assets through shared layout validation", () => {
+  const document = {version:2, scene:"draft", assets:{bgm:{}, se:{}, background:{}, animation:{},
+    ui:{image:{}, button:{}, window:{}, "toggle button":{owner:{events:[
+      {type:"show", asset:{group:"image", name:"child", layer:0, critical:false, prefetch:false, data:{}}},
+    ]}}}}, asset_order:["ui.toggle button.owner"], critical:[], prefetch:[]};
+  const record = {file:"./assets/panel.png", px:10, py:20};
+  const request = {document, reference:"ui.image.panel", record};
+  const inserted = runTools("insert-root", request);
+  assert.equal(inserted.status, 0, inserted.stderr);
+  assert.deepEqual(JSON.parse(inserted.stdout), {
+    record, asset_order:["ui.toggle button.owner", "ui.image.panel"],
+  });
+  const collision = runTools("insert-root", {...request, reference:"ui.image.child"});
+  assert.equal(collision.status, 1);
+  assert.match(collision.stderr, /NameCollision/);
+});
+
 test("Tools updates background button sounds during typed Scene audio edits", () => {
   const document = {
     version: 2, scene: "home",
