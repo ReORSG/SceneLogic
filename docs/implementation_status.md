@@ -1,5 +1,13 @@
 # SceneLogic implementation status
 
+Tools calculates rotation and scale handle geometry and selection in
+Rust/WASM (`df3530f`, S05/S22). Drawing and pointer selection use shared
+affine-projected corners, the same outward rotation handle, and the same
+zoom-adjusted hit radius. All 53 Scene editor adapter tests passed,
+including rotated and reflected geometry, hit boundaries and overlapping
+handles. WASM build and Clippy passed. Live WebView interaction remains
+unverified.
+
 Tools calculates keyboard selection movement in Rust/WASM (`d2d8da7`,
 S05/S22). The adapter uses the shared isometric projection for typed
 coordinates and nudges, applies a uniform displacement based on the first
