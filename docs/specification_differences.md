@@ -71,7 +71,12 @@ The Scene schema allows each center coordinate from −1,000,000 through
 The shared viewport constructor enforces the same range. Tools previously
 limited coordinates to ±100,000. Typed and JSON Scene validation also use
 the same registry check for the schema's 128-character group name limit.
-The runtime wheel policy remains open.
+The user selected the last registered visible group at the pointer, movement
+limited to content bounds, and the Tools wheel normalization of 56 logical
+pixels per notch with a maximum of three notches. Both consumers use the
+shared target, normalization and clamp functions. Client measures loaded
+sprite geometry and current animation draw parts; Tools measures preview
+content including attached text. Both consumer WASM scroll comparisons passed.
 
 ## S15/S20 Background button effects
 

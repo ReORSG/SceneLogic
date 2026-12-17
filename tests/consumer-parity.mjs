@@ -1453,9 +1453,9 @@ test("Tools normalizes wheel input before applying shared scroll bounds", async 
   limits().forEach((limit, i) => assert.ok(Math.abs(limit - previousLimits[i]) < 1e-9));
 });
 
-test("Tools and Client retain their scroll target policies at overlapping viewports", async () => {
+test("Tools and Client select the last visible scroll group at overlapping viewports", async () => {
   const preview = await loadPreview();
-  const a = {px: 0, py: 0, width: 100, height: 80, x: 0, y: 0};
+  const a = {px: 0, py: 0, width: 100, height: 80, x: 0, y: 0, scroll_y: true};
   const b = {...a, px: 25};
   const groups = [["a", a], ["b", b], ["edge", {...a, px: -640}]];
   const viewport = {scale: 1, cx: 640, cy: 360, left: 0, top: 0, width: 1280, height: 720};
@@ -1468,17 +1468,30 @@ test("Tools and Client retain their scroll target policies at overlapping viewpo
     new Uint8Array(preview.memory.buffer, ptr, bytes.length).set(bytes);
     const toolsName = groups[preview.scroll_pick(x, 360)]?.[0] ?? null;
     const result = JSON.parse(client.render_geometry("wheel", JSON.stringify([
-      viewport, {left: 0, top: 0}, x, 360, 0, 120, groups, visible,
+      viewport, {left: 0, top: 0}, x, 360, 0, 120, groups, visible, 0, false, [],
     ])));
     assert.equal(result.ok, true, result.error);
     return [toolsName, result.value?.name ?? null];
   };
   assert.deepEqual(pick(600, true), ["a", "a"]);
-  assert.deepEqual(pick(640, true), ["b", null]);
+  assert.deepEqual(pick(640, true), ["b", "b"]);
   assert.deepEqual(pick(640, false), ["a", "a"]);
   assert.deepEqual(pick(716, true), [null, null]);
   assert.deepEqual(pick(0, true), ["edge", "edge"]);
   assert.deepEqual(pick(-1, true), [null, null]);
+  const group = {...a, height: 100};
+  assert.equal(preview.scroll_geometry(0, 0, 100, 100, 2), 1);
+  preview.scroll_content_point(590, 210);
+  preview.scroll_content_point(690, 510);
+  assert.equal(preview.scroll_wheel(0, 120, 0, 0, 2), 1);
+  assert.equal(preview.scroll_apply_wheel(0, 0), 1);
+  const result = JSON.parse(client.render_geometry("wheel", JSON.stringify([
+    {...viewport, scale: 0.5}, {left: 0, top: 0}, 640, 360, 0, 120,
+    [["a", group]], {a: true}, 0, false, [["a", [1,0,0,1,0,0], [100,300]]],
+  ])));
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.value.y, -56);
+  assert.equal(result.value.y, preview.scroll_wheel_position(1));
 });
 
 test("Client and Tools apply scroll group commands atomically", async () => {

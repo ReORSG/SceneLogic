@@ -1,5 +1,11 @@
 # SceneLogic implementation status
 
+Both consumers pin `5f1bc49` and use the common scroll selection, wheel
+normalization and content clamp (`a6a2e2e4`, `5a9cea0`, S12). Client preserves
+the authored registry order through validation and measures loaded sprite
+and current animation geometry. The three shared scroll tests, four Client
+render tests and two rebuilt consumer WASM scroll comparisons passed.
+
 Both consumers pin `ae30139`. Tools evaluates editable visibility through
 SceneLogic (`a601fdb`, S10/S11). Client and Tools validate window geometry
 without an additional scaled-output ceiling, while Tools enforces its
