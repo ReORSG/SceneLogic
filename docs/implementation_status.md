@@ -1,5 +1,14 @@
 # SceneLogic implementation status
 
+Tools calculates keyboard selection movement in Rust/WASM (`d2d8da7`,
+S05/S22). The adapter uses the shared isometric projection for typed
+coordinates and nudges, applies a uniform displacement based on the first
+snapped selection, and rejects the entire batch when a position exceeds
+the editor bounds or cannot preserve the displacement. Keyboard events,
+focus and undo coalescing remain in the host. All 52 Scene editor adapter
+tests, WASM build and Clippy passed. Live WebView keyboard interaction
+remains unverified.
+
 Tools resolves root and embedded visual registry references in Rust/WASM
 (`8dc8342`, S03). The adapter applies shared draft ordering and canonical
 asset reference construction, preserves invalid draft names for repair,
