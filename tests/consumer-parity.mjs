@@ -723,6 +723,7 @@ test("Tools rewrites enumerated Scene images and leaves a second migration uncha
     [base + "/events/0/asset/data", file],
   ]);
   const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "tile", texture: "embedded"};
+  const {texture: _storage, ...authoredSource} = source;
   const replacements = Object.fromEntries(records.map(([pointer, image]) => [pointer, {file: image.file, source}]));
   const rewrite = (scene, sources) => spawnSync(tools, ["rewrite-generated-sources"], {
     input: JSON.stringify(scene) + "\n" + JSON.stringify(sources),
@@ -738,9 +739,9 @@ test("Tools rewrites enumerated Scene images and leaves a second migration uncha
   const converted = JSON.parse(first.stdout);
   const button = converted.assets.ui.button["a/b~c"];
   assert.deepEqual(button.state.normal, {
-    source, repeat: {source}, edge_layout: {mode: "separate", right: {source}},
+    source: authoredSource, repeat: {source: authoredSource}, edge_layout: {mode: "separate", right: {source: authoredSource}},
   });
-  assert.deepEqual(button.events[0].asset.data, {source});
+  assert.deepEqual(button.events[0].asset.data, {source: authoredSource});
   const rescan = runTools("generated-document-references", converted);
   assert.equal(rescan.status, 0, rescan.stderr);
   assert.deepEqual(JSON.parse(rescan.stdout), []);
@@ -752,6 +753,7 @@ test("Tools rewrites enumerated Scene images and leaves a second migration uncha
 test("Tools rewrites large Scenes with a separate replacement payload", () => {
   const file = "./assets/.scene_generated/01010101010101010101010101010101.png";
   const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "tile", texture: "embedded"};
+  const {texture: _storage, ...authoredSource} = source;
   const document = {version: 2, assets: {ui: {image: {tile: {file}}}}, extension: "x".repeat(8_000_000)};
   const replacements = {"/assets/ui/image/tile": {file, source}};
   const rewrite = replacementText => spawnSync(tools, ["rewrite-generated-sources"], {
@@ -762,7 +764,7 @@ test("Tools rewrites large Scenes with a separate replacement payload", () => {
   const result = rewrite(JSON.stringify(replacements));
   assert.equal(result.status, 0, result.stderr);
   const updated = JSON.parse(result.stdout);
-  assert.deepEqual(updated.assets.ui.image.tile, {source});
+  assert.deepEqual(updated.assets.ui.image.tile, {source: authoredSource});
   assert.equal(updated.extension.length, document.extension.length);
   const duplicate = rewrite('{"same":{},"same":{}}');
   assert.equal(duplicate.status, 1, duplicate.stderr);
@@ -840,8 +842,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
     version:2, scene:"home", asset_order:["ui.image.hero","ui.image.missing"],
     critical:[], prefetch:[],
     assets:{bgm:{},se:{},background:{},animation:{},ui:{
-      image:{hero:{source:{...source,texture:"embedded"}},
-        missing:{source:{...source,sprite:"absent",texture:"external"}}},
+      image:{hero:{source}, missing:{source:{...source,sprite:"absent"}}},
       button:{},window:{},"toggle button":{},
     }},
   };
@@ -850,7 +851,6 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.deepEqual(JSON.parse(loadChecks.stdout).resources, [{
     path:"ui/hero.plist", required:true, references:["ui.image.hero","ui.image.missing"],
     sprites:{absent:["ui.image.missing"],hero:["ui.image.hero"]},
-    texture_storage:{embedded:["ui.image.hero"],external:["ui.image.missing"]},
   }]);
   const [embeddedPlan, bytes] = client.read_xml_plist_atlas(JSON.stringify(embedded), JSON.stringify(source));
   const atlas = JSON.parse(embeddedPlan);
@@ -898,7 +898,7 @@ test("Client and Tools agree on embedded atlas bytes and external texture priori
   assert.match(runTools("read-xml-atlas", records(particle)).stderr, /Invalid embedded particle image/);
   const [conflict] = client.read_xml_plist_atlas(JSON.stringify(embedded),
     JSON.stringify({...source, texture: "external"}));
-  assert.match(JSON.parse(conflict).error, /storage disagrees/);
+  assert.match(JSON.parse(conflict).error, /Invalid plist source/);
 
   const invalidPreferredTexture = dict({
     frames: dict({hero: frame}),
@@ -2787,8 +2787,8 @@ test("confirmed button visibility overrides an on and off toggle in both consume
   }
 });
 
-test("Tools validates original images and explicit atlas storage through the shared source parser", () => {
-  const atlas = {type: "plist_sprite", plist: "./assets/ui/ui.plist", sprite: "label", texture: "embedded"};
+test("Tools validates original images and rejects retired atlas storage through the shared source parser", () => {
+  const atlas = {type: "plist_sprite", plist: "./assets/ui/ui.plist", sprite: "label"};
   const result = runTools("scene-image-source-errors", [
     {file: "./assets/ui/editor.webp"}, {source: atlas},
     {source: atlas, file: "./assets/ui/image.png"},
@@ -2804,7 +2804,7 @@ test("Tools validates original images and explicit atlas storage through the sha
 test("Tools validates nested button image sources through the shared appearance parser", () => {
   const part = {file: "./assets/ui/cap.png", repeat: {file: "./assets/ui/repeat.png"},
     edge_layout: {mode: "separate", right: {source: {type: "plist_sprite",
-      plist: "./assets/ui/atlas.plist", sprite: "right", texture: "external"}}}};
+      plist: "./assets/ui/atlas.plist", sprite: "right"}}}};
   const valid = {repeat_width: 64, state: {idle: part, "on push": part}};
   const extraState = {...valid, state: {...valid.state, extra: part}};
   const invalidRight = structuredClone(valid);
@@ -2866,10 +2866,10 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
       assert.deepEqual(pixel(source, Math.floor(u * w), Math.floor(v * h)), nativePixel);
     }
   }
-  const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "cap", texture: "external"};
-  for (const [texture, valid] of [["external", true], ["other", false]]) {
+  const source = {type: "plist_sprite", plist: "./assets/ui/atlas.plist", sprite: "cap"};
+  for (const [spriteSource, valid] of [[source, true], [{...source, texture: "external"}, false]]) {
     const part = {file: "./assets/ui/cap.png", repeat: {file: "./assets/ui/tile.png"},
-      edge_layout: {mode: "separate", right: {source: {...source, texture}}}};
+      edge_layout: {mode: "separate", right: {source: spriteSource}}};
     const button = {px: 0, py: 0, sx: 1, sy: 1, rotate: 0, repeat_width: 35, state: {idle: part, "on push": part}};
     const scene = {version: 2, scene: "home", assets: {ui: {image: {}, button: {start: button}, window: {}, "toggle button": {}},
       animation: {}, background: {}, bgm: {}, se: {}}, asset_order: ["ui.button.start"], critical: [], prefetch: []};
@@ -2881,7 +2881,7 @@ test("Client and Tools agree on repeat-button caps, source crops and center span
       else {
         const atlas = diagnostics.resources.find(resource => resource.path === "ui/atlas.plist");
         assert.deepEqual(atlas.sprites, {cap: ["ui.button.start"]});
-        assert.deepEqual(atlas.texture_storage, {external: ["ui.button.start"]});
+        assert.equal(atlas.texture_storage, undefined);
         const view = new client.SceneViewCore();
         try {
           const result = JSON.parse(view.call("criticalBindings",

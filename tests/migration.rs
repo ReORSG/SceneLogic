@@ -65,8 +65,7 @@ fn rewrites_nested_button_parts_and_blocks_unsupported_legacy_references() {
     assert_eq!(
         rewritten.pointer(key).unwrap(),
         &serde_json::json!({"source": {
-            "type": "plist_sprite", "plist": candidate.plist, "sprite": candidate.sprite,
-            "texture": "embedded"
+            "type": "plist_sprite", "plist": candidate.plist, "sprite": candidate.sprite
         }})
     );
     document["assets"]["ui"]["window"] = serde_json::json!({"legacy": {"file": file}});

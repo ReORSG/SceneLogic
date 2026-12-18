@@ -1,4 +1,4 @@
-use crate::asset::{AssetPath, ImageSource, PathError, PathUse, TextureStorage};
+use crate::asset::{AssetPath, ImageSource, PathError, PathUse};
 use crate::edit::Kind;
 use crate::scene::Placement;
 use crate::uv::UvRect;
@@ -76,17 +76,17 @@ pub fn image_source(
         if source["type"] != "plist_sprite" {
             return Err(VisualError::Field("source.type"));
         }
-        let texture = match source.get("texture") {
-            None => None,
-            Some(value) if value == "embedded" => Some(TextureStorage::Embedded),
-            Some(value) if value == "external" => Some(TextureStorage::External),
-            _ => return Err(VisualError::Field("source.texture")),
-        };
+        if source.get("texture").is_some() {
+            return Err(VisualError::Field("source.texture"));
+        }
+        if source.as_object().is_none_or(|fields| fields.len() != 3) {
+            return Err(VisualError::Field("source"));
+        }
         let path = path(&source["plist"], "source.plist", usage)?;
         let sprite = source["sprite"]
             .as_str()
             .ok_or(VisualError::Field("source.sprite"))?;
-        return ImageSource::plist(path, sprite, texture).map_err(VisualError::Path);
+        return ImageSource::plist(path, sprite, None).map_err(VisualError::Path);
     }
 
     let path = path(&value["file"], "file", usage)?;

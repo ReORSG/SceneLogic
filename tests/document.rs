@@ -1,5 +1,5 @@
 use scene_logic::{
-    asset::{ImageSource, PathUse, TextureStorage},
+    asset::{ImageSource, PathUse},
     button::{Part, TextureRole},
     document::{
         ButtonState, SceneDocument, VisualError, VisualSources, button_appearance, placement,
@@ -1533,14 +1533,14 @@ fn scroll_group_renaming_and_deletion_update_button_commands() {
 }
 
 #[test]
-fn button_wire_states_keep_explicit_atlas_storage_and_validate_uv() {
+fn button_wire_states_reject_retired_atlas_storage_and_validate_uv() {
     let mut button = serde_json::json!({
         "px": 12, "py": 13, "sx": 2, "sy": 1, "rotate": 0, "flip_x": true,
         "state": {
             "idle": {"file": "./assets/ui/idle.png",
                 "uv": {"u0": 0, "v0": 0, "u1": 0.5, "v1": 1}},
             "on push": {"source": {"type": "plist_sprite", "plist": "./assets/ui/atlas.plist",
-                "sprite": "active.png", "texture": "external"}}
+                "sprite": "active.png"}}
         }
     });
     let Some(VisualSources::Button { idle, pressed }) =
@@ -1551,12 +1551,18 @@ fn button_wire_states_keep_explicit_atlas_storage_and_validate_uv() {
     assert_eq!(idle.dependency().relative(), "ui/idle.png");
     assert!(matches!(
         pressed,
-        ImageSource::PlistSprite {
-            texture: Some(TextureStorage::External),
-            ..
-        }
+        ImageSource::PlistSprite { texture: None, .. }
     ));
     assert_eq!(placement(&button).unwrap().flip, [true, false]);
+    button["state"]["on push"]["source"]["texture"] = "external".into();
+    assert_eq!(
+        visual_sources(Kind::Button, &button, PathUse::Runtime),
+        Err(VisualError::Field("source.texture"))
+    );
+    button["state"]["on push"]["source"]
+        .as_object_mut()
+        .unwrap()
+        .remove("texture");
     button["state"]["idle"]["uv"]["u1"] = 0.into();
     assert_eq!(
         visual_sources(Kind::Button, &button, PathUse::Runtime),

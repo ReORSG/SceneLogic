@@ -162,8 +162,7 @@ fn rewrite_image<'a>(
         json!({
             "type": "plist_sprite",
             "plist": source.plist,
-            "sprite": source.sprite,
-            "texture": if source.embedded { "embedded" } else { "external" }
+            "sprite": source.sprite
         }),
     );
     Ok(())
