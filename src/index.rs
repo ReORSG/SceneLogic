@@ -6,6 +6,26 @@ use std::collections::BTreeMap;
 
 pub const MAX_SCENE_ID: u64 = (1 << 48) - 1;
 
+/// Validate the canonical distribution path and derive the globally unique Scene name.
+pub fn scene_path_name(path: &str) -> Option<SceneName<'_>> {
+    scene_relative_name(path.strip_prefix("./assets/scene/")?)
+}
+
+pub fn scene_relative_name(relative: &str) -> Option<SceneName<'_>> {
+    let (directory, file) = relative.rsplit_once('/').unwrap_or(("", relative));
+    if relative.contains('/')
+        && directory.split('/').any(|part| {
+            part.is_empty()
+                || !part
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+        })
+    {
+        return None;
+    }
+    SceneName::new(file.strip_suffix(".json")?)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SceneId(u64);
 
@@ -54,11 +74,13 @@ pub struct SceneIndexDocument {
 struct SceneIndexEntry {
     scene_id: u64,
     scene_name: String,
+    path: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum IndexDocumentError<'a> {
     InvalidName(&'a str),
+    InvalidPath(&'a str),
     InvalidIndex(IndexError<'a>),
 }
 
@@ -67,16 +89,37 @@ impl SceneIndexDocument {
         json::parse(text)
     }
 
-    pub fn from_index(index: &SceneIndex<'_>) -> Self {
-        Self {
+    pub fn from_paths<'a>(
+        paths: impl IntoIterator<Item = &'a str>,
+        sha256: impl Fn(&[u8]) -> Digest,
+    ) -> Result<Self, IndexDocumentError<'a>> {
+        let mut by_name = BTreeMap::new();
+        for path in paths {
+            let name = scene_path_name(path).ok_or(IndexDocumentError::InvalidPath(path))?;
+            if by_name.insert(name, path).is_some() {
+                return Err(IndexDocumentError::InvalidIndex(IndexError::DuplicateName(
+                    name,
+                )));
+            }
+        }
+        let index = SceneIndex::build(by_name.keys().copied(), sha256)
+            .map_err(IndexDocumentError::InvalidIndex)?;
+        Ok(Self {
             scenes: index
                 .entries()
                 .map(|(name, id)| SceneIndexEntry {
                     scene_id: id.value(),
                     scene_name: name.as_str().to_owned(),
+                    path: by_name[&name].to_owned(),
                 })
                 .collect(),
-        }
+        })
+    }
+
+    pub fn paths(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.scenes
+            .iter()
+            .map(|entry| (entry.scene_name.as_str(), entry.path.as_str()))
     }
 
     pub fn verify(
@@ -86,6 +129,9 @@ impl SceneIndexDocument {
         let entries = self.scenes.iter().map(|entry| {
             let name = SceneName::new(&entry.scene_name)
                 .ok_or(IndexDocumentError::InvalidName(&entry.scene_name))?;
+            if scene_path_name(&entry.path) != Some(name) {
+                return Err(IndexDocumentError::InvalidPath(&entry.path));
+            }
             Ok((name, entry.scene_id))
         });
         SceneIndex::verify(entries.collect::<Result<Vec<_>, _>>()?, sha256)

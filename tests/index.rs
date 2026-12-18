@@ -26,11 +26,25 @@ fn scene_index_matches_known_sha256_prefixes_and_round_trips() {
         .collect::<Vec<_>>();
     assert_eq!(entries, [(home, 0x4ea140588150), (title, 0xaaf232064610)]);
     assert_eq!(index.name(index.id(home).unwrap()), Some(home));
-    let json = serde_json::to_string(&SceneIndexDocument::from_index(&index)).unwrap();
+    let document = SceneIndexDocument::from_paths(
+        ["./assets/scene/menu/title.json", "./assets/scene/home.json"],
+        sample_digest,
+    )
+    .unwrap();
+    let json = serde_json::to_string(&document).unwrap();
     let parsed = SceneIndexDocument::parse(&json).unwrap();
     assert_eq!(parsed.verify(sample_digest).as_ref(), Ok(&index));
-    let bad =
-        SceneIndexDocument::parse(r#"{"scenes":[{"scene_id":1,"scene_name":"Title"}]}"#).unwrap();
+    assert_eq!(
+        parsed.paths().collect::<Vec<_>>(),
+        [
+            ("home", "./assets/scene/home.json"),
+            ("title", "./assets/scene/menu/title.json")
+        ]
+    );
+    let bad = SceneIndexDocument::parse(
+        r#"{"scenes":[{"scene_id":1,"scene_name":"Title","path":"./assets/scene/title.json"}]}"#,
+    )
+    .unwrap();
     assert_eq!(
         bad.verify(sample_digest),
         Err(IndexDocumentError::InvalidName("Title"))
