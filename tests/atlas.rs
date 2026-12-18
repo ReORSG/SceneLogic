@@ -264,6 +264,24 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
         plist_texture(&metadata, path, None, Some("../escape.png"), None),
         Err(TextureError::InvalidReference)
     );
+    for name in ["", "panel.pvr.ccz"] {
+        let metadata = document("realTextureFileName", "string", name);
+        let AtlasTexture::External(candidates) =
+            plist_texture(&metadata, path, None, None, None).unwrap()
+        else {
+            panic!("expected texture candidates");
+        };
+        assert_eq!(
+            candidates
+                .select(|candidate| (candidate == "./assets/ui/panel.png")
+                    .then_some(candidate.to_owned())),
+            Ok("./assets/ui/panel.png".into())
+        );
+        assert_eq!(
+            candidates.runtime_tiers(),
+            [vec!["./assets/ui/panel.png", "./assets/ui/panel.jpg"]]
+        );
+    }
     let frames = xml_tree(&serde_json::json!({"tag":"dict","children":[
         {"tag":"key","text":"page.png","children":[]},
         {"tag":"dict","children":[

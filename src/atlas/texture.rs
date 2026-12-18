@@ -200,11 +200,10 @@ pub fn plist_texture<'a>(
     }
     if let Some(metadata) = metadata {
         for key in ["realTextureFileName", "textureFileName"] {
-            if let Some(value) = get(metadata, key) {
-                let Value::String(name) = value else {
-                    return Err(TextureError::InvalidReference);
-                };
-                tiers.push(vec![texture_path(directory, name)?]);
+            if let Some(Value::String(name)) = get(metadata, key)
+                && !name.is_empty()
+            {
+                tiers.push(vec![texture_reference(directory, name)?]);
             }
         }
     }
@@ -248,16 +247,22 @@ fn embedded_bytes(value: &Value) -> Result<Cow<'_, [u8]>, TextureError> {
 }
 
 fn texture_path(directory: &str, name: &str) -> Result<String, TextureError> {
-    let path = if directory.is_empty() {
-        format!("./assets/{name}")
-    } else {
-        format!("./assets/{directory}/{name}")
-    };
+    let path = texture_reference(directory, name)?;
     let checked =
         AssetPath::new(&path, PathUse::Authoring).map_err(|_| TextureError::InvalidReference)?;
     if !checked.is_one_of(&["png", "webp", "jpg", "jpeg"]) {
         return Err(TextureError::InvalidReference);
     }
+    Ok(path)
+}
+
+fn texture_reference(directory: &str, name: &str) -> Result<String, TextureError> {
+    let path = if directory.is_empty() {
+        format!("./assets/{name}")
+    } else {
+        format!("./assets/{directory}/{name}")
+    };
+    AssetPath::new(&path, PathUse::Authoring).map_err(|_| TextureError::InvalidReference)?;
     Ok(path)
 }
 
