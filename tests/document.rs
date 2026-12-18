@@ -1619,3 +1619,29 @@ fn overlay_resolution_preserves_order_and_reports_reference_chain() {
             .contains("base -> picker")
     );
 }
+
+#[test]
+fn retired_scene_versions_and_generated_sources_are_rejected() {
+    let mut value: serde_json::Value = serde_json::from_str(SCENE).unwrap();
+    for version in [1, 3] {
+        value["version"] = serde_json::json!(version);
+        assert!(SceneDocument::from_value(value.clone(), None).is_err());
+    }
+    value["version"] = serde_json::json!(2);
+    value["assets"]["ui"]["image"]["legacy"] = serde_json::json!({"file":"./assets/.scene_generated/old.png","px":0,"py":0,"sx":1,"sy":1,"rotate":0});
+    value["asset_order"] = serde_json::json!(["ui.image.legacy"]);
+    let references: Vec<_> = scene_logic::migration::generated_references(&value).collect();
+    assert_eq!(
+        references,
+        [(
+            "/assets/ui/image/legacy/file".into(),
+            "./assets/.scene_generated/old.png"
+        )]
+    );
+    let scene = SceneDocument::from_value(value, None).unwrap();
+    assert!(
+        scene
+            .prepare(scene_logic::window::OutputLimits::UNBOUNDED)
+            .is_err()
+    );
+}
