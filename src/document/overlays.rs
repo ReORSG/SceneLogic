@@ -21,6 +21,8 @@ pub(super) fn validate_references(scene: &SceneDocument) -> Result<(), OverlayEr
     for name in &scene.overlays {
         let reason = if SceneName::new(name).is_none() {
             "invalid overlay Scene name"
+        } else if name == &scene.scene {
+            "cyclic overlay Scene reference"
         } else if !seen.insert(name) {
             "duplicate overlay Scene reference"
         } else {

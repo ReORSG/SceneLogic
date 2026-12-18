@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, PartialEq, Eq)]
 pub enum DocumentPrepareError<'a> {
     Identity,
+    Overlays(super::OverlayError),
     Layout(DocumentLayoutError),
     Placement(AssetRef, VisualError),
     Window(AssetRef, WindowBindingError),
@@ -51,6 +52,7 @@ impl SceneDocument {
         let name = SceneName::new(&self.scene)
             .filter(|_| self.version == CURRENT_SCENE_VERSION)
             .ok_or(DocumentPrepareError::Identity)?;
+        super::overlays::validate_references(self).map_err(DocumentPrepareError::Overlays)?;
         let layout = self.layout().map_err(DocumentPrepareError::Layout)?;
         let mut matrices = BTreeMap::new();
         let mut windows = BTreeMap::new();
