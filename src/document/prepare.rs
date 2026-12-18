@@ -49,10 +49,38 @@ impl SceneDocument {
         &self,
         limits: OutputLimits,
     ) -> Result<PreparedDocument<'_>, DocumentPrepareError<'_>> {
+        self.prepare_with_diagnostics(limits, false)
+            .map(|(prepared, _)| prepared)
+    }
+
+    /// Editor preparation retains valid layout and resource bindings even when an
+    /// individual visual source cannot be resolved. Formal preparation remains strict.
+    pub fn prepare_editor(
+        &self,
+        limits: OutputLimits,
+    ) -> Result<(PreparedDocument<'_>, Vec<DocumentPrepareError<'_>>), DocumentPrepareError<'_>>
+    {
+        self.prepare_with_diagnostics(limits, true)
+    }
+
+    fn prepare_with_diagnostics(
+        &self,
+        limits: OutputLimits,
+        editor: bool,
+    ) -> Result<(PreparedDocument<'_>, Vec<DocumentPrepareError<'_>>), DocumentPrepareError<'_>>
+    {
         let name = SceneName::new(&self.scene)
             .filter(|_| self.version == CURRENT_SCENE_VERSION)
             .ok_or(DocumentPrepareError::Identity)?;
-        super::overlays::validate_references(self).map_err(DocumentPrepareError::Overlays)?;
+        let mut diagnostics = Vec::new();
+        if let Err(error) =
+            super::overlays::validate_references(self).map_err(DocumentPrepareError::Overlays)
+        {
+            if !editor {
+                return Err(error);
+            }
+            diagnostics.push(error);
+        }
         let layout = self.layout().map_err(DocumentPrepareError::Layout)?;
         let mut matrices = BTreeMap::new();
         let mut windows = BTreeMap::new();
@@ -60,66 +88,127 @@ impl SceneDocument {
             let (kind, _) = reference.parts();
             let matrix = match kind {
                 Kind::Bgm | Kind::Se => continue,
-                Kind::Background => Affine::IDENTITY,
-                Kind::Window => {
-                    let window = WindowBinding::parse(node.data, PathUse::Runtime, limits)
-                        .map_err(|error| DocumentPrepareError::Window(reference.clone(), error))?;
-                    let placement = window.placement;
-                    windows.insert(reference.clone(), window);
-                    validated_matrix(reference, placement, true)?
-                }
+                Kind::Background => Ok(Affine::IDENTITY),
+                Kind::Window => match WindowBinding::parse(node.data, PathUse::Runtime, limits) {
+                    Ok(window) => {
+                        windows.insert(reference.clone(), window);
+                        validated_matrix(reference, window.placement, true)
+                    }
+                    Err(error) => Err(DocumentPrepareError::Window(reference.clone(), error)),
+                },
                 _ => {
                     if kind == Kind::Animation
                         && node.data["key"]
                             .as_str()
                             .is_none_or(|key| key.trim().is_empty())
                     {
-                        return Err(DocumentPrepareError::Animation(reference.clone()));
+                        if !editor {
+                            return Err(DocumentPrepareError::Animation(reference.clone()));
+                        }
+                        diagnostics.push(DocumentPrepareError::Animation(reference.clone()));
                     }
-                    let placement = placement(node.data).map_err(|error| {
-                        DocumentPrepareError::Placement(reference.clone(), error)
-                    })?;
-                    validated_matrix(reference, placement, false)?
+                    placement(node.data)
+                        .map_err(|error| DocumentPrepareError::Placement(reference.clone(), error))
+                        .and_then(|placement| validated_matrix(reference, placement, false))
                 }
+            };
+            let matrix = match matrix {
+                Ok(matrix) => matrix,
+                Err(error) if editor => {
+                    diagnostics.push(error);
+                    let position = ["px", "py"].map(|field| {
+                        node.data[field]
+                            .as_f64()
+                            .filter(|value| value.is_finite())
+                            .unwrap_or_default()
+                    });
+                    placement(node.data)
+                        .ok()
+                        .and_then(|placement| placement.matrix(kind == Kind::Window))
+                        .filter(|matrix| matrix.0.into_iter().all(f64::is_finite))
+                        .unwrap_or_else(|| Affine::placement(position, [1.0; 2], 0.0, [false; 2]))
+                }
+                Err(error) => return Err(error),
             };
             matrices.insert(reference.clone(), matrix);
         }
-        let graph =
-            self.visibility_graph(&layout)
-                .map_err(|error: DocumentVisibilityError<'_>| {
-                    DocumentPrepareError::Visibility(format!("{error:?}"))
-                })?;
-        let on = graph.initial_on();
-        let visibility = graph.visibility(&on, &BTreeMap::new());
-        let initial_visible = visibility.nodes.into_iter().map(str::to_owned).collect();
-        let initial_groups = visibility
-            .groups
-            .into_iter()
-            .map(|(name, shown)| (name.to_owned(), shown))
-            .collect();
-        let initial_on = on.into_iter().map(str::to_owned).collect();
-        let scroll_groups = self
+        let graph = self
+            .visibility_graph(&layout)
+            .map_err(|error: DocumentVisibilityError<'_>| {
+                DocumentPrepareError::Visibility(format!("{error:?}"))
+            });
+        let (initial_visible, initial_groups, initial_on) = match graph {
+            Ok(graph) => {
+                let on = graph.initial_on();
+                let visibility = graph.visibility(&on, &BTreeMap::new());
+                (
+                    visibility.nodes.into_iter().map(str::to_owned).collect(),
+                    visibility
+                        .groups
+                        .into_iter()
+                        .map(|(name, shown)| (name.to_owned(), shown))
+                        .collect(),
+                    on.into_iter().map(str::to_owned).collect(),
+                )
+            }
+            Err(error) if editor => {
+                diagnostics.push(error);
+                (
+                    layout
+                        .draw_order()
+                        .map(|reference| reference.as_str().to_owned())
+                        .collect(),
+                    BTreeMap::new(),
+                    BTreeSet::new(),
+                )
+            }
+            Err(error) => return Err(error),
+        };
+        let scroll_groups = match self
             .scroll_group_bindings()
-            .map_err(|error| DocumentPrepareError::Visibility(format!("{error:?}")))?;
-        let transitions = button_transitions(&layout)
-            .map_err(|(reference, error)| DocumentPrepareError::Transition(reference, error))?;
+            .map_err(|error| DocumentPrepareError::Visibility(format!("{error:?}")))
+        {
+            Ok(groups) => groups,
+            Err(error) if editor => {
+                diagnostics.push(error);
+                BTreeMap::new()
+            }
+            Err(error) => return Err(error),
+        };
+        let transitions = match button_transitions(&layout)
+            .map_err(|(reference, error)| DocumentPrepareError::Transition(reference, error))
+        {
+            Ok(transitions) => transitions,
+            Err(error) if editor => {
+                diagnostics.push(error);
+                BTreeMap::new()
+            }
+            Err(error) => return Err(error),
+        };
         let inspection = inspect_dependencies(&layout);
-        if let Some(error) = inspection.issues.into_iter().next() {
-            return Err(DocumentPrepareError::Dependency(error));
+        for error in inspection.issues {
+            let error = DocumentPrepareError::Dependency(error);
+            if !editor {
+                return Err(error);
+            }
+            diagnostics.push(error);
         }
-        Ok(PreparedDocument {
-            name,
-            layout,
-            matrices,
-            windows,
-            transitions,
-            initial_visible,
-            initial_groups,
-            initial_on,
-            scroll_groups,
-            labels: inspection.labels,
-            dependencies: inspection.dependencies,
-        })
+        Ok((
+            PreparedDocument {
+                name,
+                layout,
+                matrices,
+                windows,
+                transitions,
+                initial_visible,
+                initial_groups,
+                initial_on,
+                scroll_groups,
+                labels: inspection.labels,
+                dependencies: inspection.dependencies,
+            },
+            diagnostics,
+        ))
     }
 }
 
