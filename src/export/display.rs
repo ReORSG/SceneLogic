@@ -78,7 +78,8 @@ impl ExportDocument {
                                 .as_str()
                                 .ok_or(DisplayError::InvalidMetadata("plistFile"))
                         })
-                        .transpose()?,
+                        .transpose()?
+                        .filter(|name| !name.is_empty()),
                     pivot: [
                         number(entry, "pX")?.unwrap_or(0.5),
                         number(entry, "pY")?.unwrap_or(0.5),
@@ -133,6 +134,7 @@ impl DisplayResolver<'_> {
             .map(|entry| entry.ok_or_else(|| DisplayError::AmbiguousMetadata(name.to_owned())))
             .transpose()?;
         let scope = plist
+            .filter(|name| !name.is_empty())
             .or_else(|| metadata.and_then(|entry| entry.plist))
             .map(|reference| {
                 catalog

@@ -308,7 +308,8 @@ fn display_resolver_applies_metadata_scope_and_never_hides_missing_frames() {
         },
     ]);
     let fixture = br#"{"armature_data":[],"texture_data":[
-        {"name":"facing.jpg","plistFile":"atlas.plist","pX":0.25,"width":16}
+        {"name":"facing.jpg","plistFile":"atlas.plist","pX":0.25,"width":16},
+        {"name":"standalone.png","plistFile":""}
     ]}"#;
     let document = ExportDocument::parse(fixture, 4096).unwrap();
     let resolver = document.display_resolver().unwrap();
@@ -329,7 +330,7 @@ fn display_resolver_applies_metadata_scope_and_never_hides_missing_frames() {
     );
     assert_eq!(
         resolver
-            .resolve("standalone", None, &catalog, &sprites, PathUse::Runtime)
+            .resolve("standalone", Some(""), &catalog, &sprites, PathUse::Runtime)
             .unwrap()
             .asset,
         DisplayAsset::File(image)

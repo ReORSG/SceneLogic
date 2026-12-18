@@ -197,7 +197,7 @@ fn display_record(data: &Value) -> Result<ArmatureDisplay<'_>, ArmatureError<'_>
     Ok(ArmatureDisplay {
         kind: kind as u32,
         name: data["name"].as_str(),
-        plist: data["plist"].as_str(),
+        plist: data["plist"].as_str().filter(|name| !name.is_empty()),
         skin,
     })
 }

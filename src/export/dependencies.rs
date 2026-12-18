@@ -40,7 +40,7 @@ impl ExportDocument {
             .flat_map(|bone| bone["display_data"].as_array().into_iter().flatten())
             .filter(|display| display["displayType"].as_f64() == Some(2.0))
             .map(|display| {
-                if display["plist"].is_null() {
+                if display["plist"].is_null() || display["plist"].as_str() == Some("") {
                     &display["name"]
                 } else {
                     &display["plist"]
