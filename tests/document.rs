@@ -1576,3 +1576,46 @@ fn draft_root_order_preserves_unplaced_registry_entries() {
     let sorted = scene_logic::document::draft_root_order(&roots, order.as_array().unwrap());
     assert_eq!(sorted, [1, 3, 0, 2]);
 }
+
+#[test]
+fn overlay_resolution_preserves_order_and_reports_reference_chain() {
+    use scene_logic::document::resolve_overlays;
+    let make = |name: &str, overlays: &[&str]| {
+        let mut value: serde_json::Value = serde_json::from_str(SCENE).unwrap();
+        value["scene"] = serde_json::json!(name);
+        value["overlays"] = serde_json::json!(overlays);
+        SceneDocument::from_value(value, None)
+    };
+    let mut root = make("base", &["hud", "picker"]).unwrap();
+    let load = |name: SceneName<'_>| match name.as_str() {
+        "hud" => make("hud", &["badge"]),
+        "badge" => make("badge", &[]),
+        "picker" => make("picker", &["badge"]),
+        _ => Err("missing Scene".into()),
+    };
+    let names = |layers: Vec<SceneDocument>| {
+        layers
+            .into_iter()
+            .map(|layer| layer.scene)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        names(resolve_overlays(&root, load).unwrap()),
+        ["hud", "badge", "picker", "badge"]
+    );
+    root.overlays.swap(0, 1);
+    assert_eq!(
+        names(resolve_overlays(&root, load).unwrap()),
+        ["picker", "badge", "hud", "badge"]
+    );
+    assert!(make("base", &["hud", "hud"]).is_err());
+    assert!(make("base", &["../hud"]).is_err());
+    let error = resolve_overlays(&root, |name| make(name.as_str(), &["base"])).unwrap_err();
+    assert_eq!(error.path, ["base", "picker", "base"]);
+    assert!(
+        resolve_overlays(&root, |_| Err("missing Scene".into()))
+            .unwrap_err()
+            .to_string()
+            .contains("base -> picker")
+    );
+}

@@ -12,6 +12,7 @@ mod frame;
 mod isometric;
 mod layout;
 mod loading;
+mod overlays;
 mod prepare;
 mod scroll;
 mod text;
@@ -39,6 +40,7 @@ pub use layout::{DocumentLayoutError, draft_root_order, draft_show_links, draft_
 pub use loading::{
     DocumentLoadError, LoadDiagnostics, asset_dependencies, embedded_particle_plists,
 };
+pub use overlays::{OverlayError, resolve_overlays};
 pub use prepare::{DocumentPrepareError, PreparedDocument};
 pub use scroll::{
     ScrollGroupBinding, ScrollGroupError, button_opened_groups, scroll_commands,
@@ -56,6 +58,8 @@ pub use window::{WindowBinding, WindowBindingError};
 pub struct SceneDocument {
     pub version: u32,
     pub scene: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub overlays: Vec<String>,
     pub assets: Assets,
     pub asset_order: Vec<String>,
     pub critical: Vec<String>,
@@ -98,6 +102,7 @@ impl SceneDocument {
         {
             return Err("scene version or name mismatch".into());
         }
+        overlays::validate_references(&document).map_err(|error| error.to_string())?;
         Ok(document)
     }
 
