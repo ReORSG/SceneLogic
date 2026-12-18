@@ -175,7 +175,11 @@ pub enum ControlIntent<'a> {
         action: Option<&'a str>,
         se: Option<&'a str>,
     },
-    Background(&'a AssetRef),
+    Background {
+        reference: &'a AssetRef,
+        se: Option<&'a str>,
+        transition: Option<Transition<'a>>,
+    },
 }
 
 pub struct ButtonIntent<'a> {
@@ -257,7 +261,21 @@ impl<'a> BoundActions<'a, '_> {
                 action,
                 se,
             },
-            _ => ControlIntent::Background(reference),
+            Kind::Background => {
+                let Some(button) = node.data.get("button") else {
+                    return Ok(None);
+                };
+                ControlIntent::Background {
+                    reference,
+                    se: button["se"].as_str(),
+                    transition: self
+                        .scene
+                        .transitions
+                        .get(reference)
+                        .map(|binding| binding.as_transition()),
+                }
+            }
+            _ => return Err(IntentError::UnknownControl),
         }))
     }
 }

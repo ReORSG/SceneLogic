@@ -86,6 +86,32 @@ pub struct Ui {
 }
 
 impl SceneDocument {
+    /// Checks the formal output boundary while allowing Tools to continue
+    /// preparing preview-only attached text in its working document.
+    pub fn validate_formal_fields(&self) -> Result<(), String> {
+        let layout = self.layout().map_err(|error| format!("{error:?}"))?;
+        for (reference, node) in &layout.nodes {
+            if node.data.get("texts").is_some() {
+                return Err(format!(
+                    "{}: attached text has no formal Scene output contract (UI-35)",
+                    reference.as_str()
+                ));
+            }
+        }
+        button_transitions(&layout)
+            .map_err(|(reference, error)| format!("{}: {error:?}", reference.as_str()))?;
+        if let Some(button) = self
+            .assets
+            .background
+            .get("main")
+            .and_then(|background| background.get("button"))
+        {
+            resolve_attached_effect(button, |name| self.assets.se.get(name))
+                .map_err(|error| format!("background.main: {error:?}"))?;
+        }
+        Ok(())
+    }
+
     /// Reads the wire envelope. Asset preparation is a separate validation step.
     pub fn parse(text: &str, expected_name: SceneName<'_>) -> Result<Self, String> {
         Self::from_value(json::parse_value(text)?, Some(expected_name.as_str()))

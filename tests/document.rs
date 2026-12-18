@@ -60,7 +60,7 @@ fn dictionary_declarations_keep_nested_parts_and_unresolved_paths() {
 }
 
 #[test]
-fn editor_load_diagnostics_follow_background_button_audio() {
+fn background_button_audio_is_shared_by_runtime_and_editor() {
     use scene_logic::document::{DocumentLoadError, asset_dependencies};
     use std::collections::BTreeSet;
 
@@ -110,7 +110,7 @@ fn editor_load_diagnostics_follow_background_button_audio() {
             assert!(
                 background
                     .iter()
-                    .all(|dependency| dependency.path != "tap.hca")
+                    .any(|dependency| dependency.path == "tap.hca")
             );
             assert!(plan.issues.is_empty());
         } else {
@@ -120,6 +120,42 @@ fn editor_load_diagnostics_follow_background_button_audio() {
         }
     };
     inspect(&document, true);
+    let prepared = document
+        .prepare(scene_logic::window::OutputLimits::UNBOUNDED)
+        .unwrap();
+    let reference = scene_logic::edit::AssetRef::parse("background.main").unwrap();
+    let bindings = prepared.bind_actions([], &Default::default()).unwrap();
+    use scene_logic::document::ControlIntent;
+    use scene_logic::input::{Context, Press, Release, Target};
+    let press = Press {
+        pointer: 1,
+        target: Target::Background(&reference),
+        context: Context {
+            scene_instance: 1,
+            layout_revision: 1,
+        },
+    };
+    assert!(
+        bindings
+            .intent(Release {
+                press,
+                activate: false
+            })
+            .unwrap()
+            .is_none()
+    );
+    assert!(matches!(
+        bindings
+            .intent(Release {
+                press,
+                activate: true
+            })
+            .unwrap(),
+        Some(ControlIntent::Background {
+            se: Some("tap"),
+            ..
+        })
+    ));
     document.assets.background.get_mut("main").unwrap()["button"]["se"] =
         serde_json::json!("missing");
     inspect(&document, false);
@@ -1643,5 +1679,33 @@ fn retired_scene_versions_and_generated_sources_are_rejected() {
         scene
             .prepare(scene_logic::window::OutputLimits::UNBOUNDED)
             .is_err()
+    );
+}
+
+#[test]
+fn formal_scene_accepts_background_button_and_rejects_preview_text() {
+    let mut scene = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    scene.assets.background.insert("main".into(), serde_json::json!({"file":"./assets/bg.png","button":{"transition":{"mode":"normal","scene":"next"}}}));
+    assert!(scene.validate_formal_fields().is_ok());
+    assert!(
+        scene
+            .prepare(scene_logic::window::OutputLimits::UNBOUNDED)
+            .unwrap()
+            .transitions
+            .keys()
+            .any(|reference| reference.as_str() == "background.main")
+    );
+    scene.assets.ui.image.insert("label".into(), serde_json::json!({"file":"./assets/ui.png","px":0,"py":0,"sx":1,"sy":1,"rotate":0,"texts":[{"text":"Preview","offset_x":0,"offset_y":0,"font":"./assets/fonts/ui.ttf","font_size":24,"color":"#FFFFFFFF"}]}));
+    scene.asset_order.push("ui.image.label".into());
+    assert!(
+        scene
+            .prepare(scene_logic::window::OutputLimits::UNBOUNDED)
+            .is_ok()
+    );
+    assert!(
+        scene
+            .validate_formal_fields()
+            .unwrap_err()
+            .contains("ui.image.label")
     );
 }

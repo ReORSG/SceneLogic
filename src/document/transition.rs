@@ -59,8 +59,23 @@ pub fn button_transitions<'a>(
     let mut transitions = BTreeMap::new();
     for (reference, node) in &layout.nodes {
         let button = reference.parts().0 == Kind::Button;
+        let background = reference.as_str() == "background.main";
         if button && node.data.get("action").is_some() {
             return Err((reference.clone(), TransitionBindingError::InlineAction));
+        }
+        if background && let Some(value) = node.data.get("button") {
+            if value.as_object().is_none_or(|fields| {
+                fields
+                    .keys()
+                    .any(|key| !matches!(key.as_str(), "se" | "transition"))
+            }) {
+                return Err((reference.clone(), TransitionBindingError::Shape));
+            }
+            if let Some(value) = value.get("transition") {
+                let transition =
+                    TransitionBinding::parse(value).map_err(|error| (reference.clone(), error))?;
+                transitions.insert(reference.clone(), transition);
+            }
         }
         if let Some(value) = node.data.get("transition") {
             if !button {
