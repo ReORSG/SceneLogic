@@ -94,6 +94,7 @@ impl SceneDocument {
             .map(|(index, reference)| (reference.as_str(), destination.layers.len() + index))
             .collect();
         let mut next = self.clone();
+        let mut copied_sounds = BTreeMap::new();
         let targets = destination
             .layers
             .iter()
@@ -118,6 +119,14 @@ impl SceneDocument {
             if prune_missing_targets {
                 retain_copy_targets(&mut copy, &targets);
             }
+            if source.scene != self.scene {
+                copy_sound_references(
+                    &mut copy,
+                    &source.assets.se,
+                    &mut next.assets.se,
+                    &mut copied_sounds,
+                )?;
+            }
             next.assets.registry_mut(kind).insert(name.to_owned(), copy);
             next.asset_order.push(copied.as_str().to_owned());
             for (name, group) in &source.scroll_groups {
@@ -137,6 +146,48 @@ impl SceneDocument {
         next.layout().map_err(DocumentEditError::Layout)?;
         Ok(next)
     }
+}
+
+fn copy_sound_references(
+    data: &mut Value,
+    source: &BTreeMap<String, Value>,
+    destination: &mut BTreeMap<String, Value>,
+    copied: &mut BTreeMap<String, String>,
+) -> Result<(), DocumentEditError> {
+    if let Some(name) = data["se"].as_str()
+        && let Some(record) = source.get(name)
+    {
+        let target = if let Some(target) = copied.get(name) {
+            target.clone()
+        } else {
+            let target = std::iter::once(name.to_owned())
+                .chain((2..=10_000).map(|index| format!("{name}_{index}")))
+                .find(|candidate| {
+                    destination
+                        .get(candidate)
+                        .is_none_or(|existing| existing == record)
+                })
+                .ok_or(DocumentEditError::InvalidCopy)?;
+            destination
+                .entry(target.clone())
+                .or_insert_with(|| record.clone());
+            copied.insert(name.to_owned(), target.clone());
+            target
+        };
+        data["se"] = Value::String(target);
+    }
+    if let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) {
+        for event in events {
+            if event["type"] == "show"
+                && let Some(child) = event
+                    .get_mut("asset")
+                    .and_then(|asset| asset.get_mut("data"))
+            {
+                copy_sound_references(child, source, destination, copied)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn retain_copy_targets(data: &mut Value, targets: &BTreeSet<&str>) {

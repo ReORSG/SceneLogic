@@ -23,6 +23,31 @@ const SCENE: &str = r#"{
 }"#;
 
 #[test]
+fn editor_preparation_retains_layout_when_visual_sources_are_invalid() {
+    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    for (name, file) in [
+        ("valid", "./assets/panel.png"),
+        ("broken", "../missing.png"),
+    ] {
+        document.assets.ui.image.insert(
+            name.into(),
+            serde_json::json!({"file":file,"px":10,"py":20,"sx":1,"sy":1,"rotate":0}),
+        );
+        document.asset_order.push(format!("ui.image.{name}"));
+    }
+    let limits = scene_logic::window::OutputLimits::UNBOUNDED;
+    assert!(document.prepare(limits).is_err());
+    let (prepared, diagnostics) = document.prepare_editor(limits).unwrap();
+    assert_eq!(prepared.matrices.len(), 2);
+    assert_eq!(prepared.layout.layers.len(), 2);
+    assert!(
+        diagnostics
+            .iter()
+            .any(|error| format!("{error:?}").contains("ui.image.broken"))
+    );
+}
+
+#[test]
 fn dictionary_declarations_keep_nested_parts_and_unresolved_paths() {
     let name = SceneName::new("title").unwrap();
     let mut document = SceneDocument::parse(SCENE, name).unwrap();
@@ -1190,6 +1215,15 @@ fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
         .insert("shared".into(), place.clone());
     destination.asset_order.push("ui.image.shared".into());
     let mut source = destination.clone();
+    source.scene = "source".into();
+    source
+        .assets
+        .se
+        .insert("tap".into(), json!({"file":"./assets/source.hca"}));
+    destination
+        .assets
+        .se
+        .insert("tap".into(), json!({"file":"./assets/destination.hca"}));
     source.assets.ui.image.insert("panel".into(), place.clone());
     source
         .assets
@@ -1199,7 +1233,7 @@ fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
     source.assets.ui.toggle.insert(
         "menu".into(),
         json!({
-            "px": 5, "py": 11, "sx": 1, "sy": 1, "rotate": 0, "group": "tabs",
+            "px": 5, "py": 11, "sx": 1, "sy": 1, "rotate": 0, "group": "tabs", "se":"tap",
             "events": [
                 {"type": "show_existing", "target": "ui.image.panel"},
                 {"type": "hide", "target": "ui.image.source_only"},
@@ -1240,6 +1274,8 @@ fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
         ]
     );
     let copied = &next.assets.ui.toggle["menu_2"];
+    assert_eq!(copied["se"], "tap_2");
+    assert_eq!(next.assets.se["tap_2"], source.assets.se["tap"]);
     assert_eq!(copied["events"][0]["target"], "ui.image.panel_2");
     assert_eq!(copied["events"].as_array().unwrap().len(), 3);
     assert_eq!(copied["events"][1]["target"], "ui.image.shared");
