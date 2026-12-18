@@ -167,22 +167,17 @@ fn individual_image<'a>(
         PathUse::Runtime => &["png", "jpg"],
         PathUse::Authoring => &["png", "webp", "jpg", "jpeg"],
     };
-    let explicit = name
-        .rsplit_once('.')
-        .is_some_and(|(_, suffix)| formats.iter().any(|ext| suffix.eq_ignore_ascii_case(ext)));
-    if explicit {
-        if let Some(path) = catalog.resolve(name).map_err(DisplayError::Reference)? {
+    let stem = sprite_stem(name);
+    if stem.is_empty() {
+        return Err(DisplayError::MissingImage(name.to_owned()));
+    }
+    for ext in formats {
+        let reference = format!("{stem}.{ext}");
+        if let Some(path) = catalog
+            .resolve(&reference)
+            .map_err(DisplayError::Reference)?
+        {
             return Ok(path);
-        }
-    } else {
-        for ext in formats {
-            let reference = format!("{name}.{ext}");
-            if let Some(path) = catalog
-                .resolve(&reference)
-                .map_err(DisplayError::Reference)?
-            {
-                return Ok(path);
-            }
         }
     }
     Err(DisplayError::MissingImage(name.to_owned()))

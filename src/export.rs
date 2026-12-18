@@ -253,7 +253,7 @@ impl<'a> SpriteIndex<'a> {
 }
 
 fn sprite_stem(name: &str) -> String {
-    let base = name.rsplit('/').next().unwrap_or_default();
+    let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
     base.rsplit_once('.')
         .filter(|(_, extension)| !extension.is_empty())
         .map_or(base, |(stem, _)| stem)

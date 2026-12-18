@@ -314,7 +314,13 @@ fn display_resolver_applies_metadata_scope_and_never_hides_missing_frames() {
     let document = ExportDocument::parse(fixture, 4096).unwrap();
     let resolver = document.display_resolver().unwrap();
     let binding = resolver
-        .resolve("facing", None, &catalog, &sprites, PathUse::Runtime)
+        .resolve(
+            "folder\\facing.JPG",
+            None,
+            &catalog,
+            &sprites,
+            PathUse::Runtime,
+        )
         .unwrap();
     assert_eq!(
         binding.asset,
@@ -330,7 +336,13 @@ fn display_resolver_applies_metadata_scope_and_never_hides_missing_frames() {
     );
     assert_eq!(
         resolver
-            .resolve("standalone", Some(""), &catalog, &sprites, PathUse::Runtime)
+            .resolve(
+                "folder\\standalone.jpg",
+                Some(""),
+                &catalog,
+                &sprites,
+                PathUse::Runtime
+            )
             .unwrap()
             .asset,
         DisplayAsset::File(image)
