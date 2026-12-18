@@ -207,6 +207,7 @@ fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
     let catalog = Catalog::new(export, [a, b]).unwrap();
     assert_eq!(default_armature_atlas(export).as_deref(), Ok("Hero0.plist"));
     assert_eq!(catalog.resolve("textures\\hero0.plist"), Ok(Some(a)));
+    assert_eq!(catalog.resolve("./textures/hero0.plist"), Ok(Some(a)));
     assert_eq!(
         catalog.resolve("hero0.plist"),
         Err(ExportError::AmbiguousDependency)

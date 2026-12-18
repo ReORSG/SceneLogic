@@ -74,6 +74,7 @@ pub fn particle_external_texture_path(
     usage: PathUse,
 ) -> Result<String, ParticleSourceError> {
     let (directory, _) = atlas_location(path);
+    let name = name.trim_start_matches("./");
     let image = if directory.is_empty() {
         format!("./assets/{name}")
     } else {
@@ -202,8 +203,11 @@ pub fn plist_texture<'a>(
         for key in ["realTextureFileName", "textureFileName"] {
             if let Some(Value::String(name)) = get(metadata, key)
                 && !name.is_empty()
+                && let Ok(reference) = texture_reference(directory, name)
             {
-                tiers.push(vec![texture_reference(directory, name)?]);
+                // Metadata is an optional lookup hint. An unsafe hint must
+                // never be accessed, but authored same-name images remain valid.
+                tiers.push(vec![reference]);
             }
         }
     }
@@ -257,6 +261,7 @@ fn texture_path(directory: &str, name: &str) -> Result<String, TextureError> {
 }
 
 fn texture_reference(directory: &str, name: &str) -> Result<String, TextureError> {
+    let name = name.trim_start_matches("./");
     let path = if directory.is_empty() {
         format!("./assets/{name}")
     } else {

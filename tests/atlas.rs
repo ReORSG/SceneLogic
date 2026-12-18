@@ -26,7 +26,7 @@ fn particle_texture_reads_only_the_declared_field_from_particle_plists() {
     );
     fields.insert(
         "textureFileName".into(),
-        Rc::new(Value::String("images/dot.png".into())),
+        Rc::new(Value::String("./images/dot.png".into())),
     );
     let external = Value::Object(fields.clone());
     assert_eq!(
@@ -264,7 +264,7 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
         plist_texture(&metadata, path, None, Some("../escape.png"), None),
         Err(TextureError::InvalidReference)
     );
-    for name in ["", "panel.pvr.ccz"] {
+    for name in ["", "panel.pvr.ccz", "../outside.png", "C:/export/panel.png"] {
         let metadata = document("realTextureFileName", "string", name);
         let AtlasTexture::External(candidates) =
             plist_texture(&metadata, path, None, None, None).unwrap()
@@ -282,6 +282,16 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
             [vec!["./assets/ui/panel.png", "./assets/ui/panel.jpg"]]
         );
     }
+    let metadata = document("realTextureFileName", "string", "./textures/page.jpg");
+    let AtlasTexture::External(relative_candidates) =
+        plist_texture(&metadata, path, None, None, None).unwrap()
+    else {
+        panic!("expected texture candidates");
+    };
+    assert_eq!(
+        relative_candidates.tiers()[0],
+        ["./assets/ui/textures/page.jpg"]
+    );
     let frames = xml_tree(&serde_json::json!({"tag":"dict","children":[
         {"tag":"key","text":"page.png","children":[]},
         {"tag":"dict","children":[

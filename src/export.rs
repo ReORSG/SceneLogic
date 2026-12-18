@@ -113,6 +113,7 @@ impl<'a> Catalog<'a> {
 
     pub fn resolve(&self, reference: &str) -> Result<Option<AssetPath<'a>>, ExportError> {
         let reference = reference.replace('\\', "/");
+        let reference = reference.trim_start_matches("./");
         let full = format!("./assets/{reference}");
         AssetPath::new(&full, PathUse::Authoring).map_err(|_| ExportError::InvalidReference)?;
         let basename = reference
@@ -120,7 +121,7 @@ impl<'a> Catalog<'a> {
             .next()
             .ok_or(ExportError::InvalidReference)?;
         // Exact relative references have priority over a basename search.
-        for fragment in [reference.as_str(), basename] {
+        for fragment in [reference, basename] {
             for tier in &self.tiers {
                 let mut found = None;
                 for folder in tier {
