@@ -41,6 +41,34 @@ fn scene_index_matches_known_sha256_prefixes_and_round_trips() {
             ("title", "./assets/scene/menu/title.json")
         ]
     );
+    let moved = SceneIndexDocument::from_paths(
+        ["./assets/scene/title.json", "./assets/scene/menu/home.json"],
+        sample_digest,
+    )
+    .unwrap();
+    assert_eq!(moved.verify(sample_digest).as_ref(), Ok(&index));
+    assert!(
+        SceneIndexDocument::from_paths(
+            [
+                "./assets/scene/menu/home.json",
+                "./assets/scene/other/home.json"
+            ],
+            sample_digest
+        )
+        .is_err()
+    );
+    for path in [
+        "./assets/scene/../home.json",
+        "./assets/scene/Menu/home.json",
+        "./assets/scene//home.json",
+        "./assets/scene/%2e/home.json",
+        "./assets/scene/menu/scene_index.json",
+    ] {
+        assert_eq!(
+            SceneIndexDocument::from_paths([path], sample_digest).unwrap_err(),
+            IndexDocumentError::InvalidPath(path)
+        );
+    }
     let bad = SceneIndexDocument::parse(
         r#"{"scenes":[{"scene_id":1,"scene_name":"Title","path":"./assets/scene/title.json"}]}"#,
     )
