@@ -8,6 +8,8 @@ fn sample_digest(name: &[u8]) -> [u8; 32] {
     let prefix = match name {
         b"home" => [0x4e, 0xa1, 0x40, 0x58, 0x81, 0x50],
         b"title" => [0xaa, 0xf2, 0x32, 0x06, 0x46, 0x10],
+        b"menu/home" => [0x11, 0, 0, 0, 0, 1],
+        b"other/home" => [0x11, 0, 0, 0, 0, 2],
         _ => panic!("unexpected hash input"),
     };
     let mut digest = [0; 32];
@@ -27,7 +29,7 @@ fn scene_index_matches_known_sha256_prefixes_and_round_trips() {
     assert_eq!(entries, [(home, 0x4ea140588150), (title, 0xaaf232064610)]);
     assert_eq!(index.name(index.id(home).unwrap()), Some(home));
     let document = SceneIndexDocument::from_paths(
-        ["./assets/scene/menu/title.json", "./assets/scene/home.json"],
+        ["./assets/scene/title.json", "./assets/scene/home.json"],
         sample_digest,
     )
     .unwrap();
@@ -38,7 +40,7 @@ fn scene_index_matches_known_sha256_prefixes_and_round_trips() {
         parsed.paths().collect::<Vec<_>>(),
         [
             ("home", "./assets/scene/home.json"),
-            ("title", "./assets/scene/menu/title.json")
+            ("title", "./assets/scene/title.json")
         ]
     );
     let moved = SceneIndexDocument::from_paths(
@@ -46,16 +48,19 @@ fn scene_index_matches_known_sha256_prefixes_and_round_trips() {
         sample_digest,
     )
     .unwrap();
-    assert_eq!(moved.verify(sample_digest).as_ref(), Ok(&index));
-    assert!(
-        SceneIndexDocument::from_paths(
-            [
-                "./assets/scene/menu/home.json",
-                "./assets/scene/other/home.json"
-            ],
-            sample_digest
-        )
-        .is_err()
+    assert_ne!(moved.verify(sample_digest).as_ref(), Ok(&index));
+    let nested = SceneIndexDocument::from_paths(
+        [
+            "./assets/scene/menu/home.json",
+            "./assets/scene/other/home.json",
+        ],
+        sample_digest,
+    )
+    .unwrap();
+    let nested_index = nested.verify(sample_digest).unwrap();
+    assert_ne!(
+        nested_index.id(SceneName::new("menu/home").unwrap()),
+        nested_index.id(SceneName::new("other/home").unwrap())
     );
     for path in [
         "./assets/scene/../home.json",

@@ -12,18 +12,7 @@ pub fn scene_path_name(path: &str) -> Option<SceneName<'_>> {
 }
 
 pub fn scene_relative_name(relative: &str) -> Option<SceneName<'_>> {
-    let (directory, file) = relative.rsplit_once('/').unwrap_or(("", relative));
-    if relative.contains('/')
-        && directory.split('/').any(|part| {
-            part.is_empty()
-                || !part
-                    .bytes()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
-        })
-    {
-        return None;
-    }
-    SceneName::new(file.strip_suffix(".json")?)
+    SceneName::new(relative.strip_suffix(".json")?)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

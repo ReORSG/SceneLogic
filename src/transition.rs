@@ -15,12 +15,18 @@ pub struct SceneName<'a>(&'a str);
 
 impl<'a> SceneName<'a> {
     pub fn new(name: &'a str) -> Option<Self> {
-        (name != "scene_index"
-            && name.len() <= MAX_SCENE_NAME_BYTES
-            && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
-            && name
-                .bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_'))
+        let (folder, leaf) = name.rsplit_once('/').unwrap_or(("", name));
+        let valid_component = |part: &str| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+        };
+        (name.len() <= MAX_SCENE_NAME_BYTES
+            && leaf != "scene_index"
+            && leaf.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+            && valid_component(leaf)
+            && (!name.contains('/') || folder.split('/').all(valid_component)))
         .then_some(Self(name))
     }
 
