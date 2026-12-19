@@ -1,4 +1,4 @@
-use super::{SceneDocument, ScrollGroupError};
+use super::{SceneDocument, ScrollGroupBinding, ScrollGroupError};
 use crate::edit::{AssetRef, Kind};
 use crate::layout::SceneLayout;
 use crate::scroll::{MemberError, membership_index};
@@ -23,52 +23,63 @@ impl SceneDocument {
         let groups = self
             .scroll_group_bindings()
             .map_err(DocumentVisibilityError::ScrollGroup)?;
+        visibility_graph_with_bindings(layout, &groups)
+    }
+}
+
+pub(super) fn visibility_graph_with_bindings<'a>(
+    layout: &'a SceneLayout<'_, Value>,
+    groups: &BTreeMap<&'a str, ScrollGroupBinding<'a>>,
+) -> Result<Graph<'a>, DocumentVisibilityError<'a>> {
+    let membership = if groups.is_empty() {
+        BTreeMap::new()
+    } else {
         let available = layout.layers.iter().map(AssetRef::as_str).collect();
-        let membership = membership_index(
+        membership_index(
             &available,
             groups
                 .iter()
                 .map(|(&name, group)| (name, group.members.as_slice())),
         )
-        .map_err(DocumentVisibilityError::Membership)?;
-        let mut nodes = BTreeMap::new();
-        let mut events = BTreeMap::new();
-        for (reference, node) in &layout.nodes {
-            let (kind, _) = reference.parts();
-            if matches!(kind, Kind::Bgm | Kind::Se) {
-                continue;
-            }
-            let name = reference.as_str();
-            let toggle = if kind == Kind::Toggle {
-                let (toggle, actions) = toggle_fields(name, node.data)?;
-                events.insert(name, actions);
-                Some(toggle)
-            } else {
-                None
-            };
-            nodes.insert(
-                name,
-                Node {
-                    owner: node.owner.as_ref().map(AssetRef::as_str),
-                    scroll_group: membership.get(name).copied(),
-                    toggle,
-                    background: kind == Kind::Background,
-                },
-            );
+        .map_err(DocumentVisibilityError::Membership)?
+    };
+    let mut nodes = BTreeMap::new();
+    let mut events = BTreeMap::new();
+    for (reference, node) in &layout.nodes {
+        let (kind, _) = reference.parts();
+        if matches!(kind, Kind::Bgm | Kind::Se) {
+            continue;
         }
-        let mut graph = Graph::with_events(nodes, groups.into_keys().collect(), |name, _| {
-            events.remove(name).unwrap_or_default()
-        })
-        .map_err(DocumentVisibilityError::Graph)?;
-        graph.close_button_opened_groups(
-            layout
-                .nodes
-                .iter()
-                .filter(|(reference, _)| reference.parts().0 == Kind::Button)
-                .flat_map(|(_, node)| super::scroll::button_opened_groups(node.data)),
+        let name = reference.as_str();
+        let toggle = if kind == Kind::Toggle {
+            let (toggle, actions) = toggle_fields(name, node.data)?;
+            events.insert(name, actions);
+            Some(toggle)
+        } else {
+            None
+        };
+        nodes.insert(
+            name,
+            Node {
+                owner: node.owner.as_ref().map(AssetRef::as_str),
+                scroll_group: membership.get(name).copied(),
+                toggle,
+                background: kind == Kind::Background,
+            },
         );
-        Ok(graph)
     }
+    let mut graph = Graph::with_events(nodes, groups.keys().copied().collect(), |name, _| {
+        events.remove(name).unwrap_or_default()
+    })
+    .map_err(DocumentVisibilityError::Graph)?;
+    graph.close_button_opened_groups(
+        layout
+            .nodes
+            .iter()
+            .filter(|(reference, _)| reference.parts().0 == Kind::Button)
+            .flat_map(|(_, node)| super::scroll::button_opened_groups(node.data)),
+    );
+    Ok(graph)
 }
 
 fn toggle_fields<'a>(

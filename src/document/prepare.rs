@@ -132,8 +132,11 @@ impl SceneDocument {
             };
             matrices.insert(reference.clone(), matrix);
         }
-        let graph = self
-            .visibility_graph(&layout)
+        let parsed_groups = self.scroll_group_bindings();
+        let graph = parsed_groups
+            .as_ref()
+            .map_err(|error| DocumentVisibilityError::ScrollGroup(*error))
+            .and_then(|groups| super::visibility::visibility_graph_with_bindings(&layout, groups))
             .map_err(|error: DocumentVisibilityError<'_>| {
                 DocumentPrepareError::Visibility(format!("{error:?}"))
             });
@@ -164,8 +167,7 @@ impl SceneDocument {
             }
             Err(error) => return Err(error),
         };
-        let scroll_groups = match self
-            .scroll_group_bindings()
+        let scroll_groups = match parsed_groups
             .map_err(|error| DocumentPrepareError::Visibility(format!("{error:?}")))
         {
             Ok(groups) => groups,

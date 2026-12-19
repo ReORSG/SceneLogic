@@ -223,40 +223,52 @@ impl<'a> Graph<'a> {
                 *open = *value;
             }
         }
-        let mut pending: BTreeSet<_> = self.roots.iter().copied().collect();
-        let mut nodes = BTreeSet::new();
-        // Start from the roots. Only reachable ON nodes may add children or open groups.
-        loop {
-            let ready: Vec<_> = pending
+        if on.is_empty() || self.edges.is_empty() {
+            let nodes = self
+                .roots
                 .iter()
                 .copied()
                 .filter(|name| {
-                    !hidden.contains(name)
-                        && self.nodes[name]
-                            .scroll_group
-                            .is_none_or(|group| groups[group])
+                    self.nodes[name]
+                        .scroll_group
+                        .is_none_or(|group| groups[group])
                 })
                 .collect();
-            if ready.is_empty() {
-                break;
+            return Visibility { nodes, groups };
+        }
+        let mut pending = self.roots.clone();
+        let mut scheduled: BTreeSet<_> = self.roots.iter().copied().collect();
+        let mut waiting: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        let mut nodes = BTreeSet::new();
+        // Each reachable node is scheduled once. A closed viewport postpones its
+        // members until a visible ON toggle actually opens that viewport.
+        while let Some(name) = pending.pop() {
+            if hidden.contains(name) {
+                continue;
             }
-            for name in ready {
-                pending.remove(name);
-                nodes.insert(name);
-                if on.contains(name)
-                    && let Some(edges) = self.edges.get(name)
-                {
-                    pending.extend(
-                        edges
-                            .children
-                            .iter()
-                            .copied()
-                            .filter(|child| !nodes.contains(child)),
-                    );
-                    for &group in &edges.groups {
-                        if !overrides.contains_key(group) {
-                            groups.insert(group, true);
-                        }
+            if let Some(group) = self.nodes[name].scroll_group
+                && !groups[group]
+            {
+                waiting.entry(group).or_default().push(name);
+                continue;
+            }
+            nodes.insert(name);
+            if on.contains(name)
+                && let Some(edges) = self.edges.get(name)
+            {
+                pending.extend(
+                    edges
+                        .children
+                        .iter()
+                        .copied()
+                        .filter(|child| scheduled.insert(child)),
+                );
+                for &group in &edges.groups {
+                    if !overrides.contains_key(group)
+                        && groups.insert(group, true) == Some(false)
+                        && let Some(members) = waiting.remove(group)
+                    {
+                        pending.extend(members);
                     }
                 }
             }
@@ -265,16 +277,29 @@ impl<'a> Graph<'a> {
     }
 
     fn hidden(&self, on: &BTreeSet<&'a str>) -> BTreeSet<&'a str> {
-        let mut pending = self.roots.clone();
+        if on.is_empty() || self.edges.is_empty() {
+            return BTreeSet::new();
+        }
+        let mut pending: Vec<_> = self
+            .roots
+            .iter()
+            .copied()
+            .filter(|name| on.contains(name))
+            .collect();
         let mut visited = BTreeSet::new();
         let mut hidden = BTreeSet::new();
         // Structural reachability precedes both hide and scroll-group visibility.
         while let Some(name) = pending.pop() {
             if visited.insert(name)
-                && on.contains(name)
                 && let Some(edges) = self.edges.get(name)
             {
-                pending.extend(edges.children.iter().copied());
+                pending.extend(
+                    edges
+                        .children
+                        .iter()
+                        .copied()
+                        .filter(|child| on.contains(child)),
+                );
                 hidden.extend(edges.hidden.iter().copied());
             }
         }
