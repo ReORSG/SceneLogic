@@ -2,15 +2,15 @@ use super::{
     ArmatureDisplay, ArmatureError, ExportDocument, Skeleton, list, named, number, transform,
 };
 use crate::animation::{
-    ARMATURE_FPS, Bone, BonePose, DEFAULT_BLEND, DrawProperties, Keyframe, Timeline,
-    TimelinePolicy, blend_factors, keyframe_order,
+    ARMATURE_FPS, Bone, BonePose, DEFAULT_BLEND, DrawProperties, Keyframe, Timeline, blend_factors,
+    evaluate_pose,
     particle::{GravityEmitter, Particle, ParticleError},
-    pose_at, sample_frame,
+    sample_frame,
 };
 use crate::geometry::Affine;
 use crate::uv::TextureSize;
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const PARTICLE_DISPLAY: u32 = 2;
 
@@ -101,33 +101,26 @@ impl<'a> ArmatureMovement<'a> {
         self.pose_at_frame(sample.frame)
     }
 
-    fn timeline(&self, bone: &str) -> Result<Timeline<'_>, ArmatureError<'_>> {
+    fn timeline(&self, bone: &str) -> Timeline<'_> {
         let frames = self.timelines.get(bone).map_or(&[][..], Vec::as_slice);
-        Timeline::new(frames).map_err(ArmatureError::Pose)
+        Timeline::validated(frames)
     }
 
     fn pose_at_frame(&self, frame: f64) -> Result<Vec<BonePose>, ArmatureError<'_>> {
-        let bones = self
-            .skeleton
-            .bones
-            .iter()
-            .map(|bone| {
-                Ok(Bone {
-                    parent: bone.parent,
-                    rest: bone.rest,
-                    display: bone.display,
-                    timeline: self.timeline(bone.name)?,
-                })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        pose_at(&bones, frame).map_err(ArmatureError::Pose)
+        let bones = self.skeleton.bones.iter().map(|bone| Bone {
+            parent: bone.parent,
+            rest: bone.rest,
+            display: bone.display,
+            timeline: self.timeline(bone.name),
+        });
+        evaluate_pose(bones, frame).map_err(ArmatureError::Pose)
     }
 
     pub fn render_pose(&self, elapsed: f64) -> Result<ArmatureRenderPose<'a>, ArmatureError<'_>> {
         let sample = sample_frame(elapsed, ARMATURE_FPS, self.duration, self.looping)
             .map_err(ArmatureError::Pose)?;
         let pose = self.pose_at_frame(sample.frame)?;
-        let mut draw = Vec::new();
+        let mut draw = Vec::with_capacity(pose.len());
         for (bone, pose) in self.skeleton.bones.iter().zip(pose) {
             let Some(index) = pose.display else { continue };
             let Some(&display) = bone.displays.get(index as usize) else {
@@ -139,7 +132,7 @@ impl<'a> ArmatureMovement<'a> {
                     (pose.matrix.compose(display.skin.matrix()), None)
                 }
                 PARTICLE_DISPLAY => {
-                    let start = self.timeline(bone.name)?.visible_since(
+                    let start = self.timeline(bone.name).visible_since(
                         sample.frame,
                         bone.display,
                         bone.displays.len(),
@@ -194,21 +187,18 @@ fn parse_movement<'a>(
 ) -> Result<ArmatureMovement<'a>, ArmatureError<'a>> {
     let mut timelines = BTreeMap::new();
     let mut latest = 0.0_f64;
+    let bone_names: BTreeSet<_> = skeleton.bones.iter().map(|bone| bone.name).collect();
     for timeline in list(movement, "mov_bone_data")? {
         let bone = named(timeline)?;
-        if !skeleton.bones.iter().any(|entry| entry.name == bone) {
+        if !bone_names.contains(bone) {
             return Err(ArmatureError::UnknownTimelineBone(bone));
         }
-        let frames = list(timeline, "frame_data")?
+        let mut frames = list(timeline, "frame_data")?
             .iter()
             .map(keyframe)
             .collect::<Result<Vec<_>, _>>()?;
-        let times: Vec<_> = frames.iter().map(|frame| frame.frame).collect();
-        let frames: Vec<_> = keyframe_order(&times, TimelinePolicy::Strict)
-            .map_err(ArmatureError::Pose)?
-            .into_iter()
-            .map(|index| frames[index])
-            .collect();
+        frames.sort_unstable_by(|left, right| left.frame.total_cmp(&right.frame));
+        Timeline::new(&frames).map_err(ArmatureError::Pose)?;
         if let Some(last) = frames.last() {
             latest = latest.max(last.frame);
         }

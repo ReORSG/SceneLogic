@@ -31,6 +31,11 @@ pub enum WidgetError {
 pub struct Track<'a>(&'a [Keyframe]);
 
 impl<'a> Track<'a> {
+    /// The action parser has already validated these immutable frame times.
+    pub(crate) fn validated(keys: &'a [Keyframe]) -> Self {
+        Self(keys)
+    }
+
     pub fn new(keys: &'a [Keyframe]) -> Result<Self, WidgetError> {
         if keys.windows(2).any(|pair| pair[0].frame >= pair[1].frame) {
             return Err(WidgetError::InvalidTrack);

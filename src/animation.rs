@@ -133,10 +133,10 @@ impl Transform {
         }
     }
 
-    fn parented(self, parent: Self) -> Self {
+    fn parented(self, parent: Self, matrix: Affine) -> Self {
         // Cocos applies the parent matrix to position, multiplies scales, and adds skew.
         Self {
-            position: parent.matrix().project(self.position),
+            position: matrix.project(self.position),
             scale: zip(self.scale, parent.scale, |a, b| a * b),
             skew: zip(self.skew, parent.skew, |a, b| a + b),
         }
@@ -186,6 +186,7 @@ impl Default for DrawProperties {
     }
 }
 
+#[derive(Clone, Copy)]
 pub struct Timeline<'a>(&'a [Keyframe]);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -220,6 +221,11 @@ pub fn keyframe_order(times: &[f64], policy: TimelinePolicy) -> Result<Vec<usize
 }
 
 impl<'a> Timeline<'a> {
+    /// For immutable keys validated when an authored movement was loaded.
+    pub(crate) fn validated(frames: &'a [Keyframe]) -> Self {
+        Self(frames)
+    }
+
     pub fn new(frames: &'a [Keyframe]) -> Result<Self, AnimationError> {
         if frames
             .iter()
@@ -259,19 +265,25 @@ impl<'a> Timeline<'a> {
         }
         let in_range = |display| usize::try_from(display).is_ok_and(|index| index < display_count);
         let visible = |key: &Keyframe| in_range(key.display.unwrap_or(default_display));
-        let initial = self
-            .0
-            .first()
-            .map_or_else(|| in_range(default_display), visible);
-        let mut start = initial.then_some(0.0);
-        for key in self.0.iter().take_while(|key| key.frame <= at) {
-            if visible(key) {
-                start = start.or(Some(key.frame));
-            } else {
-                start = None;
-            }
+        let end = self.0.partition_point(|key| key.frame <= at);
+        let Some(last) = end.checked_sub(1).map(|index| &self.0[index]) else {
+            return self
+                .0
+                .first()
+                .map_or_else(|| in_range(default_display), visible)
+                .then_some(0.0);
+        };
+        if !visible(last) {
+            return None;
         }
-        start
+        // The last hidden key ends the previous interval. Only keys in the
+        // current visible run need to be examined, even late in the movement.
+        Some(
+            self.0[..end]
+                .iter()
+                .rposition(|key| !visible(key))
+                .map_or(0.0, |index| self.0[index + 1].frame),
+        )
     }
 
     /// Samples fractional and long timelines while keeping the selected key's
@@ -311,6 +323,7 @@ impl<'a> Timeline<'a> {
     }
 }
 
+#[derive(Clone, Copy)]
 pub struct Bone<'a> {
     pub parent: Option<usize>,
     pub rest: Transform,
@@ -332,17 +345,25 @@ pub fn pose(bones: &[Bone<'_>], frame: u32) -> Result<Vec<BonePose>, AnimationEr
 
 /// Evaluates the hierarchy without narrowing the authored frame to `u32`.
 pub fn pose_at(bones: &[Bone<'_>], frame: f64) -> Result<Vec<BonePose>, AnimationError> {
+    evaluate_pose(bones.iter().copied(), frame)
+}
+
+pub(crate) fn evaluate_pose<'a>(
+    bones: impl ExactSizeIterator<Item = Bone<'a>>,
+    frame: f64,
+) -> Result<Vec<BonePose>, AnimationError> {
     if !frame.is_finite() {
         return Err(AnimationError::InvalidTime);
     }
     let mut world = Vec::with_capacity(bones.len());
-    let mut output = Vec::with_capacity(bones.len());
+    let mut output: Vec<BonePose> = Vec::with_capacity(bones.len());
     for bone in bones {
         let sample = bone.timeline.sample_at(frame);
         let mut transform = sample.map_or(bone.rest, |key| bone.rest.offset(key.transform));
         if let Some(parent) = bone.parent {
-            transform =
-                transform.parented(*world.get(parent).ok_or(AnimationError::InvalidParent)?);
+            let inherited = *world.get(parent).ok_or(AnimationError::InvalidParent)?;
+            // Parent matrices were computed when their poses were emitted.
+            transform = transform.parented(inherited, output[parent].matrix);
         }
         world.push(transform);
         let display = sample.and_then(|key| key.display).unwrap_or(bone.display);

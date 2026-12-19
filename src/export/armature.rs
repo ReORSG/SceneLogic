@@ -1,5 +1,5 @@
 use super::{ExportDocument, Kind};
-use crate::animation::{Bone, BonePose, Timeline, Transform, pose};
+use crate::animation::{Bone, BonePose, Timeline, Transform, evaluate_pose};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -78,11 +78,14 @@ impl ExportDocument {
         for (index, &source_index) in order.iter().enumerate() {
             indices[source_index] = index;
         }
+        let mut bones: Vec<_> = bones.into_iter().map(Some).collect();
         let bones = order
             .into_iter()
             .map(|index| RestBone {
                 parent: parents[index].map(|parent| indices[parent]),
-                ..bones[index].clone()
+                ..bones[index]
+                    .take()
+                    .expect("Each source bone is ordered once")
             })
             .collect();
         Ok(Skeleton {
@@ -94,19 +97,13 @@ impl ExportDocument {
 
 impl Skeleton<'_> {
     pub fn rest_pose(&self) -> Result<Vec<BonePose>, ArmatureError<'_>> {
-        let bones = self
-            .bones
-            .iter()
-            .map(|bone| {
-                Ok(Bone {
-                    parent: bone.parent,
-                    rest: bone.rest,
-                    display: bone.display,
-                    timeline: Timeline::new(&[]).map_err(ArmatureError::Pose)?,
-                })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        pose(&bones, 0).map_err(ArmatureError::Pose)
+        let bones = self.bones.iter().map(|bone| Bone {
+            parent: bone.parent,
+            rest: bone.rest,
+            display: bone.display,
+            timeline: Timeline::validated(&[]),
+        });
+        evaluate_pose(bones, 0.0).map_err(ArmatureError::Pose)
     }
 }
 

@@ -89,7 +89,7 @@ impl<'a> WidgetModel<'a> {
                     .map_or(&[][..], |track| track.frames.as_slice());
                 Ok(Node {
                     state: binding.state,
-                    track: Track::new(frames).map_err(WidgetSourceError::Pose)?,
+                    track: Track::validated(frames),
                     size: binding.size,
                     anchor: binding.anchor,
                     sprite_size: binding.image.map(&mut resolve).transpose()?.flatten(),
