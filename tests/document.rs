@@ -1719,7 +1719,7 @@ fn retired_scene_versions_and_generated_sources_are_rejected() {
 }
 
 #[test]
-fn formal_scene_accepts_background_button_and_rejects_preview_text() {
+fn formal_scene_accepts_background_button_and_attached_text() {
     let mut scene = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
     scene.assets.background.insert("main".into(), serde_json::json!({"file":"./assets/bg.png","button":{"transition":{"mode":"normal","scene":"next"}}}));
     assert!(scene.validate_formal_fields().is_ok());
@@ -1738,10 +1738,7 @@ fn formal_scene_accepts_background_button_and_rejects_preview_text() {
             .prepare(scene_logic::window::OutputLimits::UNBOUNDED)
             .is_ok()
     );
-    assert!(
-        scene
-            .validate_formal_fields()
-            .unwrap_err()
-            .contains("ui.image.label")
-    );
+    assert!(scene.validate_formal_fields().is_ok());
+    scene.assets.ui.image.get_mut("label").unwrap()["texts"][0]["font_size"] = serde_json::json!(0);
+    assert!(scene.validate_formal_fields().is_err());
 }

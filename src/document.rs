@@ -86,18 +86,11 @@ pub struct Ui {
 }
 
 impl SceneDocument {
-    /// Checks the formal output boundary while allowing Tools to continue
-    /// preparing preview-only attached text in its working document.
+    /// Checks fields used by formal Scene output.
     pub fn validate_formal_fields(&self) -> Result<(), String> {
         let layout = self.layout().map_err(|error| format!("{error:?}"))?;
-        for (reference, node) in &layout.nodes {
-            if node.data.get("texts").is_some() {
-                return Err(format!(
-                    "{}: attached text has no formal Scene output contract (UI-35)",
-                    reference.as_str()
-                ));
-            }
-        }
+        attached_text(&layout)
+            .map_err(|error| format!("Invalid Scene attached text: {error:?}"))?;
         button_transitions(&layout)
             .map_err(|(reference, error)| format!("{}: {error:?}", reference.as_str()))?;
         if let Some(button) = self

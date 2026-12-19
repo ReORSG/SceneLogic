@@ -78,9 +78,7 @@ impl<'a> Label<'a> {
         if text.trim().is_empty()
             || text.chars().count() > MAX_LABEL_CHARS
             || text.split('\n').count() > MAX_LINES
-            || text
-                .chars()
-                .any(|c| (c < ' ' && c != '\n') || c == '\u{7f}')
+            || text.chars().any(|c| c.is_control() && c != '\n')
         {
             return Err(TextError::Text);
         }
