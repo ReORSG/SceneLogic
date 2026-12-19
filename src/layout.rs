@@ -51,8 +51,8 @@ impl<'a, T> SceneLayout<'a, T> {
     /// Yields the background, when present, followed by authored visual layers.
     pub fn draw_order(&self) -> impl Iterator<Item = &AssetRef> {
         self.nodes
-            .keys()
-            .find(|reference| reference.as_str() == "background.main")
+            .get_key_value("background.main")
+            .map(|(reference, _)| reference)
             .into_iter()
             .chain(&self.layers)
     }
@@ -94,7 +94,7 @@ impl<'a, T> SceneLayout<'a, T> {
                 loading
             } else {
                 if visual {
-                    regular.insert(reference.clone());
+                    regular.insert(reference);
                 }
                 LoadingFlags::default()
             };
@@ -122,7 +122,7 @@ impl<'a, T> SceneLayout<'a, T> {
             }
         }
         if let Some(missing) = regular.into_iter().next() {
-            return Err(LayoutError::MissingOrder(missing));
+            return Err(LayoutError::MissingOrder(missing.clone()));
         }
         apply_root_flags(&mut nodes, critical, |flags| &mut flags.critical)?;
         apply_root_flags(&mut nodes, prefetch, |flags| &mut flags.prefetch)?;
@@ -134,9 +134,13 @@ impl<'a, T> SceneLayout<'a, T> {
             return Err(LayoutError::InvalidLayer(layer));
         }
         let mut roots = order.iter();
+        let mut children = embedded.into_iter().peekable();
         let mut layers = Vec::with_capacity(count);
         for index in 0..count {
-            if let Some(child) = embedded.remove(&index) {
+            if let Some((child_layer, _)) = children.peek()
+                && *child_layer == index
+                && let Some((_, child)) = children.next()
+            {
                 layers.push(child);
             } else if let Some(root) = roots.next() {
                 layers.push(root.clone());

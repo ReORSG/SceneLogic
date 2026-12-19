@@ -1,6 +1,11 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    borrow::Borrow,
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+    sync::Arc,
+};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
     Image,
     Button,
@@ -37,8 +42,26 @@ impl Kind {
         }
     }
 }
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct AssetRef(String);
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct AssetRef {
+    reference: Arc<str>,
+    kind: Kind,
+}
+
+impl fmt::Debug for AssetRef {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("AssetRef")
+            .field(&self.reference)
+            .finish()
+    }
+}
+
+impl Borrow<str> for AssetRef {
+    fn borrow(&self) -> &str {
+        self.as_str()
+    }
+}
 
 impl AssetRef {
     pub(crate) fn valid_name(name: &str) -> bool {
@@ -49,7 +72,10 @@ impl AssetRef {
         if !Self::valid_name(name) {
             return None;
         }
-        Some(Self(format!("{}{name}", kind.prefix())))
+        Some(Self {
+            reference: format!("{}{name}", kind.prefix()).into(),
+            kind,
+        })
     }
 
     pub fn parse(reference: &str) -> Option<Self> {
@@ -58,18 +84,21 @@ impl AssetRef {
                 .strip_prefix(kind.prefix())
                 .map(|name| (kind, name))
         })?;
-        Self::new(kind, name)
+        if !Self::valid_name(name) {
+            return None;
+        }
+        Some(Self {
+            reference: reference.into(),
+            kind,
+        })
     }
 
     pub fn parts(&self) -> (Kind, &str) {
-        Kind::ALL
-            .into_iter()
-            .find_map(|kind| self.0.strip_prefix(kind.prefix()).map(|name| (kind, name)))
-            .expect("AssetRef only contains known prefixes")
+        (self.kind, &self.reference[self.kind.prefix().len()..])
     }
 
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.reference
     }
 }
 
