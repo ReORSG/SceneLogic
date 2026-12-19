@@ -1,4 +1,4 @@
-use super::{Assets, DocumentLayoutError, SceneDocument, layout::show_reference};
+use super::{Assets, DocumentLayoutError, SceneDocument, assembly::show_reference};
 use crate::edit::{AssetRef, EditError, Kind};
 use crate::layout::LoadingFlags;
 use serde_json::{Map, Value};

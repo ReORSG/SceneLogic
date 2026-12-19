@@ -1,9 +1,9 @@
-use super::PreparedDocument;
 use crate::animation::{
     SpriteGeometry, blend_factors,
     particle::{GravityEmitter, Particle, ParticleError, owner_tint_bytes},
 };
 use crate::button::ButtonVisual;
+use crate::document::PreparedDocument;
 use crate::drawing::{DrawPatch, DrawPlan, Placement, Rect, Surface, frontmost_hit_path};
 use crate::edit::{AssetRef, Kind};
 use crate::export::ArmatureDraw;

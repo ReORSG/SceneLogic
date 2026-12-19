@@ -1,11 +1,10 @@
-use super::{
+use super::loading::{inspect_dependencies, plan_for_layout};
+use crate::asset::PathUse;
+use crate::document::{
     DocumentLayoutError, DocumentLoadError, DocumentVisibilityError, SceneDocument,
     ScrollGroupBinding, TransitionBinding, TransitionBindingError, VisualError, WindowBinding,
-    WindowBindingError, button_transitions,
-    loading::{inspect_dependencies, plan_for_layout},
-    placement,
+    WindowBindingError, button_transitions, placement,
 };
-use crate::asset::PathUse;
 use crate::edit::{AssetRef, Kind};
 use crate::geometry::Affine;
 use crate::layout::SceneLayout;
@@ -20,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, PartialEq, Eq)]
 pub enum DocumentPrepareError<'a> {
     Identity,
-    Overlays(super::OverlayError),
+    Overlays(crate::document::OverlayError),
     Layout(DocumentLayoutError),
     Placement(AssetRef, VisualError),
     Window(AssetRef, WindowBindingError),
@@ -136,7 +135,9 @@ impl SceneDocument {
         let graph = parsed_groups
             .as_ref()
             .map_err(|error| DocumentVisibilityError::ScrollGroup(*error))
-            .and_then(|groups| super::visibility::visibility_graph_with_bindings(&layout, groups))
+            .and_then(|groups| {
+                crate::document::interaction::visibility_graph_with_bindings(&layout, groups)
+            })
             .map_err(|error: DocumentVisibilityError<'_>| {
                 DocumentPrepareError::Visibility(format!("{error:?}"))
             });

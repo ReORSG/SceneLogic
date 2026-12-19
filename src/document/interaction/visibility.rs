@@ -1,4 +1,4 @@
-use super::{SceneDocument, ScrollGroupBinding, ScrollGroupError};
+use crate::document::{SceneDocument, ScrollGroupBinding, ScrollGroupError};
 use crate::edit::{AssetRef, Kind};
 use crate::layout::SceneLayout;
 use crate::scroll::{MemberError, membership_index};
@@ -27,7 +27,7 @@ impl SceneDocument {
     }
 }
 
-pub(super) fn visibility_graph_with_bindings<'a>(
+pub(in crate::document) fn visibility_graph_with_bindings<'a>(
     layout: &'a SceneLayout<'_, Value>,
     groups: &BTreeMap<&'a str, ScrollGroupBinding<'a>>,
 ) -> Result<Graph<'a>, DocumentVisibilityError<'a>> {

@@ -1,4 +1,4 @@
-use super::SceneDocument;
+use crate::document::SceneDocument;
 use crate::scroll::{GroupCommand, ScrollViewport, valid_group_registry};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -98,6 +98,6 @@ pub fn scroll_group_event_slots(events: &[Value], name: &str) -> impl Iterator<I
         .filter_map(move |(index, event)| targets_scroll_group(event, name).then_some(index))
 }
 
-pub(super) fn targets_scroll_group(event: &Value, name: &str) -> bool {
+pub(in crate::document) fn targets_scroll_group(event: &Value, name: &str) -> bool {
     scroll_event(event).is_ok_and(|(group, _)| group == name)
 }

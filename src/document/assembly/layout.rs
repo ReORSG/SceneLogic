@@ -1,4 +1,4 @@
-use super::SceneDocument;
+use crate::document::SceneDocument;
 use crate::edit::{AssetRef, Kind};
 use crate::layout::{Definition, LayoutError, LoadingFlags, MAX_EMBEDDED_DEPTH, SceneLayout, Show};
 use serde_json::Value;
@@ -186,7 +186,7 @@ fn show_kind(show: &Value) -> Option<Kind> {
     })
 }
 
-pub(super) fn show_reference(show: &Value) -> Option<AssetRef> {
+pub(in crate::document) fn show_reference(show: &Value) -> Option<AssetRef> {
     AssetRef::new(show_kind(show)?, show["name"].as_str()?)
 }
 

@@ -3,54 +3,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-mod activation;
-mod audio;
-mod button;
-mod draft_visibility;
+mod assembly;
+mod bindings;
 mod edit;
-mod frame;
-mod isometric;
-mod layout;
-mod loading;
-mod overlays;
-mod prepare;
-mod scroll;
-mod text;
-mod transition;
-mod visibility;
-mod visual;
-mod window;
-pub use activation::{
-    ActionOutcome, ActionTransition, ActionTransitionError, BoundActions, ButtonIntent,
-    ControlIndexError, ControlIntent, IntentError, wire_control_index,
-};
-pub use audio::{
-    AudioBindings, AudioRegistration, AudioSelection, AudioWireError, EffectBindingError,
-    resolve_attached_effect,
-};
-pub use button::{
-    ButtonAppearance, ButtonState, RepeatEdges, RepeatState, button_appearance,
-    button_image_states, button_render_sources,
-};
-pub use draft_visibility::{DraftVisibility, draft_visibility};
+mod interaction;
+mod runtime;
+
+pub use assembly::*;
+pub use bindings::*;
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
-pub use frame::{FrameAnimationPart, FrameAsset, FrameLabel, FrameState, SceneFrame};
-pub use isometric::{IsometricBinding, IsometricBindingError};
-pub use layout::{DocumentLayoutError, draft_root_order, draft_show_links, draft_visual_order};
-pub use loading::{
-    DocumentLoadError, LoadDiagnostics, asset_dependencies, embedded_particle_plists,
-};
-pub use overlays::{OverlayError, resolve_overlays};
-pub use prepare::{DocumentPrepareError, PreparedDocument};
-pub use scroll::{
-    ScrollGroupBinding, ScrollGroupError, button_opened_groups, scroll_commands,
-    scroll_group_event_slots,
-};
-pub use text::{DocumentTextError, LabelError, attached_text};
-pub use transition::{TransitionBinding, TransitionBindingError, button_transitions};
-pub use visibility::DocumentVisibilityError;
-pub use visual::{VisualError, VisualSources, image_source, placement, visual_sources};
-pub use window::{WindowBinding, WindowBindingError, slice_source_keys, window_render_sources};
+pub use interaction::*;
+pub use runtime::*;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -120,7 +83,7 @@ impl SceneDocument {
         {
             return Err("scene version or name mismatch".into());
         }
-        overlays::validate_references(&document).map_err(|error| error.to_string())?;
+        assembly::validate_references(&document).map_err(|error| error.to_string())?;
         Ok(document)
     }
 

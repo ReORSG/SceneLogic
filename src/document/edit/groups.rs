@@ -1,5 +1,5 @@
 use super::{DocumentEditError, SceneDocument, deletion::repair_toggle_group};
-use crate::document::scroll::targets_scroll_group;
+use crate::document::interaction::targets_scroll_group;
 use crate::document::scroll_commands;
 use crate::edit::Kind;
 use crate::scroll::apply_group_commands;

@@ -1,4 +1,4 @@
-use super::SceneDocument;
+use crate::document::SceneDocument;
 use crate::transition::SceneName;
 use std::{collections::BTreeSet, fmt};
 
@@ -16,7 +16,7 @@ impl fmt::Display for OverlayError {
 
 impl std::error::Error for OverlayError {}
 
-pub(super) fn validate_references(scene: &SceneDocument) -> Result<(), OverlayError> {
+pub(in crate::document) fn validate_references(scene: &SceneDocument) -> Result<(), OverlayError> {
     let mut seen = BTreeSet::new();
     for name in &scene.overlays {
         let reason = if SceneName::new(name).is_none() {

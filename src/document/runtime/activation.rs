@@ -1,5 +1,5 @@
-use super::{PreparedDocument, SceneDocument, scroll_commands};
 use crate::bindings::{BindingError, Control, Controls, Handler, InteractiveKind};
+use crate::document::{PreparedDocument, SceneDocument, scroll_commands};
 use crate::edit::{AssetRef, Kind};
 use crate::input::{Release, Target};
 use crate::layout::MAX_EMBEDDED_DEPTH;

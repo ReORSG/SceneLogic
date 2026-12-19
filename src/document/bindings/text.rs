@@ -32,7 +32,7 @@ pub fn attached_text<'a>(
     }
 }
 
-pub(super) fn inspect_attached_text<'a>(
+pub(in crate::document) fn inspect_attached_text<'a>(
     layout: &SceneLayout<'a, Value>,
 ) -> (BTreeMap<AssetRef, Vec<Label<'a>>>, Vec<DocumentTextError>) {
     let mut result = BTreeMap::new();

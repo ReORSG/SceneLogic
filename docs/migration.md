@@ -7,7 +7,14 @@ code should resolve the crate from its own submodule directory. Updating the
 shared implementation requires making the new commit available first, then
 moving both gitlinks to that revision and running their compatibility tests.
 
-## Current integration state
+## Source layout
+
+The public document types remain under `document`. The internal modules group image,
+audio and text bindings, document assembly, interaction rules, frame generation
+and edits. The Tools load-plan adapter is now in `rust/documents/load_plan.rs`.
+The checks below record the paths and pins used at the time of each migration.
+
+## Original integration state
 
 Client and Tools use local `SceneLogic` path dependencies. The two working
 trees have staged gitlinks at `043e8c8`; the registration is not in the

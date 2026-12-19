@@ -1,7 +1,7 @@
-use super::{
+use crate::asset::{AssetPath, ImageSource, PathUse};
+use crate::document::{
     AudioBindings, AudioWireError, SceneDocument, VisualError, button_appearance, image_source,
 };
-use crate::asset::{AssetPath, ImageSource, PathUse};
 use crate::edit::{AssetRef, Kind};
 use crate::layout::SceneLayout;
 use crate::loading::{Binding, Dependency, Plan, PlanError, Priority, Resource, Role, Stage};
@@ -14,14 +14,16 @@ pub enum DocumentLoadError<'a> {
     Asset(AssetRef, VisualError),
     Sound(AssetRef),
     Audio(AudioWireError),
-    Text(super::DocumentTextError),
+    Text(crate::document::DocumentTextError),
     Plan(PlanError<'a>),
 }
 
 impl SceneDocument {
     /// Lists declared dictionary paths across root and embedded assets.
     /// Paths remain verbatim so compatibility checks can report rejected declarations.
-    pub fn declared_dictionary_paths(&self) -> Result<BTreeSet<&str>, super::DocumentLayoutError> {
+    pub fn declared_dictionary_paths(
+        &self,
+    ) -> Result<BTreeSet<&str>, crate::document::DocumentLayoutError> {
         let layout = self.layout()?;
         Ok(layout
             .nodes
@@ -203,7 +205,7 @@ pub(super) struct DependencyInspection<'a> {
 pub(super) fn inspect_dependencies<'a>(
     layout: &SceneLayout<'a, Value>,
 ) -> DependencyInspection<'a> {
-    let (texts, text_errors) = super::text::inspect_attached_text(layout);
+    let (texts, text_errors) = crate::document::bindings::inspect_attached_text(layout);
     let mut issues: Vec<_> = text_errors
         .into_iter()
         .map(DocumentLoadError::Text)
@@ -285,21 +287,23 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
             dependencies
         }
         Kind::Toggle => {
-            let [off, on] = super::visual::toggle_sources(data, usage)?;
+            let [off, on] = crate::document::bindings::toggle_sources(data, usage)?;
             vec![visual(off, Role::Off), visual(on, Role::On)]
         }
-        Kind::Window => {
-            super::WindowBinding::parse(data, usage, crate::window::OutputLimits::UNBOUNDED)
-                .map_err(|error| match error {
-                    super::WindowBindingError::Visual(error) => error,
-                    super::WindowBindingError::Field(field) => VisualError::Field(field),
-                    super::WindowBindingError::Geometry(_) => VisualError::Field("slice"),
-                })?
-                .image_parts()
-                .into_iter()
-                .map(|source| visual(source, Role::Image))
-                .collect()
-        }
+        Kind::Window => crate::document::WindowBinding::parse(
+            data,
+            usage,
+            crate::window::OutputLimits::UNBOUNDED,
+        )
+        .map_err(|error| match error {
+            crate::document::WindowBindingError::Visual(error) => error,
+            crate::document::WindowBindingError::Field(field) => VisualError::Field(field),
+            crate::document::WindowBindingError::Geometry(_) => VisualError::Field("slice"),
+        })?
+        .image_parts()
+        .into_iter()
+        .map(|source| visual(source, Role::Image))
+        .collect(),
         Kind::Background => vec![file(data, &["png", "jpg"], Role::Background)?],
         Kind::Animation => animation_dependencies(data)?,
         Kind::Bgm | Kind::Se => Vec::new(),
