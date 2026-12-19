@@ -65,6 +65,51 @@ pub struct Patch {
 }
 
 impl Window {
+    pub fn separate_geometry(
+        mut self,
+        sources: [(TextureSize, UvRect); 3],
+        limits: OutputLimits,
+    ) -> Result<WindowGeometry, WindowError> {
+        let axis = match self.mode {
+            SliceMode::Horizontal => 0,
+            SliceMode::Vertical => 1,
+            SliceMode::Nine => return Err(WindowError::InvalidEdges),
+        };
+        let crops = sources.map(|(texture, uv)| uv.pixels(texture));
+        let [Some(near_crop), Some(center_crop), Some(far_crop)] = crops else {
+            return Err(WindowError::InvalidCrop);
+        };
+        self.edges = [[0; 2]; 2];
+        self.edges[axis] = [near_crop.size()[axis], far_crop.size()[axis]];
+        let size = self.output_size(limits)?;
+        let [near, far] = self.edges[axis];
+        let bounds = boundaries(size[axis], near, far);
+        let mut patches = Vec::with_capacity(3);
+        for (index, ((texture, _), crop)) in sources
+            .into_iter()
+            .zip([near_crop, center_crop, far_crop])
+            .enumerate()
+        {
+            let mut origin = [0; 2];
+            let mut extent = size;
+            origin[axis] = bounds[index];
+            // Patch extent = next boundary minus current boundary, with native end widths.
+            extent[axis] = bounds[index + 1] - bounds[index];
+            let mut repetitions = [1.0; 2];
+            if index == 1 && self.fill == Fill::Repeat {
+                // Tile count = remaining extent / native center extent.
+                repetitions[axis] = f64::from(extent[axis]) / f64::from(crop.size()[axis]);
+            }
+            patches.push(Patch {
+                origin,
+                size: extent,
+                uv: crop.normalized(texture).ok_or(WindowError::InvalidCrop)?,
+                repetitions,
+            });
+        }
+        Ok(WindowGeometry { size, patches })
+    }
+
     pub fn output_size(self, limits: OutputLimits) -> Result<[u32; 2], WindowError> {
         let split = match self.mode {
             SliceMode::Nine => [true, true],

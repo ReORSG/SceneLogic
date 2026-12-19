@@ -101,12 +101,12 @@ fn declared_paths(value: &Value) -> impl Iterator<Item = &str> {
         .into_iter()
         .flatten()
         .filter_map(|texture| texture["plist"].as_str());
-    let edges = value["edge_files"]
+    let slices = value["slice_sources"]
         .as_object()
         .into_iter()
         .flat_map(|fields| fields.values())
-        .filter_map(Value::as_str);
-    images.chain(particles).chain(edges)
+        .filter_map(|source| source["file"].as_str());
+    images.chain(particles).chain(slices)
 }
 
 pub(super) fn plan_for_layout<'a>(

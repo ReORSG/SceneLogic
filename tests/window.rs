@@ -47,45 +47,54 @@ fn cropped_three_slice_repeats_only_the_split_axis() {
     assert_eq!(plan.patches[1].repetitions, [1.0, 34.0 / 48.0]);
     let mut overrides = data.clone();
     overrides["edge_files"] = serde_json::json!({"right":"./assets/ui/right.png"});
+    assert!(WindowBinding::parse(&overrides, PathUse::Runtime, LIMITS).is_err());
+    for key in ["file", "uv", "slice", "edge_files"] {
+        overrides.as_object_mut().unwrap().remove(key);
+    }
+    overrides["slice_source_mode"] = "separate".into();
+    overrides["slice_sources"] = serde_json::json!({"left":{"file":"./assets/ui/left.jpg"},"center":{"file":"./assets/ui/panel.png","uv":{"u0":0.25,"v0":0,"u1":0.75,"v1":1}},"right":{"file":"./assets/ui/right.png"}});
     let binding = WindowBinding::parse(&overrides, PathUse::Runtime, LIMITS).unwrap();
-    let replacement = TextureSize::new(19, 23).unwrap();
-    let layers = binding.layers(&[texture, replacement], LIMITS).unwrap();
+    let replacement = TextureSize::new(9, 11).unwrap();
+    let layers = binding
+        .layers(
+            &[TextureSize::new(5, 7).unwrap(), texture, replacement],
+            LIMITS,
+        )
+        .unwrap();
     assert_eq!(layers[0].0, 0);
-    assert_eq!(layers[1].1.repetitions, [34.0 / 48.0, 1.0]);
-    assert_eq!(layers[2].0, 1);
-    assert_eq!(layers[2].1.origin, [42, 0]);
-    assert_eq!(layers[2].1.size, [8, 8]);
+    assert_eq!(layers[0].1.size, [5, 8]);
+    assert_eq!(layers[1].1.repetitions, [36.0 / 40.0, 1.0]);
+    assert_eq!(layers[2].0, 2);
+    assert_eq!(layers[2].1.origin, [41, 0]);
+    assert_eq!(layers[2].1.size, [9, 8]);
     assert_eq!(layers[2].1.uv, UvRect::FULL);
     assert_eq!(layers[2].1.repetitions, [1.0; 2]);
-    overrides["edge_files"]["left"] = "./assets/ui/left.jpg".into();
-    let binding = WindowBinding::parse(&overrides, PathUse::Runtime, LIMITS).unwrap();
-    let layers = binding
-        .layers(&[texture, replacement, replacement], LIMITS)
-        .unwrap();
-    assert_eq!(
-        layers.iter().map(|(source, _)| *source).collect::<Vec<_>>(),
-        [1, 0, 2]
+    assert!(
+        binding
+            .layers(&[texture, texture, texture], LIMITS)
+            .is_err()
     );
     overrides["slice_mode"] = "vertical".into();
     overrides["size"] = serde_json::json!({"width":16,"height":33});
-    overrides["slice"] = serde_json::json!({"left":0,"right":0,"top":8,"bottom":8});
     overrides["sx"] = 0.5.into();
     overrides["sy"] = 1.5.into();
-    overrides.as_object_mut().unwrap().remove("uv");
     assert!(WindowBinding::parse(&overrides, PathUse::Runtime, LIMITS).is_err());
-    overrides["edge_files"] =
-        serde_json::json!({"top":"./assets/ui/top.png","bottom":"./assets/ui/bottom.png"});
+    overrides["slice_sources"] = serde_json::json!({"top":{"file":"./assets/ui/top.png"},"center":{"file":"./assets/ui/panel.png"},"bottom":{"file":"./assets/ui/bottom.png"}});
     let binding = WindowBinding::parse(&overrides, PathUse::Runtime, LIMITS).unwrap();
     let layers = binding
         .layers(
-            &[TextureSize::new(16, 64).unwrap(), replacement, replacement],
+            &[
+                TextureSize::new(16, 8).unwrap(),
+                TextureSize::new(16, 64).unwrap(),
+                replacement,
+            ],
             LIMITS,
         )
         .unwrap();
     assert_eq!(layers[0].1.size, [8, 8]);
-    assert_eq!(layers[1].1.repetitions, [1.0, 34.0 / 48.0]);
-    assert_eq!(layers[2].1.origin, [0, 42]);
-    overrides["edge_files"] = serde_json::json!({});
+    assert_eq!(layers[1].1.repetitions, [1.0, 31.0 / 64.0]);
+    assert_eq!(layers[2].1.origin, [0, 39]);
+    overrides["slice_sources"] = serde_json::json!({});
     assert!(WindowBinding::parse(&overrides, PathUse::Runtime, LIMITS).is_err());
     data["slice"]["top"] = 1.into();
     assert_eq!(

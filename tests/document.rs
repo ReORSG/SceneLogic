@@ -69,8 +69,8 @@ fn dictionary_declarations_keep_nested_parts_and_unresolved_paths() {
         ]}),
     );
     document.assets.ui.window.insert("panel".into(), serde_json::json!({
-        "file":"./assets/panel.png","edge_files":{"left":"./assets/panel_left.png","right":"./assets/panel_right.jpg"},
-        "slice_mode":"horizontal","size":{"width":40,"height":20},"slice":{"left":4,"right":4,"top":0,"bottom":0},
+        "slice_source_mode":"separate","slice_sources":{"left":{"file":"./assets/panel_left.png"},"center":{"file":"./assets/panel.png"},"right":{"file":"./assets/panel_right.jpg"}},
+        "slice_mode":"horizontal","size":{"width":40,"height":20},
         "px":0,"py":0,"sx":1,"sy":1,"rotate":0,"fill":"repeat","alpha":"source"
     }));
     document.asset_order = vec![
