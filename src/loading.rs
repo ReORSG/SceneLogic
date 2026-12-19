@@ -57,7 +57,7 @@ impl FileReadOrder {
 
     pub fn ready_indices(&self, requests: &[(&str, Option<&str>)]) -> Vec<usize> {
         let mut indices: Vec<_> = (0..requests.len()).collect();
-        indices.sort_by_key(|&index| {
+        indices.sort_by_cached_key(|&index| {
             let (path, binding) = requests[index];
             let (rank, required) = self
                 .declared
@@ -116,11 +116,14 @@ pub struct Resource<'a> {
 
 impl Resource<'_> {
     pub fn priority(&self) -> Priority {
-        self.uses
-            .iter()
-            .map(|usage| usage.priority)
-            .max()
-            .unwrap_or(Priority::OnDemand)
+        let mut priority = Priority::OnDemand;
+        for usage in &self.uses {
+            priority = priority.max(usage.priority);
+            if priority == Priority::Required {
+                break;
+            }
+        }
+        priority
     }
 }
 
@@ -208,15 +211,18 @@ impl<'a> Plan<'a> {
     /// Lists files to check during this stage, with required files ahead of prefetch.
     /// Within a priority, paths are ordered lexicographically for stable diagnostics.
     pub fn scheduled_resources(&self) -> Vec<(&'a str, &Resource<'a>)> {
-        let mut scheduled: Vec<_> = self
-            .resources
-            .iter()
-            .filter_map(|(&path, resource)| {
-                (resource.priority() != Priority::OnDemand).then_some((path, resource))
-            })
-            .collect();
-        scheduled.sort_by_key(|(_, resource)| std::cmp::Reverse(resource.priority()));
-        scheduled
+        let mut required = Vec::new();
+        let mut prefetch = Vec::new();
+        // The BTreeMap already visits paths in lexicographic order.
+        for (&path, resource) in &self.resources {
+            match resource.priority() {
+                Priority::Required => required.push((path, resource)),
+                Priority::Prefetch => prefetch.push((path, resource)),
+                Priority::OnDemand => {}
+            }
+        }
+        required.extend(prefetch);
+        required
     }
 
     /// Selects the next unfinished check without retrying a recorded failure.
@@ -303,8 +309,8 @@ impl<'a> Plan<'a> {
     fn propagate(&mut self, mut pending: Vec<&'a str>) {
         while let Some(path) = pending.pop() {
             let resource = &self.resources[path];
-            let origins = resource.uses.clone();
-            let out = resource.dependencies.clone();
+            let origins: Vec<_> = resource.uses.iter().copied().collect();
+            let out: Vec<_> = resource.dependencies.iter().copied().collect();
             for dependency in out {
                 let target = self.resources.entry(dependency.path).or_default();
                 let previous = target.uses.len();
