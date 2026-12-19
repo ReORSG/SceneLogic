@@ -20,6 +20,7 @@ pub struct WindowBinding<'a> {
     pub uv: UvRect,
     pub placement: Placement,
     pub window: Window,
+    pub edge_files: [Option<AssetPath<'a>>; 2],
 }
 
 impl<'a> WindowBinding<'a> {
@@ -54,6 +55,7 @@ impl<'a> WindowBinding<'a> {
             Some("stretch") => Fill::Stretch,
             _ => return Err(WindowBindingError::Field("fill")),
         };
+        let edge_files = edge_files(value, mode, usage)?;
         let size = &value["size"];
         let slice = &value["slice"];
         let window = Window {
@@ -74,6 +76,7 @@ impl<'a> WindowBinding<'a> {
             uv: uv.unwrap_or(UvRect::FULL),
             placement,
             window,
+            edge_files,
         })
     }
 
@@ -84,6 +87,98 @@ impl<'a> WindowBinding<'a> {
     ) -> Result<WindowGeometry, WindowError> {
         self.window.geometry(texture, self.uv, limits)
     }
+
+    pub fn image_parts(self) -> Vec<ImageSource<'a>> {
+        std::iter::once(ImageSource::File {
+            path: self.path,
+            uv: Some(self.uv),
+        })
+        .chain(
+            self.edge_files
+                .into_iter()
+                .flatten()
+                .map(|path| ImageSource::File { path, uv: None }),
+        )
+        .collect()
+    }
+
+    pub fn layers(
+        self,
+        textures: &[TextureSize],
+        limits: OutputLimits,
+    ) -> Result<Vec<(usize, crate::window::Patch)>, WindowError> {
+        let [texture, edges @ ..] = textures else {
+            return Err(WindowError::InvalidCrop);
+        };
+        if edges.len() != self.edge_files.iter().flatten().count() {
+            return Err(WindowError::InvalidCrop);
+        }
+        let mut layers = self
+            .geometry(*texture, limits)?
+            .patches
+            .into_iter()
+            .map(|patch| (0, patch))
+            .collect::<Vec<_>>();
+        let last = layers.len() - 1;
+        let mut index = 1;
+        for (position, file) in [0, last].into_iter().zip(self.edge_files) {
+            if file.is_some() {
+                let (source, patch) = &mut layers[position];
+                *source = index;
+                patch.uv = UvRect::FULL;
+                patch.repetitions = [1.0; 2];
+                index += 1;
+            }
+        }
+        Ok(layers)
+    }
+}
+
+fn edge_files(
+    value: &Value,
+    mode: SliceMode,
+    usage: PathUse,
+) -> Result<[Option<AssetPath<'_>>; 2], WindowBindingError> {
+    let Some(files) = value.get("edge_files") else {
+        return Ok([None; 2]);
+    };
+    let error = WindowBindingError::Field("edge_files");
+    let keys = match mode {
+        SliceMode::Horizontal => ["left", "right"],
+        SliceMode::Vertical => ["top", "bottom"],
+        SliceMode::Nine => return Err(error),
+    };
+    let files = files
+        .as_object()
+        .filter(|fields| {
+            !fields.is_empty() && fields.keys().all(|key| keys.contains(&key.as_str()))
+        })
+        .ok_or(error)?;
+    let mut paths = [None; 2];
+    for (index, key) in keys.into_iter().enumerate() {
+        if let Some(file) = files.get(key) {
+            let path = AssetPath::new(file.as_str().ok_or(error)?, usage)
+                .map_err(|e| WindowBindingError::Visual(VisualError::Path(e)))?;
+            if !path.is_one_of(&["png", "jpg"]) {
+                return Err(error);
+            }
+            paths[index] = Some(path);
+        }
+    }
+    Ok(paths)
+}
+
+pub fn window_render_sources(value: &Value) -> Result<Vec<Value>, WindowBindingError> {
+    let binding = WindowBinding::parse(value, PathUse::Runtime, OutputLimits::UNBOUNDED)?;
+    Ok(std::iter::once(value.clone())
+        .chain(
+            binding
+                .edge_files
+                .into_iter()
+                .flatten()
+                .map(|path| serde_json::json!({"file":format!("./assets/{}",path.relative())})),
+        )
+        .collect())
 }
 
 fn extent(value: &Value, field: &'static str) -> Result<u32, WindowBindingError> {

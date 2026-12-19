@@ -101,7 +101,12 @@ fn declared_paths(value: &Value) -> impl Iterator<Item = &str> {
         .into_iter()
         .flatten()
         .filter_map(|texture| texture["plist"].as_str());
-    images.chain(particles)
+    let edges = value["edge_files"]
+        .as_object()
+        .into_iter()
+        .flat_map(|fields| fields.values())
+        .filter_map(Value::as_str);
+    images.chain(particles).chain(edges)
 }
 
 pub(super) fn plan_for_layout<'a>(
@@ -283,7 +288,18 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
             let [off, on] = super::visual::toggle_sources(data, usage)?;
             vec![visual(off, Role::Off), visual(on, Role::On)]
         }
-        Kind::Window => vec![file(data, &["png", "jpg"], Role::Image)?],
+        Kind::Window => {
+            super::WindowBinding::parse(data, usage, crate::window::OutputLimits::UNBOUNDED)
+                .map_err(|error| match error {
+                    super::WindowBindingError::Visual(error) => error,
+                    super::WindowBindingError::Field(field) => VisualError::Field(field),
+                    super::WindowBindingError::Geometry(_) => VisualError::Field("slice"),
+                })?
+                .image_parts()
+                .into_iter()
+                .map(|source| visual(source, Role::Image))
+                .collect()
+        }
         Kind::Background => vec![file(data, &["png", "jpg"], Role::Background)?],
         Kind::Animation => animation_dependencies(data)?,
         Kind::Bgm | Kind::Se => Vec::new(),

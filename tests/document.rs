@@ -68,7 +68,16 @@ fn dictionary_declarations_keep_nested_parts_and_unresolved_paths() {
             {"plist":"./assets/.scene_generated/rejected.plist"}
         ]}),
     );
-    document.asset_order = vec!["ui.toggle button.menu".into(), "animation.effect".into()];
+    document.assets.ui.window.insert("panel".into(), serde_json::json!({
+        "file":"./assets/panel.png","edge_files":{"left":"./assets/panel_left.png","right":"./assets/panel_right.jpg"},
+        "slice_mode":"horizontal","size":{"width":40,"height":20},"slice":{"left":4,"right":4,"top":0,"bottom":0},
+        "px":0,"py":0,"sx":1,"sy":1,"rotate":0,"fill":"repeat","alpha":"source"
+    }));
+    document.asset_order = vec![
+        "ui.toggle button.menu".into(),
+        "animation.effect".into(),
+        "ui.window.panel".into(),
+    ];
     assert_eq!(
         document.declared_dictionary_paths().unwrap(),
         [
@@ -76,6 +85,9 @@ fn dictionary_declarations_keep_nested_parts_and_unresolved_paths() {
             "./assets/Cap.PNG",
             "./assets/Effect.ExportJson",
             "./assets/menu.png",
+            "./assets/panel.png",
+            "./assets/panel_left.png",
+            "./assets/panel_right.jpg",
             "./assets/right.plist",
             "./assets/tile.png",
         ]

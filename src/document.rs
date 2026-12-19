@@ -50,7 +50,7 @@ pub use text::{DocumentTextError, LabelError, attached_text};
 pub use transition::{TransitionBinding, TransitionBindingError, button_transitions};
 pub use visibility::DocumentVisibilityError;
 pub use visual::{VisualError, VisualSources, image_source, placement, visual_sources};
-pub use window::{WindowBinding, WindowBindingError};
+pub use window::{WindowBinding, WindowBindingError, window_render_sources};
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
