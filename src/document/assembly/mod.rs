@@ -9,5 +9,8 @@ pub use loading::{
     DocumentLoadError, LoadDiagnostics, asset_dependencies, embedded_particle_plists,
 };
 pub(super) use overlays::validate_references;
-pub use overlays::{OverlayError, resolve_overlays};
+pub use overlays::{
+    OverlayBounds, OverlayCommand, OverlayError, OverlayOptions, button_overlay_commands,
+    overlay_command, resolve_overlays,
+};
 pub use prepare::{DocumentPrepareError, PreparedDocument};

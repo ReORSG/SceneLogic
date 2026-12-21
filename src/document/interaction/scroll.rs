@@ -61,7 +61,11 @@ pub fn scroll_commands(data: &Value) -> Result<Vec<(&str, GroupCommand)>, &'stat
         .as_array()
         .ok_or("Invalid button scroll events")?
         .iter()
-        .map(scroll_event)
+        .filter_map(|event| match crate::document::overlay_command(event) {
+            Ok(Some(_)) => None,
+            Ok(None) => Some(scroll_event(event)),
+            Err(error) => Some(Err(error)),
+        })
         .collect()
 }
 

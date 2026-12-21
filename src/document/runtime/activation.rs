@@ -1,5 +1,7 @@
 use crate::bindings::{BindingError, Control, Controls, Handler, InteractiveKind};
-use crate::document::{PreparedDocument, SceneDocument, scroll_commands};
+use crate::document::{
+    OverlayCommand, PreparedDocument, SceneDocument, button_overlay_commands, scroll_commands,
+};
 use crate::edit::{AssetRef, Kind};
 use crate::input::{Release, Target};
 use crate::layout::MAX_EMBEDDED_DEPTH;
@@ -187,6 +189,7 @@ pub struct ButtonIntent<'a> {
     pub action: Option<&'a str>,
     pub se: Option<&'a str>,
     pub transition: Option<Transition<'a>>,
+    pub overlay_commands: Vec<OverlayCommand<'a>>,
     commands: Vec<(&'a str, GroupCommand)>,
     source_group: Option<&'a str>,
 }
@@ -251,6 +254,8 @@ impl<'a> BoundActions<'a, '_> {
                     .get(reference)
                     .map(|binding| binding.as_transition()),
                 commands: scroll_commands(node.data)
+                    .map_err(|_| IntentError::InvalidScrollCommand)?,
+                overlay_commands: button_overlay_commands(node.data)
                     .map_err(|_| IntentError::InvalidScrollCommand)?,
                 source_group: self.scene.scroll_groups.iter().find_map(|(&name, group)| {
                     group.members.contains(&reference.as_str()).then_some(name)

@@ -1705,6 +1705,50 @@ fn overlay_resolution_preserves_order_and_reports_reference_chain() {
 }
 
 #[test]
+fn overlay_options_and_button_commands_are_validated_together() {
+    use scene_logic::document::{
+        OverlayCommand, OverlayOptions, button_overlay_commands, scroll_commands,
+    };
+    let mut value: serde_json::Value = serde_json::from_str(SCENE).unwrap();
+    value["overlays"] = serde_json::json!(["picker"]);
+    value["overlay_options"] = serde_json::json!({"close_on_outside_tap":true,
+        "window_bounds":{"px":0,"py":0,"width":640,"height":400},"dim_below":false});
+    value["assets"]["ui"]["button"]["open"] = serde_json::json!({"px":0,"py":0,"sx":1,"sy":1,"rotate":0,
+        "state":{"idle":{"file":"./assets/a.png"},"on push":{"file":"./assets/a.png"}}});
+    value["asset_order"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!("ui.button.open"));
+    let button = &mut value["assets"]["ui"]["button"]["open"];
+    button["events"] =
+        serde_json::json!([{"type":"open_overlay","scene":"picker"},{"type":"close_overlay"}]);
+    let parsed = SceneDocument::from_value(value.clone(), None).unwrap();
+    let options = parsed.overlay_options.unwrap();
+    assert!(!options.dim_below);
+    assert!(!options.outside([320., 200.]));
+    assert!(options.outside([321., 0.]));
+    assert!(OverlayOptions::default().dim_below);
+    let button = parsed.assets.ui.button.values().next().unwrap();
+    assert_eq!(
+        button_overlay_commands(button).unwrap(),
+        [
+            OverlayCommand::Open(SceneName::new("picker").unwrap()),
+            OverlayCommand::Close
+        ]
+    );
+    assert!(scroll_commands(button).unwrap().is_empty());
+    let mut invalid = value.clone();
+    invalid["overlays"] = serde_json::json!([]);
+    assert!(
+        SceneDocument::from_value(invalid, None)
+            .unwrap_err()
+            .contains("unregistered open_overlay")
+    );
+    value["overlay_options"] = serde_json::json!({"close_on_outside_tap":true});
+    assert!(SceneDocument::from_value(value, None).is_err());
+}
+
+#[test]
 fn retired_scene_versions_and_generated_sources_are_rejected() {
     let mut value: serde_json::Value = serde_json::from_str(SCENE).unwrap();
     for version in [1, 3] {

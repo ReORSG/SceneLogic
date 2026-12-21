@@ -22,6 +22,8 @@ pub struct SceneDocument {
     pub scene: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overlay_options: Option<OverlayOptions>,
     pub assets: Assets,
     pub asset_order: Vec<String>,
     pub critical: Vec<String>,
@@ -51,6 +53,7 @@ pub struct Ui {
 impl SceneDocument {
     /// Checks fields used by formal Scene output.
     pub fn validate_formal_fields(&self) -> Result<(), String> {
+        assembly::validate_references(self).map_err(|error| error.to_string())?;
         let layout = self.layout().map_err(|error| format!("{error:?}"))?;
         attached_text(&layout)
             .map_err(|error| format!("Invalid Scene attached text: {error:?}"))?;
@@ -76,6 +79,11 @@ impl SceneDocument {
     /// Validates an already decoded wire envelope, optionally against its
     /// expected catalogue name.
     pub fn from_value(value: Value, expected_name: Option<&str>) -> Result<Self, String> {
+        if value.get("overlay_options").is_some_and(|options| {
+            options.is_null() || options.get("window_bounds").is_some_and(Value::is_null)
+        }) {
+            return Err("invalid overlay_options".into());
+        }
         let document: Self = serde_json::from_value(value).map_err(|error| error.to_string())?;
         if document.version != CURRENT_SCENE_VERSION
             || SceneName::new(&document.scene).is_none()
