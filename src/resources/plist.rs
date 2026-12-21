@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+mod bytes;
 mod xml;
+pub use bytes::parse;
 pub(crate) use xml::base64;
 pub use xml::xml_tree;
 
@@ -18,6 +20,37 @@ pub enum Value {
     String(String),
     Array(Vec<Rc<Self>>),
     Object(BTreeMap<String, Rc<Self>>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Atlas,
+    Particle,
+    Unsupported,
+}
+
+/// Classify the parsed root before attempting atlas or particle-specific reads.
+pub fn kind(plist: &Value) -> Kind {
+    let Value::Object(fields) = plist else {
+        return Kind::Unsupported;
+    };
+    if matches!(
+        fields.get("frames").map(AsRef::as_ref),
+        Some(Value::Object(_) | Value::Array(_))
+    ) {
+        Kind::Atlas
+    } else if ["emitterType", "maxParticles", "particleLifespan"]
+        .iter()
+        .all(|key| {
+            fields
+                .get(*key)
+                .is_some_and(|value| !matches!(value.as_ref(), Value::Null))
+        })
+    {
+        Kind::Particle
+    } else {
+        Kind::Unsupported
+    }
 }
 
 struct Binary<'a> {

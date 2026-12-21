@@ -10,7 +10,7 @@
 | button, window | ButtonGeometry::compose and Window::geometry produce source and output patches. pressed_transform applies a draw-only scale. |
 | visibility, scroll, input | Graph::visibility resolves show, hide, and scroll groups. apply_group_commands applies a validated batch. Input tracks pointer ownership and release. |
 | transition, loading, bindings | Transition resolves destinations with caller-supplied conditions. Controller issues owned tickets so request buffers may be dropped before async completion. Its ticket exposes the serial, Scene name and distribution identity to adapters. Plan tracks dependency readiness and retains its own ticket. Controls validates action and external mappings. |
-| plist | binary decodes bplist00 scalars, arrays and dictionaries into typed values while preserving shared references. |
+| plist | `parse` decodes XML or binary bytes, `kind` classifies atlas and particle roots, and `binary` and `xml_tree` remain available for existing adapters. |
 | atlas, export, animation, widget | frame_geometry reads atlas frames before the texture is decoded. FrameGeometry::bind checks the actual texture bounds, and Frame::restore computes rotated and trimmed atlas copies. Catalog and MotionIndex resolve parsed ExportJson references. animation::pose and widget::pose compute normalized poses. |
 | audio, fingerprint, isometric | `Audio` selects playback intents from borrowed identifiers. `OwnedAudio` selects the same intents and retains owned identifiers through pending playback requests. `Token` exposes the generation and sequence for adapter handles. `write_structure` emits Client-compatible fingerprint framing. Isometric converts authoring coordinates in either direction. |
 
@@ -103,5 +103,7 @@ places the measured raster in its owner's coordinate system and preserves
 glyph orientation under owner reflection.
 
 The interfaces consume typed data and finite geometry values at their
-documented validation boundaries. XML plist and ExportJson decoding work is
-tracked in [implementation status](implementation_status.md).
+documented validation boundaries. Use `plist::parse(&bytes)` for a complete
+plist and `export::ExportDocument::parse(&bytes, max_bytes)` for ExportJson.
+The host supplies bytes and enforces its file-read limits. The binary and XML
+tree adapters remain available for existing consumers.

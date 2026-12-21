@@ -62,3 +62,41 @@ fn binary_plist_rejects_cycles_truncation_and_duplicate_dictionary_keys() {
     let bytes = document(&[&[0x09]]);
     assert!(binary(&bytes[..bytes.len() - 1]).is_err());
 }
+
+#[test]
+fn shared_byte_parser_and_classification_cover_xml_and_binary() {
+    use scene_logic::plist::{Kind, kind, parse};
+    let xml = br#"<?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0"><dict><key>frames</key><dict/>
+        <key>name</key><string>A&amp;B</string></dict></plist>"#;
+    let binary = document(&[
+        &[0xd2, 1, 2, 3, 4],
+        b"\x56frames",
+        b"\x54name",
+        &[0xd0],
+        b"\x53A&B",
+    ]);
+    // Binary dictionary stores keys first, then the corresponding values.
+    let xml_value = parse(xml).unwrap();
+    let binary_value = parse(&binary).unwrap();
+    assert_eq!(xml_value, binary_value);
+    assert_eq!(kind(&xml_value), Kind::Atlas);
+    let particle = parse(
+        br#"<plist><dict><key>emitterType</key><integer>0</integer>
+        <key>maxParticles</key><integer>1</integer><key>particleLifespan</key><real>0.5</real>
+        </dict></plist>"#,
+    )
+    .unwrap();
+    assert_eq!(kind(&particle), Kind::Particle);
+    assert_eq!(
+        kind(&parse(b"<plist><dict/></plist>").unwrap()),
+        Kind::Unsupported
+    );
+    for invalid in [
+        b"<plist><dict><key>x</key><integer>1</integer><key>x</key><integer>2</integer></dict></plist>".as_slice(),
+        b"<plist><array></plist>".as_slice(),
+        b"<plist><dict/><dict/></plist>".as_slice(),
+    ] {
+        assert!(parse(invalid).is_err());
+    }
+}
