@@ -360,15 +360,17 @@ pub(crate) fn evaluate_pose<'a>(
     for bone in bones {
         let sample = bone.timeline.sample_at(frame);
         let mut transform = sample.map_or(bone.rest, |key| bone.rest.offset(key.transform));
+        // Normalize authored 8-bit color to unit tint.
+        let mut tint = sample.map_or([1.0; 4], |key| key.color.map(|channel| channel / 255.0));
         if let Some(parent) = bone.parent {
             let inherited = *world.get(parent).ok_or(AnimationError::InvalidParent)?;
             // Parent matrices were computed when their poses were emitted.
             transform = transform.parented(inherited, output[parent].matrix);
+            // World RGBA = local RGBA * parent's accumulated RGBA.
+            tint = std::array::from_fn(|channel| tint[channel] * output[parent].tint[channel]);
         }
         world.push(transform);
         let display = sample.and_then(|key| key.display).unwrap_or(bone.display);
-        // Normalize authored 8-bit color to unit tint.
-        let tint = sample.map_or([1.0; 4], |key| key.color.map(|channel| channel / 255.0));
         output.push(BonePose {
             matrix: transform.matrix(),
             display: display.try_into().ok(),

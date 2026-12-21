@@ -293,6 +293,7 @@ test("Tools rasterizes Armature bone tracks with shared easing, tint and inherit
     [[10, 13], [14, 18], [26, 31], [34, 40]]);
   assert.deepEqual(draws.map(([[, tint]]) => tint),
     [[0, 0, 12, 255], [0, 2, 12, 255], [2, 6, 12, 255], white]);
+  assert.deepEqual(draws.map(([parent, child]) => child[1]), draws.map(([parent]) => parent[1]));
   assert.deepEqual(draws.map(([[, , display, z]]) => [display, z]),
     [[1, 3], [1, 3], [null, -2], [0, 4]]);
   assert.deepEqual(draws.map(([[, , , , blend]]) => blend),

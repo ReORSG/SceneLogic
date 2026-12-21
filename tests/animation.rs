@@ -472,3 +472,67 @@ fn armature_pose_applies_parent_scale_and_frame_tint() {
     assert_eq!(world[1].tint, [0.0, 1.0, 0.0, 1.0]);
     assert_eq!(pose(&bones[1..], 0), Err(AnimationError::InvalidParent));
 }
+
+#[test]
+fn armature_tint_is_inherited_through_hidden_parents_and_empty_timelines() {
+    let base = Keyframe {
+        frame: 0.0,
+        transform: Transform::default(),
+        color: [255.0; 4],
+        display: None,
+        tween: None,
+        draw: Default::default(),
+    };
+    let parent_keys = [
+        Keyframe {
+            frame: 0.0,
+            color: [128.0, 255.0, 64.0, 0.0],
+            tween: Some(0.0),
+            ..base
+        },
+        Keyframe {
+            frame: 10.0,
+            color: [128.0, 255.0, 64.0, 255.0],
+            ..base
+        },
+    ];
+    let child_key = Keyframe {
+        color: [255.0, 128.0, 0.0, 128.0],
+        ..base
+    };
+    let bones = [
+        Bone {
+            parent: None,
+            rest: Transform::default(),
+            display: -1,
+            timeline: Timeline::new(&parent_keys).unwrap(),
+        },
+        Bone {
+            parent: Some(0),
+            rest: Transform::default(),
+            display: 0,
+            timeline: Timeline::new(std::slice::from_ref(&child_key)).unwrap(),
+        },
+        Bone {
+            parent: Some(1),
+            rest: Transform::default(),
+            display: 0,
+            timeline: Timeline::new(&[]).unwrap(),
+        },
+        Bone {
+            parent: None,
+            rest: Transform::default(),
+            display: 0,
+            timeline: Timeline::new(&[]).unwrap(),
+        },
+    ];
+    let result = pose(&bones, 5).unwrap();
+    assert_eq!(result[0].display, None);
+    assert_eq!(
+        result[1].tint,
+        [128.0 / 255.0, 128.0 / 255.0, 0.0, 64.0 / 255.0]
+    );
+    assert_eq!(result[2].tint, result[1].tint);
+    assert_eq!(result[3].tint, [1.0; 4]);
+    assert_eq!(pose(&bones, 0).unwrap()[2].tint[3], 0.0);
+}
