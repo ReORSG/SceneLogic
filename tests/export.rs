@@ -399,3 +399,15 @@ fn sprite_names_resolve_uniquely_with_an_explicit_atlas() {
         Err(ExportError::MissingSprite)
     );
 }
+
+#[test]
+fn export_json_preserves_number_types_and_rejects_duplicate_fields() {
+    let input = br#"{"armature_data":[{"name":"hero","x":1.25,"cX":1e-2,"dI":-1}]}"#;
+    let document = ExportDocument::parse(input, input.len()).unwrap();
+    let bone = &document.raw()["armature_data"][0];
+    assert_eq!(bone["x"].as_f64(), Some(1.25));
+    assert_eq!(bone["cX"].as_f64(), Some(0.01));
+    assert_eq!(bone["dI"].as_i64(), Some(-1));
+    assert!(ExportDocument::parse(input, input.len() - 1).is_err());
+    assert!(ExportDocument::parse(br#"{"armature_data":[],"armature_data":[]}"#, 4096).is_err());
+}
