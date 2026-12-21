@@ -327,7 +327,7 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
         ])
     );
     for mode in [
-        serde_json::json!(1),
+        serde_json::json!(2),
         serde_json::json!(0.5),
         serde_json::json!("unknown"),
     ] {
@@ -395,11 +395,43 @@ fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
             .unwrap()
             .is_empty()
     );
-    fields.insert("emitterType".into(), Rc::new(Value::Integer(1)));
+    fields.insert("emitterType".into(), Rc::new(Value::Integer(2)));
     assert!(matches!(
         GravityEmitter::from_plist(&Value::Object(fields)),
         Err(ParticleError::UnsupportedMode)
     ));
+}
+
+#[test]
+fn radius_emitter_interpolates_orbit_independently_of_sprite_rotation() {
+    use scene_logic::animation::particle::GravityEmitter;
+    use scene_logic::geometry::Affine;
+    let settings = serde_json::json!({
+        "emitterType": 1, "maxParticles": 2, "particleLifespan": 2,
+        "duration": 0.8, "maxRadius": 20, "minRadius": 4,
+        "angle": 0, "rotatePerSecond": 180, "rotationStart": 0,
+        "rotationEnd": 0, "startParticleSize": 10
+    });
+    let emitter = GravityEmitter::from_json(&settings).unwrap();
+    let owner = Affine([1., 0., 0., 1., 10., 20.]);
+    for (frame, expected) in [(60., [-10., 20.]), (90., [10., 4.]), (120., [22., 20.])] {
+        let particles = emitter.sample(frame, 30., [10, 10], owner).unwrap();
+        assert_eq!(particles.len(), 1);
+        let matrix = particles[0].matrix.0;
+        assert_eq!(&matrix[..4], &[1., 0., 0., 1.]);
+        assert!((matrix[4] - expected[0]).abs() < 1e-10);
+        assert!((matrix[5] - expected[1]).abs() < 1e-10);
+        assert_eq!(
+            particles,
+            emitter.sample(frame, 30., [10, 10], owner).unwrap()
+        );
+    }
+    assert!(
+        emitter
+            .sample(180., 30., [10, 10], owner)
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]

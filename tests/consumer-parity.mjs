@@ -360,7 +360,7 @@ test("Client WASM and the Tools native bridge agree on Gravity particle draws", 
       color:[128,255,0,128], blend:[770,771],
     })),
     particles:{displays:[{settings, texture:[20,10]},
-      {settings:{...settings, emitterType:1}, texture:[20,10]}], keys, default:-1},
+      {settings:{...settings, emitterType:2}, texture:[20,10]}], keys, default:-1},
   }]};
   const result = runTools("animation-bone-draws", request);
   assert.equal(result.status, 0, result.stderr);
@@ -376,7 +376,10 @@ test("Client WASM and the Tools native bridge agree on Gravity particle draws", 
     return client.prepare_xml_particle_asset(JSON.stringify({tag:"dict",text:"",children}), path, false);
   };
   const gravity = plist(settings, "./assets/fx/gravity.plist");
-  const radius = plist({...settings, emitterType:1}, "./assets/fx/radius.plist");
+  const radius = plist({...settings, emitterType:1, maxRadius:20, minRadius:4,
+    rotatePerSecond:180}, "./assets/fx/radius.plist");
+  const unknown = plist({...settings, emitterType:2}, "./assets/fx/unknown.plist");
+  const radiusEmitter = radius.take_emitter();
   const emitter = gravity.take_emitter();
   try {
     assert.equal(gravity.external_path(), "./assets/fx/particle.png");
@@ -390,7 +393,24 @@ test("Client WASM and the Tools native bridge agree on Gravity particle draws", 
     });
     assert.match(unsupported.stderr, /Unsupported Scene particle texture format/);
     assert.equal(runTools("particle-texture-path", {name:"particle.webp"}).status, 0);
-    assert.equal(radius.take_emitter(), undefined);
+    assert.ok(radiusEmitter);
+    assert.equal(unknown.take_emitter(), undefined);
+    const radiusDraws = JSON.parse(radiusEmitter.sample(
+      JSON.stringify([[90,30],[1,0,0,1,10,20],[1,1,1,1]]),20,10));
+    assert.equal(radiusDraws.length, 1);
+    assert.ok(Math.abs(radiusDraws[0][0][4] - 10) < 1e-10);
+    assert.ok(Math.abs(radiusDraws[0][0][5] - 4) < 1e-10);
+    const radiusRequest = structuredClone(request);
+    radiusRequest.tracks[0].particles.displays[0].settings = {
+      ...settings, emitterType:1, maxRadius:20, minRadius:4, rotatePerSecond:180,
+    };
+    const radiusNative = runTools("animation-bone-draws", radiusRequest);
+    assert.equal(radiusNative.status, 0, radiusNative.stderr);
+    const radiusNativeDraws = JSON.parse(radiusNative.stdout)[1][0][6];
+    const tintedRadius = JSON.parse(radiusEmitter.sample(
+      JSON.stringify([[90,30],[1,0,0,1,10,20],[128/255,1,0,128/255]]),20,10));
+    assert.deepEqual(tintedRadius, radiusNativeDraws.map(([matrix,color,blend]) =>
+      [matrix,color.map(channel => channel/255),blend]));
     const wire = JSON.parse(client.parse_export_json(new TextEncoder().encode(JSON.stringify({
       armature_data:[{name:"effect",bone_data:[{name:"bone",x:10,y:20,dI:-1,
         display_data:[{displayType:2,name:"gravity.plist"},{displayType:2,name:"radius.plist"}]}]}],
@@ -414,6 +434,8 @@ test("Client WASM and the Tools native bridge agree on Gravity particle draws", 
       [matrix,color.map(channel => channel/255),blend])));
   } finally {
     emitter.free();
+    radiusEmitter?.free();
+    unknown.free();
     radius.free();
     gravity.free();
   }

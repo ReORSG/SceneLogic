@@ -124,14 +124,26 @@ impl Variation {
     }
 }
 
+enum Motion {
+    Gravity {
+        speed: Variation,
+        gravity: [f64; 2],
+    },
+    Radius {
+        start: Variation,
+        end: Variation,
+        rotation: Variation,
+    },
+}
+
+// Retain the historical public name for existing consumers.
 pub struct GravityEmitter {
     count: u32,
     life: Variation,
     duration: f64,
     angle: Variation,
-    speed: Variation,
+    motion: Motion,
     spread: [f64; 2],
-    gravity: [f64; 2],
     start_size: Option<f64>,
     size_variance: f64,
     finish_size: Variation,
@@ -161,7 +173,7 @@ impl GravityEmitter {
         }
     }
 
-    /// Same deterministic Gravity subset as the Tools animation preview.
+    /// Reads the shared deterministic particle settings.
     pub fn from_plist(value: &Value) -> Result<Self, ParticleError> {
         let Value::Object(fields) = value else {
             return Err(ParticleError::InvalidSettings);
@@ -200,11 +212,20 @@ impl GravityEmitter {
 
     fn from_settings(get: impl Fn(&str) -> Option<f64>) -> Result<Self, ParticleError> {
         let n = |key: &str, default| get(key).unwrap_or(default);
-        if n("emitterType", -1.0) != 0.0 {
-            return Err(ParticleError::UnsupportedMode);
-        }
         let vary =
             |key: &str, variance: &str, default| Variation(n(key, default), n(variance, 0.0));
+        let motion = match n("emitterType", -1.0) {
+            0.0 => Motion::Gravity {
+                speed: vary("speed", "speedVariance", 0.0),
+                gravity: [n("gravityx", 0.0), n("gravityy", 0.0)],
+            },
+            1.0 => Motion::Radius {
+                start: vary("maxRadius", "maxRadiusVariance", 0.0),
+                end: vary("minRadius", "minRadiusVariance", 0.0),
+                rotation: vary("rotatePerSecond", "rotatePerSecondVariance", 0.0),
+            },
+            _ => return Err(ParticleError::UnsupportedMode),
+        };
         let color = |prefix: &str| {
             ["Red", "Green", "Blue", "Alpha"].map(|channel| {
                 vary(
@@ -229,12 +250,11 @@ impl GravityEmitter {
             ),
             duration: n("duration", -1.0),
             angle: vary("angle", "angleVariance", 0.0),
-            speed: vary("speed", "speedVariance", 0.0),
+            motion,
             spread: [
                 n("sourcePositionVariancex", 0.0),
                 n("sourcePositionVariancey", 0.0),
             ],
-            gravity: [n("gravityx", 0.0), n("gravityy", 0.0)],
             start_size: get("startParticleSize"),
             size_variance: n("startParticleSizeVariance", 0.0),
             finish_size: vary("finishParticleSize", "finishParticleSizeVariance", -1.0),
@@ -301,6 +321,37 @@ impl GravityEmitter {
             .collect()
     }
 
+    fn position(&self, index: u64, age: f64, progress: f64) -> [f64; 2] {
+        let angle = self.angle.sample(index, 1).to_radians();
+        match self.motion {
+            Motion::Gravity { speed, gravity } => {
+                let speed = speed.sample(index, 2);
+                // Position = sampled origin + velocity * age + gravity * age squared / 2.
+                let velocity = [angle.cos() * speed, angle.sin() * speed];
+                std::array::from_fn(|axis| {
+                    random(index, 3 + axis as u32) * self.spread[axis]
+                        + velocity[axis] * age
+                        + 0.5 * gravity[axis] * age * age
+                })
+            }
+            Motion::Radius {
+                start,
+                end,
+                rotation,
+            } => {
+                let start = start.sample(index, 9);
+                let end = end.sample(index, 10);
+                // Radius = start + (end - start) * progress; angle = initial + angular speed * age.
+                let radius = start + (end - start) * progress.clamp(0.0, 1.0);
+                let angle = angle + rotation.sample(index, 11).to_radians() * age;
+                let offset = [-radius * angle.cos(), -radius * angle.sin()];
+                std::array::from_fn(|axis| {
+                    random(index, 3 + axis as u32) * self.spread[axis] + offset[axis]
+                })
+            }
+        }
+    }
+
     fn particle(
         &self,
         index: u64,
@@ -309,15 +360,7 @@ impl GravityEmitter {
         [width, height]: [u32; 2],
         owner: Affine,
     ) -> Result<Particle, ParticleError> {
-        let angle = self.angle.sample(index, 1).to_radians();
-        let speed = self.speed.sample(index, 2);
-        // Position = sampled origin + velocity * age + gravity * age² / 2.
-        let velocity = [angle.cos() * speed, angle.sin() * speed];
-        let position = std::array::from_fn(|axis| {
-            random(index, 3 + axis as u32) * self.spread[axis]
-                + velocity[axis] * age
-                + 0.5 * self.gravity[axis] * age * age
-        });
+        let position = self.position(index, age, progress);
         let start = Variation(
             self.start_size.unwrap_or(f64::from(width)),
             self.size_variance,
