@@ -348,7 +348,7 @@ test("Tools preflight includes particle displays outside the ExportJson config l
   assert.deepEqual(JSON.parse(result.stdout), ["defined.plist", "additional.plist"]);
 });
 
-test("Client WASM and the Tools native bridge agree on Gravity particle draws", () => {
+test("Client WASM and the Tools native bridge agree on Gravity and Radius particle draws", () => {
   const rest = [10, 20, 1, 1, 0, 0];
   const keys = [[0, -1], [30, 0], [100, 1], [110, 99], [120, 0]];
   const settings = {emitterType:0, maxParticles:2, particleLifespan:2, duration:0.8,
@@ -369,11 +369,13 @@ test("Client WASM and the Tools native bridge agree on Gravity particle draws", 
   assert.deepEqual(native[1], [[[0.45,0,0,0.45,12,19], [96,255,0,128], [770,1]]]);
 
   const plist = (settings, path) => {
-    const element = (tag, text) => ({tag,text,children:[]});
     const children = Object.entries({...settings, textureFileName:"particle.png"})
-      .flatMap(([key, value]) => [element("key", key),
-        element(typeof value === "number" ? "real" : "string", String(value))]);
-    return client.prepare_xml_particle_asset(JSON.stringify({tag:"dict",text:"",children}), path, false);
+      .map(([key, value]) => {
+        const tag = typeof value === "number" ? "real" : "string";
+        return `<key>${key}</key><${tag}>${value}</${tag}>`;
+      }).join("");
+    return client.prepare_plist_particle_asset(
+      new TextEncoder().encode(`<plist><dict>${children}</dict></plist>`), path, false);
   };
   const gravity = plist(settings, "./assets/fx/gravity.plist");
   const radius = plist({...settings, emitterType:1, maxRadius:20, minRadius:4,
