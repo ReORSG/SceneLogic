@@ -411,3 +411,124 @@ fn export_json_preserves_number_types_and_rejects_duplicate_fields() {
     assert!(ExportDocument::parse(input, input.len() - 1).is_err());
     assert!(ExportDocument::parse(br#"{"armature_data":[],"armature_data":[]}"#, 4096).is_err());
 }
+
+#[test]
+fn dynamic_frames_require_exact_context_and_preserve_static_validation() {
+    use scene_logic::{
+        atlas::{AnimationFrameGeometry, animation_plist_frame_geometry, plist_frame_geometry},
+        export::{DynamicDisplayKind, dynamic_frame_kind},
+    };
+    let export = path("./assets/chain.ExportJson");
+    let atlas = path("./assets/chain0.plist");
+    let plist = scene_logic::plist::parse(br#"<plist><dict><key>frames</key><dict>
+        <key>card_n_0000.png</key><dict><key>frame</key><string>{{0,0},{1,1}}</string><key>sourceColorRect</key><string>{{-2,-2},{1,1}}</string></dict>
+        <key>chain_f09.png</key><dict><key>frame</key><string>{{0,0},{1,1}}</string><key>sourceColorRect</key><string>{{-2,-2},{1,1}}</string></dict>
+        <key>normal.png</key><dict><key>frame</key><string>{{2,3},{4,5}}</string></dict>
+        </dict></dict></plist>"#).unwrap();
+    assert!(plist_frame_geometry(&plist).is_err());
+    let frames = animation_plist_frame_geometry(&plist, export, atlas).unwrap();
+    assert_eq!(
+        frames["card_n_0000.png"],
+        AnimationFrameGeometry::Dynamic(DynamicDisplayKind::CharacterImage)
+    );
+    assert_eq!(
+        frames["chain_f09.png"],
+        AnimationFrameGeometry::Dynamic(DynamicDisplayKind::ChainCount)
+    );
+    assert!(matches!(
+        frames["normal.png"],
+        AnimationFrameGeometry::Static(_)
+    ));
+    assert!(
+        animation_plist_frame_geometry(&plist, path("./assets/other.ExportJson"), atlas).is_err()
+    );
+    assert!(animation_plist_frame_geometry(&plist, export, path("./assets/other.plist")).is_err());
+    assert_eq!(dynamic_frame_kind(export, atlas, "chain_f09"), None);
+    assert_eq!(dynamic_frame_kind(export, atlas, "group/name_00.png"), None);
+    let invalid = scene_logic::plist::parse(br#"<plist><dict><key>frames</key><dict>
+        <key>normal.png</key><dict><key>frame</key><string>{{0,0},{1,1}}</string><key>sourceColorRect</key><string>{{-2,-2},{1,1}}</string></dict>
+        </dict></dict></plist>"#).unwrap();
+    assert!(animation_plist_frame_geometry(&invalid, export, atlas).is_err());
+}
+
+#[test]
+fn dynamic_slots_are_independent_and_follow_selected_display_pose() {
+    use scene_logic::{
+        export::{DynamicDisplayKind, Sprite, SpriteIndex},
+        uv::TextureSize,
+    };
+    let export = path("./assets/chain.ExportJson");
+    let atlas = path("./assets/chain0.plist");
+    let catalog = Catalog::new(export, [atlas]).unwrap();
+    let sprites = SpriteIndex::new([
+        Sprite {
+            atlas,
+            frame: "name_00.png",
+        },
+        Sprite {
+            atlas,
+            frame: "normal.png",
+        },
+    ]);
+    let doc = ExportDocument::parse(
+        br#"{
+      "armature_data":[{"name":"test","bone_data":[
+        {"name":"name00","x":12,"display_data":[{"name":"name_00.png"},{"name":"normal.png"}]},
+        {"name":"name01","x":24,"display_data":[{"name":"name_00.png"}]}
+      ]}],
+      "animation_data":[{"name":"test","mov_data":[{"name":"go","dr":60,"mov_bone_data":[
+        {"name":"name00","frame_data":[{"fi":0,"dI":0},{"fi":10,"dI":-1},{"fi":20,"dI":1}]}
+      ]}]}]
+    }"#,
+        4096,
+    )
+    .unwrap();
+    let movement = doc.armature_movement(Some("test"), "go").unwrap();
+    let resolver = doc.display_resolver().unwrap();
+    let slots = movement
+        .dynamic_slots(export, &resolver, &catalog, &sprites, PathUse::Runtime)
+        .unwrap();
+    assert_eq!(
+        slots.iter().map(|slot| slot.bone).collect::<Vec<_>>(),
+        ["name00", "name01"]
+    );
+    for slot in slots {
+        assert_eq!(slot.kind, DynamicDisplayKind::PlayerName);
+    }
+    let rendered = movement.render_pose(0.).unwrap();
+    let draw = rendered
+        .draw
+        .iter()
+        .find(|draw| draw.bone_name == "name00")
+        .unwrap();
+    let binding = resolver
+        .armature_display_for_export(export, draw.display, &catalog, &sprites, PathUse::Runtime)
+        .unwrap();
+    assert_eq!(
+        draw.dynamic_slot(export, binding).unwrap().unwrap().bone,
+        "name00"
+    );
+    let geometry = draw
+        .dynamic_geometry(TextureSize::new(42, 12).unwrap(), [0.5, 0.5], 1)
+        .unwrap()
+        .unwrap();
+    assert_eq!(geometry.matrix, draw.matrix);
+    assert!(
+        !movement
+            .render_pose(0.2)
+            .unwrap()
+            .draw
+            .iter()
+            .any(|draw| draw.bone_name == "name00")
+    );
+    let rendered = movement.render_pose(0.5).unwrap();
+    let draw = rendered
+        .draw
+        .iter()
+        .find(|draw| draw.bone_name == "name00")
+        .unwrap();
+    let binding = resolver
+        .armature_display_for_export(export, draw.display, &catalog, &sprites, PathUse::Runtime)
+        .unwrap();
+    assert!(draw.dynamic_slot(export, binding).unwrap().is_none());
+}

@@ -1,4 +1,6 @@
 use super::{AtlasError, Frame, Rotation, Trim, trim_origin};
+use crate::asset::AssetPath;
+use crate::export::{DynamicDisplayKind, dynamic_frame_kind};
 use crate::plist::Value;
 use crate::uv::{PixelRect, TextureSize};
 use std::collections::BTreeMap;
@@ -102,7 +104,40 @@ pub fn atlas_page_names(frames: &Value) -> impl Iterator<Item = &str> {
     })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AnimationFrameGeometry {
+    Static(FrameGeometry),
+    Dynamic(DynamicDisplayKind),
+}
+
+/// Animation-only frame enumeration. Keep original names in the sprite
+/// index, but dynamic slots have no restored image geometry.
+pub fn animation_plist_frame_geometry(
+    plist: &Value,
+    export: AssetPath<'_>,
+    atlas: AssetPath<'_>,
+) -> Result<BTreeMap<String, AnimationFrameGeometry>, FrameError> {
+    let frames = get(plist, "frames").ok_or(FrameError::MissingFrames)?;
+    collect_frames(frames, |name, record| {
+        if let Some(kind) = dynamic_frame_kind(export, atlas, name) {
+            return Ok(AnimationFrameGeometry::Dynamic(kind));
+        }
+        read_frame(record)
+            .map(AnimationFrameGeometry::Static)
+            .ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))
+    })
+}
+
 pub fn frame_geometry(frames: &Value) -> Result<BTreeMap<String, FrameGeometry>, FrameError> {
+    collect_frames(frames, |name, record| {
+        read_frame(record).ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))
+    })
+}
+
+fn collect_frames<T>(
+    frames: &Value,
+    mut parse: impl FnMut(&str, &Value) -> Result<T, FrameError>,
+) -> Result<BTreeMap<String, T>, FrameError> {
     let mut pending = vec![(String::new(), frames, 0)];
     let mut remaining = MAX_FRAME_ENTRIES;
     let mut result = BTreeMap::new();
@@ -120,8 +155,7 @@ pub fn frame_geometry(frames: &Value) -> Result<BTreeMap<String, FrameGeometry>,
             if name.is_empty() {
                 return Err(FrameError::InvalidFrame(path));
             }
-            let frame = FrameGeometry::from_plist_record(value)
-                .ok_or_else(|| FrameError::InvalidFrame(name.to_owned()))?;
+            let frame = parse(name, value)?;
             if result.insert(name.to_owned(), frame).is_some() {
                 return Err(FrameError::DuplicateFrame(name.to_owned()));
             }

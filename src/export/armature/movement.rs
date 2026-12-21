@@ -26,6 +26,7 @@ pub struct ArmatureMovement<'a> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ArmatureDraw<'a> {
     pub source_bone_index: usize,
+    pub bone_name: &'a str,
     pub display_index: u32,
     pub display: ArmatureDisplay<'a>,
     pub matrix: Affine,
@@ -35,7 +36,7 @@ pub struct ArmatureDraw<'a> {
     particle_interval: Option<[f64; 2]>,
 }
 
-impl ArmatureDraw<'_> {
+impl<'a> ArmatureDraw<'a> {
     pub fn geometry(
         self,
         binding: crate::export::DisplayBinding<'_>,
@@ -44,6 +45,33 @@ impl ArmatureDraw<'_> {
     ) -> Result<Option<crate::animation::SpriteGeometry>, crate::export::DisplayError> {
         binding.validate_extent(image)?;
         crate::animation::SpriteGeometry::new(self.matrix, image, binding.pivot, 1.0, texture)
+            .map_err(crate::export::DisplayError::Geometry)
+    }
+
+    /// Resolve dynamic content for this selected display using the original
+    /// atlas frame provenance.
+    pub fn dynamic_slot(
+        self,
+        export: crate::asset::AssetPath<'_>,
+        binding: crate::export::DisplayBinding<'_>,
+    ) -> Result<Option<crate::export::DynamicSlot<'a>>, crate::export::DisplayError> {
+        match binding.asset {
+            crate::export::DisplayAsset::Atlas(sprite) => {
+                crate::export::dynamic_slot(export, sprite, self.bone_name)
+            }
+            crate::export::DisplayAsset::File(_) => Ok(None),
+        }
+    }
+
+    /// Anchor and extent are supplied explicitly by the consumer. The
+    /// placeholder frame dimensions do not constrain the replacement.
+    pub fn dynamic_geometry(
+        self,
+        image: TextureSize,
+        pivot: [f64; 2],
+        texture: u32,
+    ) -> Result<Option<crate::animation::SpriteGeometry>, crate::export::DisplayError> {
+        crate::animation::SpriteGeometry::new(self.matrix, image, pivot, 1.0, texture)
             .map_err(crate::export::DisplayError::Geometry)
     }
 
@@ -95,6 +123,38 @@ impl ExportDocument {
 }
 
 impl<'a> ArmatureMovement<'a> {
+    /// Inspect all declared displays, including hidden bones, for a dynamic
+    /// display editor. Ordinary animations need no extra resource resolution.
+    pub fn dynamic_slots(
+        &self,
+        export: crate::asset::AssetPath<'_>,
+        resolver: &crate::export::DisplayResolver<'_>,
+        catalog: &crate::export::Catalog<'_>,
+        sprites: &crate::export::SpriteIndex<'_>,
+        usage: crate::asset::PathUse,
+    ) -> Result<Vec<crate::export::DynamicSlot<'a>>, crate::export::DisplayError> {
+        if export.relative().rsplit('/').next() != Some("chain.ExportJson") {
+            return Ok(Vec::new());
+        }
+        let mut slots = Vec::new();
+        for bone in &self.skeleton.bones {
+            for &display in &bone.displays {
+                if display.kind != 0 {
+                    continue;
+                }
+                let binding = resolver
+                    .armature_display_for_export(export, display, catalog, sprites, usage)?;
+                if let crate::export::DisplayAsset::Atlas(sprite) = binding.asset
+                    && let Some(slot) = crate::export::dynamic_slot(export, sprite, bone.name)?
+                    && !slots.contains(&slot)
+                {
+                    slots.push(slot);
+                }
+            }
+        }
+        Ok(slots)
+    }
+
     pub fn pose(&self, elapsed: f64) -> Result<Vec<BonePose>, ArmatureError<'_>> {
         let sample = sample_frame(elapsed, ARMATURE_FPS, self.duration, self.looping)
             .map_err(ArmatureError::Pose)?;
@@ -143,6 +203,7 @@ impl<'a> ArmatureMovement<'a> {
             };
             draw.push(ArmatureDraw {
                 source_bone_index: bone.source_index,
+                bone_name: bone.name,
                 display_index: index,
                 display,
                 matrix,

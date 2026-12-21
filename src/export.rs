@@ -5,6 +5,7 @@ mod armature;
 mod dependencies;
 mod display;
 mod document;
+mod dynamic;
 mod widget;
 pub use armature::{
     ArmatureDisplay, ArmatureDraw, ArmatureError, ArmatureMovement, ArmatureRenderPose, RestBone,
@@ -13,6 +14,7 @@ pub use armature::{
 pub use dependencies::{ExportDependencies, ExportDependency, ExportDependencyError};
 pub use display::{DisplayAsset, DisplayBinding, DisplayError, DisplayResolver};
 pub use document::{ExportDocument, ExportDocumentError};
+pub use dynamic::{DynamicDisplayKind, DynamicSlot, dynamic_frame_kind, dynamic_slot};
 pub use widget::{WidgetAction, WidgetBinding, WidgetModel, WidgetSourceError, WidgetTiming};
 
 const RESOURCE_FOLDERS: &[&str] = &[

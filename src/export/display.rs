@@ -14,6 +14,7 @@ pub enum DisplayError {
     AmbiguousMetadata(String),
     MissingAtlas(String),
     MissingImage(String),
+    InvalidDynamicBone(String),
     DimensionMismatch,
     Geometry(crate::animation::SpriteGeometryError),
     Reference(ExportError),
@@ -116,6 +117,27 @@ impl DisplayResolver<'_> {
         )
     }
 
+    pub fn armature_display_for_export<'a>(
+        &self,
+        export: AssetPath<'_>,
+        display: ArmatureDisplay<'_>,
+        catalog: &Catalog<'a>,
+        sprites: &SpriteIndex<'a>,
+        usage: PathUse,
+    ) -> Result<DisplayBinding<'a>, DisplayError> {
+        if display.kind != 0 {
+            return Err(DisplayError::UnsupportedDisplay(display.kind));
+        }
+        self.resolve_with_export(
+            display.name.ok_or(DisplayError::MissingName)?,
+            display.plist,
+            catalog,
+            sprites,
+            usage,
+            Some(export),
+        )
+    }
+
     pub fn resolve<'a>(
         &self,
         name: &str,
@@ -123,6 +145,18 @@ impl DisplayResolver<'_> {
         catalog: &Catalog<'a>,
         sprites: &SpriteIndex<'a>,
         usage: PathUse,
+    ) -> Result<DisplayBinding<'a>, DisplayError> {
+        self.resolve_with_export(name, plist, catalog, sprites, usage, None)
+    }
+
+    fn resolve_with_export<'a>(
+        &self,
+        name: &str,
+        plist: Option<&str>,
+        catalog: &Catalog<'a>,
+        sprites: &SpriteIndex<'a>,
+        usage: PathUse,
+        export: Option<AssetPath<'_>>,
     ) -> Result<DisplayBinding<'a>, DisplayError> {
         if name.is_empty() {
             return Err(DisplayError::MissingName);
@@ -148,7 +182,19 @@ impl DisplayResolver<'_> {
             .map_err(DisplayError::Reference)?
         {
             Some(sprite) => DisplayAsset::Atlas(sprite),
-            None => DisplayAsset::File(individual_image(catalog, name, usage)?),
+            None => {
+                if let Some(export) = export
+                    && export.relative().rsplit('/').next() == Some("chain.ExportJson")
+                    && let Some(atlas) = catalog
+                        .resolve("chain0.plist")
+                        .map_err(DisplayError::Reference)?
+                    && scope.is_none_or(|scope| scope == atlas)
+                    && super::dynamic_frame_kind(export, atlas, name).is_some()
+                {
+                    return Err(DisplayError::Reference(ExportError::MissingSprite));
+                }
+                DisplayAsset::File(individual_image(catalog, name, usage)?)
+            }
         };
         Ok(DisplayBinding {
             asset,

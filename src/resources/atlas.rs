@@ -161,8 +161,8 @@ fn select_candidate<T: Eq>(candidates: impl IntoIterator<Item = T>) -> Result<T,
 mod frames;
 mod texture;
 pub use frames::{
-    FrameError, FrameGeometry, atlas_coordinate_values, atlas_page_names, frame_geometry,
-    plist_frame_geometry, plist_frames,
+    AnimationFrameGeometry, FrameError, FrameGeometry, animation_plist_frame_geometry,
+    atlas_coordinate_values, atlas_page_names, frame_geometry, plist_frame_geometry, plist_frames,
 };
 pub use texture::{
     AtlasTexture, ExternalTextures, ParticleSourceError, ParticleTexture, ParticleTextureError,
