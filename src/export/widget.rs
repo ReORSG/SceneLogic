@@ -17,12 +17,19 @@ pub enum WidgetSourceError {
 
 pub struct WidgetBinding<'a> {
     pub image: Option<&'a str>,
+    pub label: Option<WidgetLabel<'a>>,
     pub state: State,
     pub size: [f64; 2],
     pub anchor: [f64; 2],
     pub loading_percent: Option<f64>,
     pub children: Vec<usize>,
     z: f64,
+}
+
+pub struct WidgetLabel<'a> {
+    pub text: &'a str,
+    pub font_size: u32,
+    pub color: [u8; 4],
 }
 
 pub struct WidgetModel<'a> {
@@ -78,6 +85,24 @@ impl<'a> WidgetModel<'a> {
         elapsed: f64,
         mut resolve: impl FnMut(&str) -> Result<Option<[f64; 2]>, WidgetSourceError>,
     ) -> Result<Pose, WidgetSourceError> {
+        self.pose_with_labels(action, elapsed, |_, binding| {
+            binding
+                .image
+                .map(&mut resolve)
+                .transpose()
+                .map(Option::flatten)
+        })
+    }
+
+    pub fn pose_with_labels(
+        &self,
+        action: &WidgetAction,
+        elapsed: f64,
+        mut resolve: impl FnMut(
+            usize,
+            &WidgetBinding<'_>,
+        ) -> Result<Option<[f64; 2]>, WidgetSourceError>,
+    ) -> Result<Pose, WidgetSourceError> {
         let nodes = self
             .nodes
             .iter()
@@ -92,7 +117,7 @@ impl<'a> WidgetModel<'a> {
                     track: Track::validated(frames),
                     size: binding.size,
                     anchor: binding.anchor,
-                    sprite_size: binding.image.map(&mut resolve).transpose()?.flatten(),
+                    sprite_size: resolve(index, binding)?,
                     loading_percent: binding.loading_percent,
                     children: &binding.children,
                 })
@@ -115,7 +140,10 @@ fn binding<'a>(
     kind: Option<&str>,
     options: &'a Value,
 ) -> Result<WidgetBinding<'a>, WidgetSourceError> {
-    if !matches!(kind, Some("Panel" | "ImageView" | "Button" | "LoadingBar")) {
+    if !matches!(
+        kind,
+        Some("Panel" | "ImageView" | "Button" | "LoadingBar" | "Label")
+    ) {
         return Err(WidgetSourceError::Field("classname"));
     }
     if !(options.is_object() || options.is_null()) {
@@ -135,6 +163,11 @@ fn binding<'a>(
     }
     Ok(WidgetBinding {
         image: image(options)?,
+        label: if kind == Some("Label") {
+            label(options)?
+        } else {
+            None
+        },
         state: State {
             position: [number(options, "x", 0.0)?, number(options, "y", 0.0)?],
             scale: [
@@ -154,6 +187,32 @@ fn binding<'a>(
         children: Vec::new(),
         z: number(options, "ZOrder", 0.0)?,
     })
+}
+
+fn label(options: &Value) -> Result<Option<WidgetLabel<'_>>, WidgetSourceError> {
+    let text = match options.get("text") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(text)) if text.is_empty() => return Ok(None),
+        Some(Value::String(text)) => text.as_str(),
+        _ => return Err(WidgetSourceError::Field("text")),
+    };
+    let font_size = number(options, "fontSize", 16.0)?;
+    if font_size.fract() != 0.0 || !(1.0..=512.0).contains(&font_size) {
+        return Err(WidgetSourceError::Field("fontSize"));
+    }
+    let mut color = [255; 4];
+    for (channel, field) in color.iter_mut().zip(["colorR", "colorG", "colorB"]) {
+        let value = number(options, field, 255.0)?;
+        if value.fract() != 0.0 || !(0.0..=255.0).contains(&value) {
+            return Err(WidgetSourceError::Field(field));
+        }
+        *channel = value as u8;
+    }
+    Ok(Some(WidgetLabel {
+        text,
+        font_size: font_size as u32,
+        color,
+    }))
 }
 
 fn image(options: &Value) -> Result<Option<&str>, WidgetSourceError> {

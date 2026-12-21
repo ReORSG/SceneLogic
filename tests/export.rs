@@ -200,6 +200,38 @@ fn widget_export_resolves_track_tags_and_samples_inherited_pose() {
 }
 
 #[test]
+fn widget_label_preserves_action_and_draw_order() {
+    let document = ExportDocument::from_value(serde_json::json!({
+        "widgetTree":{"classname":"Panel","options":{"width":100,"height":80},
+            "children":[
+                {"classname":"Label","options":{"name":"caption","width":40,"height":20,
+                    "text":"Loading","fontSize":16,"colorG":12,"ZOrder":2}},
+                {"classname":"ImageView","options":{"width":20,"height":10,
+                    "fileName":"background.png","ZOrder":1}}
+            ]},
+        "animation":{"actionlist":[{"name":"action","actionnodelist":[
+            {"name":"caption","actionframelist":[{"frameid":0,"opacity":128}]}
+        ]}]}
+    }))
+    .unwrap();
+    let model = document.widget_model().unwrap();
+    let label = model.nodes[1].label.as_ref().unwrap();
+    assert_eq!(label.text, "Loading");
+    assert_eq!(label.color, [255, 12, 255, 255]);
+    let action = model.action(&document, "action").unwrap();
+    let pose = model
+        .pose_with_labels(&action, 0., |_, node| {
+            Ok((node.image.is_some() || node.label.is_some()).then_some(node.size))
+        })
+        .unwrap();
+    assert_eq!(
+        pose.draw.iter().map(|draw| draw.node).collect::<Vec<_>>(),
+        vec![2, 1]
+    );
+    assert_eq!(pose.draw[1].alpha, 128.0 / 255.0);
+}
+
+#[test]
 fn export_dependencies_prefer_exact_references_and_report_ambiguous_fallback() {
     let export = path("./assets/models/a/export/Hero.ExportJson");
     let a = path("./assets/models/a/textures/Hero0.PLIST");

@@ -15,7 +15,9 @@ pub use dependencies::{ExportDependencies, ExportDependency, ExportDependencyErr
 pub use display::{DisplayAsset, DisplayBinding, DisplayError, DisplayResolver};
 pub use document::{ExportDocument, ExportDocumentError};
 pub use dynamic::{DynamicDisplayKind, DynamicSlot, dynamic_frame_kind, dynamic_slot};
-pub use widget::{WidgetAction, WidgetBinding, WidgetModel, WidgetSourceError, WidgetTiming};
+pub use widget::{
+    WidgetAction, WidgetBinding, WidgetLabel, WidgetModel, WidgetSourceError, WidgetTiming,
+};
 
 const RESOURCE_FOLDERS: &[&str] = &[
     "export",
