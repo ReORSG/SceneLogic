@@ -43,6 +43,7 @@ pub struct Route<'a> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RouteError<'a> {
+    BackRequiresHistory,
     InvalidCount,
     InvalidCondition(&'a str),
     DuplicateCondition(&'a str),
@@ -55,18 +56,21 @@ pub struct Transition<'a>(TransitionKind<'a>);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TransitionKind<'a> {
+    Back,
     Normal(SceneName<'a>),
     Conditional(&'a [Route<'a>]),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RouteStep<'a> {
+    Back,
     Condition(&'a str),
     Complete(Option<&'a str>),
 }
 
 /// Owns a validated route while the host evaluates conditions asynchronously.
 pub struct RouteEvaluation {
+    back: bool,
     routes: Vec<(String, String)>,
     cursor: usize,
     awaiting: bool,
@@ -75,6 +79,9 @@ pub struct RouteEvaluation {
 
 impl RouteEvaluation {
     pub fn step(&mut self) -> RouteStep<'_> {
+        if self.back {
+            return RouteStep::Back;
+        }
         if self.destination.is_some() {
             return RouteStep::Complete(self.destination.as_deref());
         }
@@ -106,6 +113,13 @@ impl RouteEvaluation {
 }
 
 impl<'a> Transition<'a> {
+    pub fn back() -> Self {
+        Self(TransitionKind::Back)
+    }
+
+    pub fn is_back(self) -> bool {
+        matches!(self.0, TransitionKind::Back)
+    }
     pub fn normal(scene: SceneName<'a>) -> Self {
         Self(TransitionKind::Normal(scene))
     }
@@ -121,6 +135,7 @@ impl<'a> Transition<'a> {
 
     pub fn evaluation(self) -> RouteEvaluation {
         let (routes, destination) = match self.0 {
+            TransitionKind::Back => (Vec::new(), None),
             TransitionKind::Normal(scene) => (Vec::new(), Some(scene.as_str().to_owned())),
             TransitionKind::Conditional(routes) => (
                 routes
@@ -131,6 +146,7 @@ impl<'a> Transition<'a> {
             ),
         };
         RouteEvaluation {
+            back: self.is_back(),
             routes,
             cursor: 0,
             awaiting: false,
@@ -145,6 +161,7 @@ impl<'a> Transition<'a> {
     ) -> Vec<RouteError<'a>> {
         let mut errors = Vec::new();
         match self.0 {
+            TransitionKind::Back => {}
             TransitionKind::Normal(scene) => {
                 if !known_scene(scene) {
                     errors.push(RouteError::MissingScene(scene));
@@ -169,6 +186,7 @@ impl<'a> Transition<'a> {
         mut condition: impl FnMut(&str) -> Option<bool>,
     ) -> Result<Option<SceneName<'a>>, RouteError<'a>> {
         match self.0 {
+            TransitionKind::Back => Err(RouteError::BackRequiresHistory),
             TransitionKind::Normal(scene) => Ok(Some(scene)),
             TransitionKind::Conditional(routes) => {
                 for route in routes {
@@ -181,6 +199,48 @@ impl<'a> Transition<'a> {
                 Ok(None)
             }
         }
+    }
+}
+
+/// Logical Scene names only. Hosts commit after successful preparation and guards.
+#[derive(Clone, Debug, Default)]
+pub struct SceneHistory {
+    scenes: Vec<String>,
+}
+
+impl SceneHistory {
+    pub fn current(&self) -> Option<SceneName<'_>> {
+        self.scenes.last().and_then(|name| SceneName::new(name))
+    }
+
+    pub fn back_destination(&self) -> Option<SceneName<'_>> {
+        self.scenes
+            .iter()
+            .rev()
+            .nth(1)
+            .and_then(|name| SceneName::new(name))
+    }
+
+    pub fn enter(&mut self, scene: SceneName<'_>) {
+        if scene.as_str() == "home" {
+            self.clear();
+        }
+        self.scenes.push(scene.as_str().to_owned());
+    }
+
+    pub fn commit_back(&mut self, scene: SceneName<'_>) -> bool {
+        if self.back_destination() != Some(scene) {
+            return false;
+        }
+        self.scenes.pop();
+        if scene.as_str() == "home" {
+            self.scenes.truncate(1);
+        }
+        true
+    }
+
+    pub fn clear(&mut self) {
+        self.scenes.clear();
     }
 }
 
@@ -259,9 +319,59 @@ pub struct Controller {
     serial: u64,
     active: Option<Ticket>,
     pending: Option<Ticket>,
+    history: SceneHistory,
+    pending_history: HistoryChange,
+}
+
+#[derive(Default)]
+enum HistoryChange {
+    #[default]
+    Enter,
+    Back,
+    Replace,
 }
 
 impl Controller {
+    pub fn history(&self) -> &SceneHistory {
+        &self.history
+    }
+
+    /// Discard navigation history at recovery, authentication or battle boundaries.
+    pub fn clear_history(&mut self) {
+        self.history.clear();
+        self.pending = None;
+        self.pending_history = HistoryChange::Enter;
+    }
+
+    pub fn begin_back(&mut self, identity: Identity<'_>) -> Result<Option<Ticket>, LoadError> {
+        if self
+            .active()
+            .is_some_and(|active| active.identity() != identity)
+        {
+            return Err(LoadError::Stale);
+        }
+        let Some(destination) = self
+            .history
+            .back_destination()
+            .map(|name| name.as_str().to_owned())
+        else {
+            return Ok(None);
+        };
+        let ticket = self.begin(SceneName(&destination), identity)?;
+        self.pending_history = HistoryChange::Back;
+        Ok(Some(ticket))
+    }
+
+    /// For battle entry, retain the old history until preparation commits.
+    pub fn begin_replacing_history(
+        &mut self,
+        scene: SceneName<'_>,
+        identity: Identity<'_>,
+    ) -> Result<Ticket, LoadError> {
+        let ticket = self.begin(scene, identity)?;
+        self.pending_history = HistoryChange::Replace;
+        Ok(ticket)
+    }
     pub fn active(&self) -> Option<&Ticket> {
         self.active.as_ref()
     }
@@ -290,6 +400,7 @@ impl Controller {
             scene: scene.as_str().to_owned(),
         };
         self.pending = Some(ticket.clone());
+        self.pending_history = HistoryChange::Enter;
         Ok(ticket)
     }
 
@@ -327,6 +438,21 @@ impl Controller {
         critical_ready: bool,
     ) -> Result<(), LoadError> {
         self.verify_prepared(ticket, current_identity, prepared_scene, critical_ready)?;
+        if matches!(self.pending_history, HistoryChange::Back) {
+            if !self.history.commit_back(prepared_scene) {
+                return Err(LoadError::Stale);
+            }
+        } else {
+            if matches!(self.pending_history, HistoryChange::Replace)
+                || self
+                    .active()
+                    .is_some_and(|active| active.identity() != current_identity)
+            {
+                self.history.clear();
+            }
+            self.history.enter(prepared_scene);
+        }
+        self.pending_history = HistoryChange::Enter;
         self.active = self.pending.take();
         Ok(())
     }
@@ -334,6 +460,7 @@ impl Controller {
     pub fn fail(&mut self, ticket: &Ticket) -> bool {
         if self.pending() == Some(ticket) {
             self.pending = None;
+            self.pending_history = HistoryChange::Enter;
             true
         } else {
             false

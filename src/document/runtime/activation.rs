@@ -19,6 +19,12 @@ pub enum ActionOutcome {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransitionRequest<'a> {
+    Scene(SceneName<'a>),
+    Back,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionTransitionError {
     DelegationUnavailable,
     PermissionRequired,
@@ -307,13 +313,34 @@ impl<'a> ButtonIntent<'a> {
         action: ActionOutcome,
         condition: impl FnMut(&str) -> Option<bool>,
     ) -> Result<Option<SceneName<'a>>, IntentError<'a>> {
+        match self.next_request(action, condition)? {
+            Some(TransitionRequest::Scene(scene)) => Ok(Some(scene)),
+            Some(TransitionRequest::Back) => {
+                Err(IntentError::Route(RouteError::BackRequiresHistory))
+            }
+            None => Ok(None),
+        }
+    }
+
+    pub fn next_request(
+        &self,
+        action: ActionOutcome,
+        condition: impl FnMut(&str) -> Option<bool>,
+    ) -> Result<Option<TransitionRequest<'a>>, IntentError<'a>> {
         match (self.action, action) {
-            (None, ActionOutcome::NoAction) | (Some(_), ActionOutcome::AllowTransition) => self
-                .transition
-                .map(|transition| transition.resolve(condition))
-                .transpose()
-                .map(Option::flatten)
-                .map_err(IntentError::Route),
+            (None, ActionOutcome::NoAction) | (Some(_), ActionOutcome::AllowTransition) => {
+                let Some(transition) = self.transition else {
+                    return Ok(None);
+                };
+                if transition.is_back() {
+                    Ok(Some(TransitionRequest::Back))
+                } else {
+                    transition
+                        .resolve(condition)
+                        .map(|scene| scene.map(TransitionRequest::Scene))
+                        .map_err(IntentError::Route)
+                }
+            }
             (Some(_), ActionOutcome::PreventTransition | ActionOutcome::DelegatedTransition) => {
                 Ok(None)
             }

@@ -42,6 +42,16 @@ fn conditional_routes_report_invalid_bindings_and_choose_the_first_true() {
     let mut normal = Transition::normal(home).evaluation();
     assert_eq!(normal.step(), RouteStep::Complete(Some("home")));
     assert!(!normal.submit(false));
+    let back_value = serde_json::json!({"mode":"back"});
+    let back = scene_logic::document::TransitionBinding::parse(&back_value).unwrap();
+    assert!(back.as_transition().is_back());
+    assert_eq!(back.as_transition().evaluation().step(), RouteStep::Back);
+    assert!(
+        scene_logic::document::TransitionBinding::parse(
+            &serde_json::json!({"mode":"back","scene":"home"})
+        )
+        .is_err()
+    );
     assert_eq!(
         transition.resolve(|_| None),
         Err(RouteError::UnboundCondition("online"))
@@ -134,6 +144,36 @@ fn commit_rejects_stale_results_and_keeps_the_old_scene_until_ready() {
         .commit(&replacement, changed, quest, true)
         .unwrap();
     assert_eq!(controller.active().unwrap().scene(), quest);
+    assert!(controller.begin_back(changed).unwrap().is_none());
+    let home_ticket = controller.begin(home, changed).unwrap();
+    controller
+        .commit(&home_ticket, changed, home, true)
+        .unwrap();
+    assert!(controller.begin_back(changed).unwrap().is_none());
+    let next = controller.begin(quest, changed).unwrap();
+    controller.commit(&next, changed, quest, true).unwrap();
+    let back = controller.begin_back(changed).unwrap().unwrap();
+    assert_eq!(back.scene(), home);
+    assert_eq!(
+        controller.commit(&back, changed, home, false),
+        Err(LoadError::NotReady)
+    );
+    assert_eq!(controller.history().current(), Some(quest));
+    assert!(controller.fail(&back));
+    let back = controller.begin_back(changed).unwrap().unwrap();
+    controller.commit(&back, changed, home, true).unwrap();
+    assert_eq!(controller.history().current(), Some(home));
+    assert!(controller.begin_back(changed).unwrap().is_none());
+    let next = controller.begin(quest, changed).unwrap();
+    controller.commit(&next, changed, quest, true).unwrap();
+    let battle = SceneName::new("quest_battle").unwrap();
+    let entry = controller.begin_replacing_history(battle, changed).unwrap();
+    assert!(controller.fail(&entry));
+    assert_eq!(controller.history().back_destination(), Some(home));
+    let entry = controller.begin_replacing_history(battle, changed).unwrap();
+    controller.commit(&entry, changed, battle, true).unwrap();
+    assert_eq!(controller.history().current(), Some(battle));
+    assert!(controller.begin_back(changed).unwrap().is_none());
 }
 
 #[test]

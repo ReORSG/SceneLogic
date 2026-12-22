@@ -808,6 +808,16 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
         intent.next_scene(allowed, |condition| Some(condition == "ready")),
         Ok(SceneName::new("home"))
     );
+    let mut intent = intent;
+    intent.transition = Some(scene_logic::transition::Transition::back());
+    assert_eq!(
+        intent.next_request(ActionOutcome::PreventTransition, |_| panic!()),
+        Ok(None)
+    );
+    assert_eq!(
+        intent.next_request(ActionOutcome::AllowTransition, |_| panic!()),
+        Ok(Some(scene_logic::document::TransitionRequest::Back))
+    );
 }
 
 #[test]

@@ -19,12 +19,20 @@ pub struct TransitionBinding<'a>(Binding<'a>);
 
 #[derive(Debug, PartialEq, Eq)]
 enum Binding<'a> {
+    Back,
     Normal(SceneName<'a>),
     Conditional(Vec<Route<'a>>),
 }
 
 impl<'a> TransitionBinding<'a> {
     pub fn parse(value: &'a Value) -> Result<Self, TransitionBindingError<'a>> {
+        if value["mode"] == "back" {
+            return if value.as_object().is_some_and(|fields| fields.len() == 1) {
+                Ok(Self(Binding::Back))
+            } else {
+                Err(TransitionBindingError::Shape)
+            };
+        }
         if value.as_object().is_none_or(|fields| fields.len() != 2) {
             return Err(TransitionBindingError::Shape);
         }
@@ -47,6 +55,7 @@ impl<'a> TransitionBinding<'a> {
 
     pub fn as_transition(&self) -> Transition<'_> {
         match &self.0 {
+            Binding::Back => Transition::back(),
             Binding::Normal(scene) => Transition::normal(*scene),
             Binding::Conditional(routes) => Transition::validated_routes(routes),
         }
