@@ -24,7 +24,7 @@ const SCENE: &str = r#"{
 
 #[test]
 fn editor_preparation_retains_layout_when_visual_sources_are_invalid() {
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     for (name, file) in [
         ("valid", "./assets/panel.png"),
         ("broken", "../missing.png"),
@@ -50,7 +50,7 @@ fn editor_preparation_retains_layout_when_visual_sources_are_invalid() {
 #[test]
 fn dictionary_declarations_keep_nested_parts_and_unresolved_paths() {
     let name = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, name).unwrap();
+    let mut document = resolved_scene(SCENE, name).unwrap();
     document.assets.ui.toggle.insert(
         "menu".into(),
         serde_json::json!({
@@ -102,7 +102,7 @@ fn background_button_audio_is_shared_by_runtime_and_editor() {
     use std::collections::BTreeSet;
 
     let name = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, name).unwrap();
+    let mut document = resolved_scene(SCENE, name).unwrap();
     document.assets.background.insert(
         "main".into(),
         serde_json::json!({"file":"./assets/back.png","button":{"se":"tap"}}),
@@ -228,7 +228,7 @@ fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
     use std::collections::BTreeSet;
 
     let name = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, name).unwrap();
+    let mut document = resolved_scene(SCENE, name).unwrap();
     document
         .assets
         .bgm
@@ -346,15 +346,13 @@ fn diagnostic_load_plan_keeps_valid_resources_with_incompatible_audio() {
 #[test]
 fn scene_envelope_round_trips_and_checks_identity() {
     let title = SceneName::new("title").unwrap();
-    let document = SceneDocument::parse(SCENE, title).unwrap();
+    let document = resolved_scene(SCENE, title).unwrap();
     assert_eq!(
-        SceneDocument::parse(&serde_json::to_string(&document).unwrap(), title).unwrap(),
+        resolved_scene(&serde_json::to_string(&document).unwrap(), title).unwrap(),
         document
     );
-    assert!(SceneDocument::parse(SCENE, SceneName::new("home").unwrap()).is_err());
-    assert!(
-        SceneDocument::parse(&SCENE.replace("\"version\": 2", "\"version\": 1"), title).is_err()
-    );
+    assert!(resolved_scene(SCENE, SceneName::new("home").unwrap()).is_err());
+    assert!(resolved_scene(&SCENE.replace("\"version\": 2", "\"version\": 1"), title).is_err());
 }
 
 #[test]
@@ -366,7 +364,7 @@ fn prepared_scene_draw_and_hits_follow_layer_order_and_scroll_clip() {
     use scene_logic::text::Raster;
     use scene_logic::window::OutputLimits;
     use std::collections::BTreeMap;
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file":"./assets/ui/button.png",
         "uv":{"u0":0,"v0":0,"u1":1,"v1":1}});
     for name in ["back", "front"] {
@@ -543,7 +541,7 @@ fn prepared_scene_composes_animation_parts_and_labels_under_the_same_clip() {
     use scene_logic::window::OutputLimits;
     use std::collections::BTreeMap;
 
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     let reference = AssetRef::parse("animation.fx").unwrap();
     let background = AssetRef::parse("background.main").unwrap();
     document.assets.background.insert(
@@ -699,7 +697,7 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
     use scene_logic::document::{ActionOutcome, ActionTransitionError, ControlIntent};
     use scene_logic::input::{Context, Press, Release, Target};
     use scene_logic::window::OutputLimits;
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file":"./assets/ui/button.png",
         "uv":{"u0":0,"v0":0,"u1":1,"v1":1}});
     document.asset_order.push("ui.button.start".into());
@@ -824,7 +822,7 @@ fn released_button_applies_scroll_then_resolves_allowed_transition() {
 fn external_button_index_distinguishes_embedded_definitions_from_references() {
     use scene_logic::bindings::BindingError;
     use scene_logic::document::ControlIndexError;
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     for name in ["already_here", "ambiguous"] {
         document
             .assets
@@ -922,7 +920,7 @@ fn repeat_button_wire_state_composes_independent_right_edge() {
     assert_eq!(geometry.patches.map(|part| part.width), [3, 12, 5]);
     assert_eq!(geometry.patches[2].texture, TextureRole::Right);
     let title = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    let mut document = resolved_scene(SCENE, title).unwrap();
     document
         .assets
         .ui
@@ -994,7 +992,7 @@ fn inserting_root_registrations_preserves_layers_and_rejects_embedded_collisions
     use scene_logic::layout::LoadingFlags;
     use serde_json::json;
 
-    let document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     let toggle = AssetRef::new(Kind::Toggle, "details").unwrap();
     let child = AssetRef::new(Kind::Image, "panel").unwrap();
     let toggle_data = json!({"events":[{"type":"show","asset":{
@@ -1034,7 +1032,7 @@ fn inserting_root_registrations_preserves_layers_and_rejects_embedded_collisions
 #[test]
 fn wire_layout_reuses_shared_layer_and_loading_validation() {
     let title = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    let mut document = resolved_scene(SCENE, title).unwrap();
     document.asset_order.push("ui.toggle button.menu".into());
     document.assets.ui.toggle.insert(
         "menu".into(),
@@ -1062,7 +1060,7 @@ fn wire_layout_reuses_shared_layer_and_loading_validation() {
 fn editing_a_sound_updates_background_button_references() {
     use scene_logic::edit::AssetRef;
 
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     document
         .assets
         .se
@@ -1089,7 +1087,7 @@ fn editing_a_sound_updates_background_button_references() {
 
 #[test]
 fn deleting_a_toggle_removes_its_child_and_compacts_remaining_layers() {
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     for (name, child, layer, default) in [("a", "first", 0, "on"), ("b", "second", 3, "off")] {
         document
             .asset_order
@@ -1134,7 +1132,7 @@ fn deleting_a_toggle_removes_its_child_and_compacts_remaining_layers() {
 fn converts_image_to_toggle_and_back_without_leaving_child_references() {
     use scene_logic::document::ImageState;
     use scene_logic::edit::AssetRef;
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     let image = AssetRef::parse("ui.image.banner").unwrap();
     let toggle = AssetRef::parse("ui.toggle button.banner").unwrap();
     document.asset_order.push(image.as_str().into());
@@ -1178,7 +1176,7 @@ fn converts_image_to_toggle_and_back_without_leaving_child_references() {
 fn duplicate_toggle_keeps_text_and_appends_a_distinct_show_subtree() {
     use scene_logic::edit::AssetRef;
     let title = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    let mut document = resolved_scene(SCENE, title).unwrap();
     document.asset_order.push("ui.toggle button.menu".into());
     document.assets.ui.toggle.insert(
         "menu".into(),
@@ -1228,7 +1226,7 @@ fn copying_roots_from_a_snapshot_preserves_layer_order_and_remaps_targets() {
     use serde_json::json;
 
     let title = SceneName::new("title").unwrap();
-    let mut destination = SceneDocument::parse(SCENE, title).unwrap();
+    let mut destination = resolved_scene(SCENE, title).unwrap();
     let place = json!({"px": 5, "py": 11, "sx": 1, "sy": 1, "rotate": 0});
     destination
         .assets
@@ -1314,7 +1312,7 @@ fn animation_dependencies_validate_and_include_embedded_particle_plists() {
     use scene_logic::edit::AssetRef;
     use scene_logic::loading::{Dependency, Role};
 
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     let reference = AssetRef::parse("animation.spark").unwrap();
     document.asset_order.push(reference.as_str().to_owned());
     let annotation = serde_json::json!({
@@ -1359,7 +1357,7 @@ fn animation_dependencies_validate_and_include_embedded_particle_plists() {
 
 #[test]
 fn attached_text_on_an_embedded_asset_registers_the_original_font() {
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     let source = serde_json::json!({"file": "./assets/ui/tab.png", "uv": {
         "u0": 0, "v0": 0, "u1": 1, "v1": 1
     }});
@@ -1400,7 +1398,7 @@ fn wire_audio_selection_preserves_registration_and_category_loop_rules() {
     use scene_logic::document::{AudioBindings, AudioSelection, EffectBindingError};
 
     let title = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    let mut document = resolved_scene(SCENE, title).unwrap();
     let music = serde_json::json!({"file": "./assets/sound/theme.hca"});
     document.assets.bgm.insert("main".into(), music.clone());
     document
@@ -1449,7 +1447,7 @@ fn wire_audio_selection_preserves_registration_and_category_loop_rules() {
 #[test]
 fn embedded_button_transition_reads_conditions_in_wire_order() {
     let title = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    let mut document = resolved_scene(SCENE, title).unwrap();
     document.asset_order.push("ui.toggle button.menu".into());
     document.assets.ui.toggle.insert(
         "menu".into(),
@@ -1484,7 +1482,7 @@ fn embedded_button_transition_reads_conditions_in_wire_order() {
 #[test]
 fn wire_toggle_switches_exclusive_group_and_existing_assets() {
     let title = SceneName::new("title").unwrap();
-    let mut document = SceneDocument::parse(SCENE, title).unwrap();
+    let mut document = resolved_scene(SCENE, title).unwrap();
     document.scroll_groups.insert(
         "panels".into(),
         serde_json::json!({
@@ -1589,7 +1587,7 @@ fn wire_toggle_switches_exclusive_group_and_existing_assets() {
 
 #[test]
 fn scroll_group_renaming_and_deletion_update_button_commands() {
-    let mut document = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut document = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     document.asset_order.push("ui.button.open".into());
     document.assets.ui.button.insert(
         "open".into(),
@@ -1678,7 +1676,7 @@ fn overlay_resolution_preserves_order_and_reports_reference_chain() {
         let mut value: serde_json::Value = serde_json::from_str(SCENE).unwrap();
         value["scene"] = serde_json::json!(name);
         value["overlays"] = serde_json::json!(overlays);
-        SceneDocument::from_value(value, None)
+        SceneDocument::from_resolved_value(value, None)
     };
     let mut root = make("base", &["hud", "picker"]).unwrap();
     let load = |name: SceneName<'_>| match name.as_str() {
@@ -1732,7 +1730,7 @@ fn overlay_options_and_button_commands_are_validated_together() {
     let button = &mut value["assets"]["ui"]["button"]["open"];
     button["events"] =
         serde_json::json!([{"type":"open_overlay","scene":"picker"},{"type":"close_overlay"}]);
-    let parsed = SceneDocument::from_value(value.clone(), None).unwrap();
+    let parsed = SceneDocument::from_resolved_value(value.clone(), None).unwrap();
     let options = parsed.overlay_options.unwrap();
     assert!(!options.dim_below);
     assert!(!options.outside([320., 200.]));
@@ -1750,12 +1748,12 @@ fn overlay_options_and_button_commands_are_validated_together() {
     let mut invalid = value.clone();
     invalid["overlays"] = serde_json::json!([]);
     assert!(
-        SceneDocument::from_value(invalid, None)
+        SceneDocument::from_resolved_value(invalid, None)
             .unwrap_err()
             .contains("unregistered open_overlay")
     );
     value["overlay_options"] = serde_json::json!({"close_on_outside_tap":true});
-    assert!(SceneDocument::from_value(value, None).is_err());
+    assert!(SceneDocument::from_resolved_value(value, None).is_err());
 }
 
 #[test]
@@ -1763,7 +1761,7 @@ fn retired_scene_versions_and_generated_sources_are_rejected() {
     let mut value: serde_json::Value = serde_json::from_str(SCENE).unwrap();
     for version in [1, 3] {
         value["version"] = serde_json::json!(version);
-        assert!(SceneDocument::from_value(value.clone(), None).is_err());
+        assert!(SceneDocument::from_resolved_value(value.clone(), None).is_err());
     }
     value["version"] = serde_json::json!(2);
     value["assets"]["ui"]["image"]["legacy"] = serde_json::json!({"file":"./assets/.scene_generated/old.png","px":0,"py":0,"sx":1,"sy":1,"rotate":0});
@@ -1776,7 +1774,7 @@ fn retired_scene_versions_and_generated_sources_are_rejected() {
             "./assets/.scene_generated/old.png"
         )]
     );
-    let scene = SceneDocument::from_value(value, None).unwrap();
+    let scene = SceneDocument::from_resolved_value(value, None).unwrap();
     assert!(
         scene
             .prepare(scene_logic::window::OutputLimits::UNBOUNDED)
@@ -1786,7 +1784,7 @@ fn retired_scene_versions_and_generated_sources_are_rejected() {
 
 #[test]
 fn formal_scene_accepts_background_button_and_attached_text() {
-    let mut scene = SceneDocument::parse(SCENE, SceneName::new("title").unwrap()).unwrap();
+    let mut scene = resolved_scene(SCENE, SceneName::new("title").unwrap()).unwrap();
     scene.assets.background.insert("main".into(), serde_json::json!({"file":"./assets/bg.png","button":{"transition":{"mode":"normal","scene":"next"}}}));
     assert!(scene.validate_formal_fields().is_ok());
     assert!(
@@ -1807,4 +1805,14 @@ fn formal_scene_accepts_background_button_and_attached_text() {
     assert!(scene.validate_formal_fields().is_ok());
     scene.assets.ui.image.get_mut("label").unwrap()["texts"][0]["font_size"] = serde_json::json!(0);
     assert!(scene.validate_formal_fields().is_err());
+}
+
+fn resolved_scene(
+    text: &str,
+    name: scene_logic::transition::SceneName<'_>,
+) -> Result<scene_logic::document::SceneDocument, String> {
+    scene_logic::document::SceneDocument::from_resolved_value(
+        scene_logic::json::parse_value(text)?,
+        Some(name.as_str()),
+    )
 }

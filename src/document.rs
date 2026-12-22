@@ -4,12 +4,14 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod assembly;
+mod asset_references;
 mod bindings;
 mod edit;
 mod interaction;
 mod runtime;
 
 pub use assembly::*;
+pub use asset_references::*;
 pub use bindings::*;
 pub use edit::{DocumentEditError, ImageState, ToggleGrouping, window_conversion_defaults};
 pub use interaction::*;
@@ -79,6 +81,12 @@ impl SceneDocument {
     /// Validates an already decoded wire envelope, optionally against its
     /// expected catalogue name.
     pub fn from_value(value: Value, expected_name: Option<&str>) -> Result<Self, String> {
+        validate_scene_asset_references(&value)?;
+        Self::from_resolved_value(value, expected_name)
+    }
+
+    /// Internal layout/renderer input after the caller has resolved the wire identities.
+    pub fn from_resolved_value(value: Value, expected_name: Option<&str>) -> Result<Self, String> {
         if value.get("overlay_options").is_some_and(|options| {
             options.is_null() || options.get("window_bounds").is_some_and(Value::is_null)
         }) {

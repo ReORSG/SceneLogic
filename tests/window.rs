@@ -1,7 +1,5 @@
 use scene_logic::asset::PathUse;
-use scene_logic::document::{
-    SceneDocument, WindowBinding, WindowBindingError, window_conversion_defaults,
-};
+use scene_logic::document::{WindowBinding, WindowBindingError, window_conversion_defaults};
 use scene_logic::edit::AssetRef;
 use scene_logic::transition::SceneName;
 use scene_logic::uv::{TextureSize, UvRect};
@@ -159,7 +157,7 @@ fn nine_slice_validates_output_limits_and_preserves_fixed_corners() {
 
 #[test]
 fn conversion_uses_cropped_dimensions_and_rewrites_the_root_reference() {
-    let mut document = SceneDocument::parse(
+    let mut document = resolved_scene(
         r#"{
         "version":2,"scene":"title","assets":{"bgm":{},"se":{},"background":{},"animation":{},
         "ui":{"image":{},"button":{},"toggle button":{},"window":{}}},
@@ -201,4 +199,14 @@ fn conversion_uses_cropped_dimensions_and_rewrites_the_root_reference() {
             )
             .is_err()
     );
+}
+
+fn resolved_scene(
+    text: &str,
+    name: scene_logic::transition::SceneName<'_>,
+) -> Result<scene_logic::document::SceneDocument, String> {
+    scene_logic::document::SceneDocument::from_resolved_value(
+        scene_logic::json::parse_value(text)?,
+        Some(name.as_str()),
+    )
 }

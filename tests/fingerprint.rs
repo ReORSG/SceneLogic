@@ -146,7 +146,7 @@ fn revision_comparison_distinguishes_structure_and_material_changes() {
 }
 #[test]
 fn scene_content_identity_sorts_objects_and_preserves_layer_order() {
-    use scene_logic::{document::SceneDocument, transition::SceneName};
+    use scene_logic::transition::SceneName;
 
     let first = r#"{"version":2,"scene":"home","assets":{"bgm":{},"se":{},"background":{},"animation":{},
         "ui":{"image":{"a":{"px":0,"py":1},"b":{"file":"./assets/b.png"}},"button":{},"toggle button":{},"window":{}}},
@@ -155,7 +155,7 @@ fn scene_content_identity_sorts_objects_and_preserves_layer_order() {
         "ui":{"image":{"b":{"file":"./assets/b.png"},"a":{"py":1,"px":0}},"button":{},"toggle button":{},"window":{}}},
         "asset_order":["ui.image.a","ui.image.b"],"critical":[],"prefetch":[],"scroll_groups":{}}"#;
     let canonical = |text: &str| {
-        SceneDocument::parse(text, SceneName::new("home").unwrap())
+        resolved_scene(text, SceneName::new("home").unwrap())
             .unwrap()
             .canonical_bytes(&[])
             .unwrap()
@@ -173,7 +173,7 @@ fn scene_content_identity_sorts_objects_and_preserves_layer_order() {
         bytes,
         canonical(&first.replace("./assets/b.png", "./assets/d.png"))
     );
-    let mut document = SceneDocument::parse(first, SceneName::new("home").unwrap()).unwrap();
+    let mut document = resolved_scene(first, SceneName::new("home").unwrap()).unwrap();
     let group = serde_json::json!({"px":0,"py":0,"width":100,"height":100,
         "scroll_x":true,"scroll_y":true,"members":[]});
     document.scroll_groups.insert("a".into(), group.clone());
@@ -184,4 +184,14 @@ fn scene_content_identity_sorts_objects_and_preserves_layer_order() {
     );
     assert!(document.canonical_bytes(&["a"]).is_err());
     assert!(document.canonical_bytes(&["a", "a"]).is_err());
+}
+
+fn resolved_scene(
+    text: &str,
+    name: scene_logic::transition::SceneName<'_>,
+) -> Result<scene_logic::document::SceneDocument, String> {
+    scene_logic::document::SceneDocument::from_resolved_value(
+        scene_logic::json::parse_value(text)?,
+        Some(name.as_str()),
+    )
 }
