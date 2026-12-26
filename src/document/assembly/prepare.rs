@@ -1,6 +1,7 @@
 mod visuals;
 
-use super::loading::{inspect_dependencies, plan_for_layout};
+use super::dependencies::inspect_dependencies;
+use super::loading::plan_for_layout;
 use crate::document::{
     DocumentLayoutError, DocumentLoadError, DocumentVisibilityError, SceneDocument,
     ScrollGroupBinding, TransitionBinding, TransitionBindingError, VisualError, WindowBinding,
