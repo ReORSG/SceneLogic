@@ -35,11 +35,23 @@ fn editor_preparation_retains_layout_when_visual_sources_are_invalid() {
         );
         document.asset_order.push(format!("ui.image.{name}"));
     }
+    document.assets.ui.image.insert(
+        "invalid_transform".into(),
+        serde_json::json!({"file":"./assets/panel.png","px":10,"py":20,"sx":null,"sy":2,"rotate":1}),
+    );
+    document
+        .asset_order
+        .push("ui.image.invalid_transform".into());
     let limits = scene_logic::window::OutputLimits::UNBOUNDED;
     assert!(document.prepare(limits).is_err());
     let (prepared, diagnostics) = document.prepare_editor(limits).unwrap();
-    assert_eq!(prepared.matrices.len(), 2);
-    assert_eq!(prepared.layout.layers.len(), 2);
+    assert_eq!(prepared.matrices.len(), 3);
+    assert_eq!(prepared.layout.layers.len(), 3);
+    let invalid = scene_logic::edit::AssetRef::parse("ui.image.invalid_transform").unwrap();
+    assert_eq!(
+        prepared.matrices[&invalid],
+        scene_logic::geometry::Affine::placement([10.0, 20.0], [1.0; 2], 0.0, [false; 2])
+    );
     assert!(
         diagnostics
             .iter()
