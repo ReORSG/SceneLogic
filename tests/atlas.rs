@@ -218,8 +218,8 @@ fn plist_frame_variants_produce_the_same_rotated_sprite_plan() {
     );
 }
 
-#[test]
-fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
+mod textures {
+    use super::AtlasError;
     use scene_logic::asset::{AssetPath, PathUse, TextureStorage};
     use scene_logic::atlas::{AtlasTexture, TextureError, atlas_page_names, plist_texture};
     use scene_logic::plist::{Value, xml_tree};
@@ -234,111 +234,130 @@ fn atlas_texture_respects_embedded_storage_and_external_lookup_tiers() {
         ]}))
         .unwrap()
     }
-    let path = AssetPath::new("./assets/ui/panel.plist", PathUse::Runtime).unwrap();
-    let embedded = document("textureImageData", "data", "AQI=");
-    let AtlasTexture::Embedded(bytes) =
-        plist_texture(&embedded, path, None, Some("explicit.png"), None).unwrap()
-    else {
-        panic!("expected embedded data");
-    };
-    assert_eq!(&*bytes, &[1, 2]);
-    assert_eq!(
-        plist_texture(&embedded, path, Some(TextureStorage::External), None, None),
-        Err(TextureError::StorageMismatch)
-    );
-    let metadata = document("realTextureFileName", "string", "textures/page.jpg");
-    let AtlasTexture::External(candidates) =
-        plist_texture(&metadata, path, None, Some("explicit.png"), None).unwrap()
-    else {
-        panic!("expected texture candidates");
-    };
-    assert_eq!(
-        candidates.select(|candidate| match candidate {
-            "./assets/ui/textures/page.jpg" => Some("registered/page.jpg"),
-            "./assets/ui/panel.png" => Some("registered/panel.png"),
-            _ => None,
-        }),
-        Ok("registered/page.jpg")
-    );
-    assert_eq!(
-        plist_texture(&metadata, path, None, Some("../escape.png"), None),
-        Err(TextureError::InvalidReference)
-    );
-    for name in ["", "panel.pvr.ccz", "../outside.png", "C:/export/panel.png"] {
-        let metadata = document("realTextureFileName", "string", name);
+
+    #[test]
+    fn embedded_data_takes_precedence_unless_external_storage_is_required() {
+        let path = AssetPath::new("./assets/ui/panel.plist", PathUse::Runtime).unwrap();
+        let embedded = document("textureImageData", "data", "AQI=");
+        let AtlasTexture::Embedded(bytes) =
+            plist_texture(&embedded, path, None, Some("explicit.png"), None).unwrap()
+        else {
+            panic!("expected embedded data");
+        };
+        assert_eq!(&*bytes, &[1, 2]);
+        assert_eq!(
+            plist_texture(&embedded, path, Some(TextureStorage::External), None, None),
+            Err(TextureError::StorageMismatch)
+        );
+    }
+
+    #[test]
+    fn external_lookup_checks_metadata_and_fallback_paths() {
+        let path = AssetPath::new("./assets/ui/panel.plist", PathUse::Runtime).unwrap();
+        let metadata = document("realTextureFileName", "string", "textures/page.jpg");
         let AtlasTexture::External(candidates) =
+            plist_texture(&metadata, path, None, Some("explicit.png"), None).unwrap()
+        else {
+            panic!("expected texture candidates");
+        };
+        assert_eq!(
+            candidates.select(|candidate| match candidate {
+                "./assets/ui/textures/page.jpg" => Some("registered/page.jpg"),
+                "./assets/ui/panel.png" => Some("registered/panel.png"),
+                _ => None,
+            }),
+            Ok("registered/page.jpg")
+        );
+        assert_eq!(
+            plist_texture(&metadata, path, None, Some("../escape.png"), None),
+            Err(TextureError::InvalidReference)
+        );
+        for name in ["", "panel.pvr.ccz", "../outside.png", "C:/export/panel.png"] {
+            let metadata = document("realTextureFileName", "string", name);
+            let AtlasTexture::External(candidates) =
+                plist_texture(&metadata, path, None, None, None).unwrap()
+            else {
+                panic!("expected texture candidates");
+            };
+            assert_eq!(
+                candidates.select(|candidate| (candidate == "./assets/ui/panel.png")
+                    .then_some(candidate.to_owned())),
+                Ok("./assets/ui/panel.png".into())
+            );
+            assert_eq!(
+                candidates.runtime_tiers(),
+                [vec!["./assets/ui/panel.png", "./assets/ui/panel.jpg"]]
+            );
+        }
+        let metadata = document("realTextureFileName", "string", "./textures/page.jpg");
+        let AtlasTexture::External(relative_candidates) =
             plist_texture(&metadata, path, None, None, None).unwrap()
         else {
             panic!("expected texture candidates");
         };
         assert_eq!(
-            candidates
-                .select(|candidate| (candidate == "./assets/ui/panel.png")
-                    .then_some(candidate.to_owned())),
-            Ok("./assets/ui/panel.png".into())
-        );
-        assert_eq!(
-            candidates.runtime_tiers(),
-            [vec!["./assets/ui/panel.png", "./assets/ui/panel.jpg"]]
+            relative_candidates.tiers()[0],
+            ["./assets/ui/textures/page.jpg"]
         );
     }
-    let metadata = document("realTextureFileName", "string", "./textures/page.jpg");
-    let AtlasTexture::External(relative_candidates) =
-        plist_texture(&metadata, path, None, None, None).unwrap()
-    else {
-        panic!("expected texture candidates");
-    };
-    assert_eq!(
-        relative_candidates.tiers()[0],
-        ["./assets/ui/textures/page.jpg"]
-    );
-    let frames = xml_tree(&serde_json::json!({"tag":"dict","children":[
-        {"tag":"key","text":"page.png","children":[]},
-        {"tag":"dict","children":[
-            {"tag":"key","text":"x","children":[]},
+
+    #[test]
+    fn atlas_pages_are_the_last_lookup_tier_and_must_be_unambiguous() {
+        let path = AssetPath::new("./assets/ui/panel.plist", PathUse::Runtime).unwrap();
+        let metadata = document("realTextureFileName", "string", "textures/page.jpg");
+        let AtlasTexture::External(candidates) =
+            plist_texture(&metadata, path, None, Some("explicit.png"), None).unwrap()
+        else {
+            panic!("expected texture candidates");
+        };
+        let frames = xml_tree(&serde_json::json!({"tag":"dict","children":[
+            {"tag":"key","text":"page.png","children":[]},
+            {"tag":"dict","children":[
+                {"tag":"key","text":"x","children":[]},
+                {"tag":"dict","children":[
+                    {"tag":"key","text":"frame","children":[]},
+                    {"tag":"string","text":"{0,0,1,1}","children":[]}
+                ]}
+            ]},
+            {"tag":"key","text":"other.JPG","children":[]},
+            {"tag":"dict","children":[]},
+            {"tag":"key","text":"sprite.png","children":[]},
             {"tag":"dict","children":[
                 {"tag":"key","text":"frame","children":[]},
                 {"tag":"string","text":"{0,0,1,1}","children":[]}
             ]}
-        ]},
-        {"tag":"key","text":"other.JPG","children":[]},
-        {"tag":"dict","children":[]},
-        {"tag":"key","text":"sprite.png","children":[]},
-        {"tag":"dict","children":[
-            {"tag":"key","text":"frame","children":[]},
-            {"tag":"string","text":"{0,0,1,1}","children":[]}
-        ]}
-    ]}))
-    .unwrap();
-    let parsed = scene_logic::atlas::frame_geometry(&frames).unwrap();
-    assert!(parsed.contains_key("page.png/x"));
-    let candidates = candidates
-        .with_page_names(path, atlas_page_names(&frames))
+        ]}))
         .unwrap();
-    assert_eq!(
-        candidates.tiers().last().unwrap(),
-        &["./assets/ui/other.JPG", "./assets/ui/page.png"]
-    );
-    let candidates = candidates.with_page_names(path, ["preview.webp"]).unwrap();
-    assert_eq!(
-        candidates.runtime_tiers(),
-        [
-            vec!["./assets/ui/explicit.png"],
-            vec!["./assets/ui/textures/page.jpg"],
-            vec!["./assets/ui/panel.png", "./assets/ui/panel.jpg"],
-            vec!["./assets/ui/other.JPG", "./assets/ui/page.png"],
-        ]
-    );
-    assert_eq!(
-        candidates.select(|candidate| match candidate {
-            "./assets/ui/other.JPG" => Some("registered/other.jpg"),
-            "./assets/ui/page.png" => Some("registered/page.png"),
-            _ => None,
-        }),
-        Err(TextureError::Lookup(AtlasError::TextureAmbiguous))
-    );
-    assert_eq!(
-        candidates.with_page_names(path, ["../escape.png"]),
-        Err(TextureError::InvalidReference)
-    );
+        let parsed = scene_logic::atlas::frame_geometry(&frames).unwrap();
+        assert!(parsed.contains_key("page.png/x"));
+        let candidates = candidates
+            .with_page_names(path, atlas_page_names(&frames))
+            .unwrap();
+        assert_eq!(
+            candidates.tiers().last().unwrap(),
+            &["./assets/ui/other.JPG", "./assets/ui/page.png"]
+        );
+        let candidates = candidates.with_page_names(path, ["preview.webp"]).unwrap();
+        assert_eq!(
+            candidates.runtime_tiers(),
+            [
+                vec!["./assets/ui/explicit.png"],
+                vec!["./assets/ui/textures/page.jpg"],
+                vec!["./assets/ui/panel.png", "./assets/ui/panel.jpg"],
+                vec!["./assets/ui/other.JPG", "./assets/ui/page.png"],
+            ]
+        );
+        assert_eq!(
+            candidates.select(|candidate| match candidate {
+                "./assets/ui/other.JPG" => Some("registered/other.jpg"),
+                "./assets/ui/page.png" => Some("registered/page.png"),
+                _ => None,
+            }),
+            Err(TextureError::Lookup(AtlasError::TextureAmbiguous))
+        );
+        assert_eq!(
+            candidates.with_page_names(path, ["../escape.png"]),
+            Err(TextureError::InvalidReference)
+        );
+    }
 }
