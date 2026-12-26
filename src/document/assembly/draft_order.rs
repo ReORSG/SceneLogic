@@ -1,5 +1,6 @@
-use crate::edit::AssetRef;
-use crate::layout::{Definition, LoadingFlags, SceneLayout, Show};
+use super::embedded::{show_events, show_kind};
+use crate::edit::{AssetRef, Kind};
+use crate::layout::{Definition, LoadingFlags, MAX_EMBEDDED_DEPTH, SceneLayout, Show};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -84,4 +85,37 @@ fn strict_visual_order(rows: &[(String, Option<usize>, Option<usize>)]) -> Optio
             .map(|reference| *layout.nodes[reference].data)
             .collect(),
     )
+}
+
+/// Flattens draft show links as pairs of owner slot and original event index.
+/// Editor drafts can omit names, layers and loading flags during editing.
+pub fn draft_show_links(roots: &[Value]) -> Vec<[usize; 2]> {
+    let mut links = Vec::new();
+    for (owner, events) in roots.iter().enumerate() {
+        append_draft_links(events, owner, roots.len(), 0, &mut links);
+    }
+    links
+}
+
+fn append_draft_links(
+    events: &Value,
+    owner: usize,
+    root_count: usize,
+    depth: usize,
+    links: &mut Vec<[usize; 2]>,
+) {
+    if depth >= MAX_EMBEDDED_DEPTH {
+        return;
+    }
+    for (index, show) in show_events(events) {
+        if let Some(kind) = show_kind(show)
+            && show["data"].is_object()
+        {
+            let child = root_count + links.len();
+            links.push([owner, index]);
+            if kind == Kind::Toggle {
+                append_draft_links(&show["data"]["events"], child, root_count, depth + 1, links);
+            }
+        }
+    }
 }
