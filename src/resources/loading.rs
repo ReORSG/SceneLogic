@@ -227,15 +227,21 @@ impl<'a> Plan<'a> {
 
     /// Selects the next unfinished check without retrying a recorded failure.
     pub fn next_check(&self) -> Option<(&'a str, &Resource<'a>)> {
-        self.resources
-            .iter()
-            .filter_map(|(&path, resource)| {
-                let priority = resource.priority();
-                (resource.readiness == Readiness::Pending && priority != Priority::OnDemand)
-                    .then_some((std::cmp::Reverse(priority), path, resource))
-            })
-            .min_by_key(|&(priority, path, _)| (priority, path))
-            .map(|(_, path, resource)| (path, resource))
+        let mut first_prefetch = None;
+        // Path order is already lexicographic, so the first pending required file wins.
+        for (&path, resource) in &self.resources {
+            if resource.readiness != Readiness::Pending {
+                continue;
+            }
+            match resource.priority() {
+                Priority::Required => return Some((path, resource)),
+                Priority::Prefetch if first_prefetch.is_none() => {
+                    first_prefetch = Some((path, resource));
+                }
+                _ => {}
+            }
+        }
+        first_prefetch
     }
 
     /// Records readiness and the complete discovery result for the resource.
@@ -267,6 +273,9 @@ impl<'a> Plan<'a> {
             .ok_or(PlanError::UnknownResource(path))?;
         resource.readiness = Readiness::Pending;
         let dependencies = dependencies.iter().copied().collect();
+        if resource.dependencies == dependencies {
+            return Ok(());
+        }
         let removed = !resource.dependencies.is_subset(&dependencies);
         resource.dependencies = dependencies;
         if removed {

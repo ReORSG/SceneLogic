@@ -76,6 +76,7 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         &bindings,
     )
     .unwrap();
+    assert_eq!(plan.next_check().map(|(path, _)| path), Some("click.hca"));
     assert_eq!(
         plan.pending_required_references().collect::<BTreeSet<_>>(),
         BTreeSet::from(["ui.button.play"])
@@ -134,6 +135,7 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         Priority::Required
     );
     assert_eq!(plan.resources()["shared.png"].uses.len(), 2);
+    assert_eq!(plan.next_check().map(|(path, _)| path), Some("main.plist"));
     assert!(!plan.critical_ready());
     plan.complete(&ticket, "shared.png", Err(())).unwrap();
     assert!(!plan.critical_ready());
@@ -142,6 +144,19 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     assert!(!plan.critical_ready());
     plan.finish(&ticket, "main.plist", Ok(())).unwrap();
     assert!(plan.critical_ready());
+
+    let uses_before = plan.resources()["shared.png"].uses.clone();
+    plan.discover(
+        &ticket,
+        "main.plist",
+        &[Dependency {
+            path: "shared.plist",
+            role: Role::Plist,
+        }],
+    )
+    .unwrap();
+    assert_eq!(plan.resources()["shared.png"].uses, uses_before);
+    assert_eq!(plan.next_check().map(|(path, _)| path), Some("main.plist"));
 
     plan.complete(
         &ticket,
