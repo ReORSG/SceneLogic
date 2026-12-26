@@ -247,159 +247,191 @@ fn animation_blend_factors_validate_integers_and_destination_limits() {
     }
 }
 
-#[test]
-fn gravity_preview_uses_visible_time_and_stops_emitting_at_duration() {
+mod gravity {
+    use super::{Keyframe, Timeline, Transform};
     use scene_logic::animation::particle::{GravityEmitter, ParticleError, raster_samples_json};
     use scene_logic::geometry::Affine;
     use scene_logic::plist::Value;
     use std::rc::Rc;
 
-    let mut fields = [
-        ("emitterType", 0.0),
-        ("maxParticles", 2.0),
-        ("particleLifespan", 2.0),
-        ("duration", 0.8),
-        ("speed", 4.0),
-        ("gravityy", -8.0),
-        ("startParticleSize", 10.0),
-        ("finishParticleSize", 6.0),
-        ("finishColorRed", 0.0),
-        ("blendFuncDestination", 1.0),
-    ]
-    .into_iter()
-    .map(|(key, value)| (key.to_owned(), Rc::new(Value::Real(value))))
-    .collect::<std::collections::BTreeMap<_, _>>();
-    let emitter = GravityEmitter::from_plist(&Value::Object(fields.clone())).unwrap();
-    let owner = Affine([1.0, 0.0, 0.0, 1.0, 10.0, 20.0]);
-    let particles = emitter.sample(90.0, 30.0, [20, 10], owner).unwrap();
-    assert_eq!(particles.len(), 1);
-    assert_eq!(particles[0].matrix.0, [0.45, 0.0, 0.0, 0.45, 12.0, 19.0]);
-    assert_eq!(particles[0].color, [191, 255, 255, 255]);
-    assert_eq!(particles[0].blend, [770, 1]);
-    for (duration, count) in [(0.49, 0), (0.5, 1)] {
-        let mut boundary = fields.clone();
-        boundary.insert("duration".into(), Rc::new(Value::Real(duration)));
-        let emitter = GravityEmitter::from_plist(&Value::Object(boundary)).unwrap();
-        assert_eq!(
-            emitter.sample(90.0, 30.0, [20, 10], owner).unwrap().len(),
-            count
-        );
-    }
-    let tool_settings = serde_json::json!({
-        "emitterType": false, "maxParticles": 2, "particleLifespan": " 2.0 ",
-        "duration": 0.8, "speed": 4, "gravityy": -8, "startParticleSize": 10,
-        "finishParticleSize": 6, "finishColorRed": 0, "blendFuncDestination": 1
-    });
-    assert_eq!(
-        GravityEmitter::from_json(&tool_settings)
-            .unwrap()
-            .sample(90.0, 30.0, [20, 10], owner)
-            .unwrap(),
-        particles
-    );
-    assert!(matches!(
-        GravityEmitter::from_json(&serde_json::json!({"emitterType": 0})),
-        Err(ParticleError::InvalidSettings)
-    ));
-    let mut request = serde_json::json!({
-        "settings": tool_settings,
-        "texture": [20, 10],
-        "default_display": -1,
-        "display_count": 2,
-        "display_keys": [[0, -1], [30, 0], [90, 1], [100, -1], [100, 1], [180, null]],
-        "samples": [
-            {"frame": 29, "matrix": owner.0, "tint": [255, 255, 255, 255]},
-            {"frame": 90, "matrix": owner.0, "tint": [128, 255, 0, 128]},
-            {"frame": 100, "matrix": owner.0, "tint": [255, 255, 255, 255]},
-            {"frame": 180, "matrix": owner.0, "tint": [255, 255, 255, 255]}
+    fn fields() -> std::collections::BTreeMap<String, Rc<Value>> {
+        [
+            ("emitterType", 0.0),
+            ("maxParticles", 2.0),
+            ("particleLifespan", 2.0),
+            ("duration", 0.8),
+            ("speed", 4.0),
+            ("gravityy", -8.0),
+            ("startParticleSize", 10.0),
+            ("finishParticleSize", 6.0),
+            ("finishColorRed", 0.0),
+            ("blendFuncDestination", 1.0),
         ]
-    });
-    let raster = |request: &serde_json::Value| -> serde_json::Value {
-        serde_json::from_str(&raster_samples_json(&request.to_string()).unwrap()).unwrap()
-    };
-    assert_eq!(
-        raster(&request),
-        serde_json::json!([
-            [],
-            [[particles[0].matrix.0, [96, 255, 0, 128], [770, 1]]],
-            [],
-            []
-        ])
-    );
-    for mode in [
-        serde_json::json!(2),
-        serde_json::json!(0.5),
-        serde_json::json!("unknown"),
-    ] {
-        request["settings"]["emitterType"] = mode;
-        assert_eq!(raster(&request), serde_json::json!([[], [], [], []]));
+        .into_iter()
+        .map(|(key, value)| (key.to_owned(), Rc::new(Value::Real(value))))
+        .collect::<std::collections::BTreeMap<_, _>>()
     }
-    request["display_keys"] = serde_json::json!([[30, 0], [0, -1]]);
-    assert_eq!(
-        raster_samples_json(&request.to_string()),
-        Err("InvalidTimeline".to_owned())
-    );
-    assert_eq!(
-        emitter.sample(f64::MAX, -f64::MAX, [20, 10], owner),
-        Err(ParticleError::InvalidTime)
-    );
-    let oversized_owner = Affine([f64::MAX, 0.0, 0.0, 1.0, 10.0, 20.0]);
-    assert_eq!(
-        emitter.sample(90.0, 30.0, [20, 10], oversized_owner),
-        Err(ParticleError::InvalidTransform)
-    );
-    let key = |frame, display| Keyframe {
-        frame,
-        display: Some(display),
-        transform: Transform::default(),
-        color: [255.0; 4],
-        tween: None,
-        draw: Default::default(),
-    };
-    let keys = [
-        key(0.0, -1),
-        key(30.0, 0),
-        key(90.0, 1),
-        key(100.0, -1),
-        key(100.0, 1),
-        key(180.0, -1),
-    ];
-    let timeline = Timeline::from_legacy_export(&keys).unwrap();
-    assert_eq!(timeline.visible_since(90.0, -1, 2), Some(30.0));
-    assert_eq!(
-        emitter
-            .sample_visible(&timeline, -1, 2, 90.0, [20, 10], owner)
-            .unwrap(),
-        particles,
-    );
-    assert_eq!(timeline.visible_since(100.0, -1, 2), Some(100.0));
-    for frame in [0.0, 100.0, 180.0] {
+
+    fn emitter() -> GravityEmitter {
+        GravityEmitter::from_plist(&Value::Object(fields())).unwrap()
+    }
+
+    const OWNER: Affine = Affine([1.0, 0.0, 0.0, 1.0, 10.0, 20.0]);
+
+    #[test]
+    fn duration_limits_emission_and_live_particles_expire() {
+        let emitter = emitter();
+        let particles = emitter.sample(90.0, 30.0, [20, 10], OWNER).unwrap();
+        assert_eq!(particles.len(), 1);
+        assert_eq!(particles[0].matrix.0, [0.45, 0.0, 0.0, 0.45, 12.0, 19.0]);
+        assert_eq!(particles[0].color, [191, 255, 255, 255]);
+        assert_eq!(particles[0].blend, [770, 1]);
+        for (duration, count) in [(0.49, 0), (0.5, 1)] {
+            let mut boundary = fields();
+            boundary.insert("duration".into(), Rc::new(Value::Real(duration)));
+            let emitter = GravityEmitter::from_plist(&Value::Object(boundary)).unwrap();
+            assert_eq!(
+                emitter.sample(90.0, 30.0, [20, 10], OWNER).unwrap().len(),
+                count
+            );
+        }
         assert!(
             emitter
-                .sample_visible(&timeline, -1, 2, frame, [20, 10], owner)
+                .sample(210.0, 30.0, [20, 10], OWNER)
                 .unwrap()
                 .is_empty()
         );
     }
-    let empty = Timeline::new(&[]).unwrap();
-    assert_eq!(empty.visible_since(90.0, 0, 1), Some(0.0));
-    assert_eq!(empty.visible_since(90.0, -1, 1), None);
-    assert_eq!(empty.visible_since(90.0, 1, 1), None);
-    assert_eq!(
-        emitter.sample(90.0, 30.0, [20, 10], owner).unwrap(),
-        particles
-    );
-    assert!(
-        emitter
-            .sample(210.0, 30.0, [20, 10], owner)
-            .unwrap()
-            .is_empty()
-    );
-    fields.insert("emitterType".into(), Rc::new(Value::Integer(2)));
-    assert!(matches!(
-        GravityEmitter::from_plist(&Value::Object(fields)),
-        Err(ParticleError::UnsupportedMode)
-    ));
+
+    #[test]
+    fn tool_settings_and_raster_samples_match_plist_geometry() {
+        let emitter = emitter();
+        let particles = emitter.sample(90.0, 30.0, [20, 10], OWNER).unwrap();
+        let tool_settings = serde_json::json!({
+            "emitterType": false, "maxParticles": 2, "particleLifespan": " 2.0 ",
+            "duration": 0.8, "speed": 4, "gravityy": -8, "startParticleSize": 10,
+            "finishParticleSize": 6, "finishColorRed": 0, "blendFuncDestination": 1
+        });
+        assert_eq!(
+            GravityEmitter::from_json(&tool_settings)
+                .unwrap()
+                .sample(90.0, 30.0, [20, 10], OWNER)
+                .unwrap(),
+            particles
+        );
+        let mut request = serde_json::json!({
+            "settings": tool_settings,
+            "texture": [20, 10],
+            "default_display": -1,
+            "display_count": 2,
+            "display_keys": [[0, -1], [30, 0], [90, 1], [100, -1], [100, 1], [180, null]],
+            "samples": [
+                {"frame": 29, "matrix": OWNER.0, "tint": [255, 255, 255, 255]},
+                {"frame": 90, "matrix": OWNER.0, "tint": [128, 255, 0, 128]},
+                {"frame": 100, "matrix": OWNER.0, "tint": [255, 255, 255, 255]},
+                {"frame": 180, "matrix": OWNER.0, "tint": [255, 255, 255, 255]}
+            ]
+        });
+        let raster = |request: &serde_json::Value| -> serde_json::Value {
+            serde_json::from_str(&raster_samples_json(&request.to_string()).unwrap()).unwrap()
+        };
+        assert_eq!(
+            raster(&request),
+            serde_json::json!([
+                [],
+                [[particles[0].matrix.0, [96, 255, 0, 128], [770, 1]]],
+                [],
+                []
+            ])
+        );
+        for mode in [
+            serde_json::json!(2),
+            serde_json::json!(0.5),
+            serde_json::json!("unknown"),
+        ] {
+            request["settings"]["emitterType"] = mode;
+            assert_eq!(raster(&request), serde_json::json!([[], [], [], []]));
+        }
+        request["display_keys"] = serde_json::json!([[30, 0], [0, -1]]);
+        for mode in [serde_json::json!("unknown"), serde_json::json!(0)] {
+            request["settings"]["emitterType"] = mode;
+            assert_eq!(
+                raster_samples_json(&request.to_string()),
+                Err("InvalidTimeline".to_owned())
+            );
+        }
+    }
+
+    #[test]
+    fn invalid_settings_time_and_transform_are_distinct_errors() {
+        assert!(matches!(
+            GravityEmitter::from_json(&serde_json::json!({"emitterType": 0})),
+            Err(ParticleError::InvalidSettings)
+        ));
+        let emitter = emitter();
+        assert_eq!(
+            emitter.sample(f64::MAX, -f64::MAX, [20, 10], OWNER),
+            Err(ParticleError::InvalidTime)
+        );
+        let oversized_owner = Affine([f64::MAX, 0.0, 0.0, 1.0, 10.0, 20.0]);
+        assert_eq!(
+            emitter.sample(90.0, 30.0, [20, 10], oversized_owner),
+            Err(ParticleError::InvalidTransform)
+        );
+        let mut fields = fields();
+        fields.insert("emitterType".into(), Rc::new(Value::Integer(2)));
+        assert!(matches!(
+            GravityEmitter::from_plist(&Value::Object(fields)),
+            Err(ParticleError::UnsupportedMode)
+        ));
+    }
+
+    #[test]
+    fn visible_time_restarts_after_a_hidden_interval() {
+        let emitter = emitter();
+        let particles = emitter.sample(90.0, 30.0, [20, 10], OWNER).unwrap();
+        let key = |frame, display| Keyframe {
+            frame,
+            display: Some(display),
+            transform: Transform::default(),
+            color: [255.0; 4],
+            tween: None,
+            draw: Default::default(),
+        };
+        let keys = [
+            key(0.0, -1),
+            key(30.0, 0),
+            key(90.0, 1),
+            key(100.0, -1),
+            key(100.0, 1),
+            key(180.0, -1),
+        ];
+        let timeline = Timeline::from_legacy_export(&keys).unwrap();
+        assert_eq!(timeline.visible_since(90.0, -1, 2), Some(30.0));
+        assert_eq!(
+            emitter
+                .sample_visible(&timeline, -1, 2, 90.0, [20, 10], OWNER)
+                .unwrap(),
+            particles,
+        );
+        assert_eq!(timeline.visible_since(100.0, -1, 2), Some(100.0));
+        for frame in [0.0, 100.0, 180.0] {
+            assert!(
+                emitter
+                    .sample_visible(&timeline, -1, 2, frame, [20, 10], OWNER)
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+        let empty = Timeline::new(&[]).unwrap();
+        assert_eq!(empty.visible_since(90.0, 0, 1), Some(0.0));
+        assert_eq!(empty.visible_since(90.0, -1, 1), None);
+        assert_eq!(empty.visible_since(90.0, 1, 1), None);
+        assert_eq!(
+            emitter.sample(90.0, 30.0, [20, 10], OWNER).unwrap(),
+            particles
+        );
+    }
 }
 
 #[test]
