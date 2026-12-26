@@ -271,18 +271,26 @@ impl<'a> Plan<'a> {
     }
 
     fn propagate(&mut self, mut pending: Vec<&'a str>) {
+        // Snapshot both sets before updating targets, which can include the source itself.
+        let mut origins = Vec::new();
+        let mut outgoing = Vec::new();
         while let Some(path) = pending.pop() {
             let resource = &self.resources[path];
-            let origins: Vec<_> = resource.uses.iter().copied().collect();
-            let out: Vec<_> = resource.dependencies.iter().copied().collect();
-            for dependency in out {
+            if resource.dependencies.is_empty() {
+                continue;
+            }
+            origins.clear();
+            origins.extend(resource.uses.iter().copied());
+            outgoing.clear();
+            outgoing.extend(resource.dependencies.iter().copied());
+            for dependency in &outgoing {
                 let target = self.resources.entry(dependency.path).or_default();
                 let previous = target.uses.len();
                 target.uses.extend(origins.iter().map(|usage| Usage {
                     role: dependency.role,
                     ..*usage
                 }));
-                if target.uses.len() != previous {
+                if target.uses.len() != previous && !target.dependencies.is_empty() {
                     pending.push(dependency.path);
                 }
             }

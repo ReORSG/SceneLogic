@@ -179,6 +179,27 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     plan.complete(&ticket, "main.plist", Ok(&[])).unwrap();
     assert!(!plan.resources().contains_key("replacement.png"));
     assert!(plan.critical_ready());
+
+    // A cycle must converge, and removing its entry must release inherited uses.
+    let edge = |path| Dependency {
+        path,
+        role: Role::Plist,
+    };
+    plan.discover(&ticket, "shared.plist", &[edge("main.plist")])
+        .unwrap();
+    plan.discover(&ticket, "main.plist", &[edge("shared.plist")])
+        .unwrap();
+    assert_eq!(plan.resources()["main.plist"].uses.len(), 2);
+    assert_eq!(
+        plan.resources()["shared.plist"].priority(),
+        Priority::Required
+    );
+    plan.discover(&ticket, "main.plist", &[]).unwrap();
+    assert_eq!(
+        plan.resources()["shared.plist"].priority(),
+        Priority::Prefetch
+    );
+    assert_eq!(plan.resources()["main.plist"].uses.len(), 2);
 }
 
 #[test]
