@@ -1,10 +1,12 @@
+mod draft_order;
 mod layout;
 mod loading;
 mod overlays;
 mod prepare;
 
+pub use draft_order::{draft_root_order, draft_visual_order};
 pub(super) use layout::show_reference;
-pub use layout::{DocumentLayoutError, draft_root_order, draft_show_links, draft_visual_order};
+pub use layout::{DocumentLayoutError, draft_show_links};
 pub use loading::{
     DocumentLoadError, LoadDiagnostics, asset_dependencies, embedded_particle_plists,
 };
