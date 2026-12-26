@@ -1,7 +1,7 @@
 use scene_logic::loading::{
     Binding, Dependency, Plan, PlanError, Priority, Readiness, Role, Stage,
 };
-use scene_logic::transition::{Controller, Identity, SceneName};
+use scene_logic::transition::{Controller, Identity, SceneName, Ticket};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
@@ -26,8 +26,7 @@ fn runnable_reads_keep_declared_priority_and_promote_discovered_dependencies() {
     assert_eq!(schedule.ready_indices(&requests), [2, 4, 1, 5, 0, 3]);
 }
 
-#[test]
-fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
+fn entry_plan() -> (Plan<'static>, Ticket, Ticket) {
     let mut controller = Controller::default();
     let scene = SceneName::new("home").unwrap();
     let identity = Identity {
@@ -66,7 +65,7 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         ),
     ]);
     let empty = BTreeSet::new();
-    let mut plan = Plan::prepare(
+    let plan = Plan::prepare(
         &ticket,
         Stage::Entry,
         &BTreeSet::from(["ui.button.play"]),
@@ -76,6 +75,12 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         &bindings,
     )
     .unwrap();
+    (plan, ticket, stale)
+}
+
+#[test]
+fn entry_plan_schedules_required_files_before_prefetch() {
+    let (plan, _, _) = entry_plan();
     assert_eq!(plan.next_check().map(|(path, _)| path), Some("click.hca"));
     assert_eq!(
         plan.pending_required_references().collect::<BTreeSet<_>>(),
@@ -95,6 +100,11 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
             ("main.plist", "ui.button.play"),
         ]
     );
+}
+
+#[test]
+fn stale_ticket_cannot_change_the_current_plan() {
+    let (mut plan, _, stale) = entry_plan();
     assert_eq!(
         plan.complete(&stale, "main.plist", Ok(&[])),
         Err(PlanError::StaleTicket)
@@ -107,6 +117,12 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
         plan.finish(&stale, "main.plist", Ok(())),
         Err(PlanError::StaleTicket)
     );
+    assert_eq!(plan.resources()["main.plist"].readiness, Readiness::Pending);
+}
+
+#[test]
+fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
+    let (mut plan, ticket, _) = entry_plan();
     plan.complete(
         &ticket,
         "shared.plist",
@@ -179,8 +195,11 @@ fn discovers_shared_dependencies_and_propagates_late_critical_usage() {
     plan.complete(&ticket, "main.plist", Ok(&[])).unwrap();
     assert!(!plan.resources().contains_key("replacement.png"));
     assert!(plan.critical_ready());
+}
 
-    // A cycle must converge, and removing its entry must release inherited uses.
+#[test]
+fn breaking_a_dependency_cycle_releases_inherited_priority() {
+    let (mut plan, ticket, _) = entry_plan();
     let edge = |path| Dependency {
         path,
         role: Role::Plist,
