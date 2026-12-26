@@ -123,9 +123,6 @@ fn validate_groups(document: &SceneDocument) -> Result<(), DocumentEditError> {
     let graph = document
         .visibility_graph(&layout)
         .map_err(|error| DocumentEditError::Group(format!("{error:?}")))?;
-    let groups = document
-        .scroll_group_bindings()
-        .map_err(|error| DocumentEditError::Group(format!("{error:?}")))?;
     let visibility = graph.visibility(&graph.initial_on(), &BTreeMap::new());
     for (reference, node) in &layout.nodes {
         if reference.parts().0 != Kind::Button {
@@ -133,9 +130,7 @@ fn validate_groups(document: &SceneDocument) -> Result<(), DocumentEditError> {
         }
         let commands =
             scroll_commands(node.data).map_err(|error| DocumentEditError::Group(error.into()))?;
-        let membership = groups
-            .iter()
-            .find_map(|(&name, group)| group.members.contains(&reference.as_str()).then_some(name));
+        let membership = graph.scroll_group_for(reference.as_str());
         apply_group_commands(
             &visibility.groups,
             &mut BTreeMap::new(),

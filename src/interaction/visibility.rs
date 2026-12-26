@@ -53,6 +53,10 @@ pub struct Graph<'a> {
 }
 
 impl<'a> Graph<'a> {
+    pub(crate) fn scroll_group_for(&self, asset: &str) -> Option<&'a str> {
+        self.nodes.get(asset)?.scroll_group
+    }
+
     pub fn new(
         nodes: BTreeMap<&'a str, Node<'a>>,
         scroll_groups: BTreeSet<&'a str>,
