@@ -51,6 +51,10 @@ impl<'a> FileReference<'a> {
     }
 }
 
+fn is_reference_field(key: &str) -> bool {
+    matches!(key, "file" | "plist")
+}
+
 fn visit<'a>(
     value: &'a Value,
     check: &mut impl FnMut(&'a Value) -> Result<(), String>,
@@ -58,7 +62,7 @@ fn visit<'a>(
     match value {
         Value::Object(fields) => {
             for (key, child) in fields {
-                if matches!(key.as_str(), "file" | "plist") {
+                if is_reference_field(key) {
                     check(child)?;
                 } else {
                     visit(child, check)?;
@@ -94,13 +98,15 @@ impl super::SceneDocument {
 
 fn map(
     value: &mut Value,
-    convert: &mut impl FnMut(&Value) -> Result<Value, String>,
+    convert: &mut impl FnMut(&Value) -> Result<Option<Value>, String>,
 ) -> Result<(), String> {
     match value {
         Value::Object(fields) => {
             for (key, child) in fields {
-                if matches!(key.as_str(), "file" | "plist") {
-                    *child = convert(child)?;
+                if is_reference_field(key) {
+                    if let Some(replacement) = convert(child)? {
+                        *child = replacement;
+                    }
                 } else {
                     map(child, convert)?;
                 }
@@ -143,7 +149,7 @@ pub fn resolve_scene_asset_references(
     map(&mut value["assets"], &mut |value| {
         let reference = FileReference::parse(value)?;
         let Some(path) = resolve(reference)? else {
-            return Ok(value.clone());
+            return Ok(None);
         };
         let resolved = AssetPath::new(&path, PathUse::Authoring)
             .map_err(|error| format!("Invalid resolved asset path: {error:?}"))?;
@@ -155,7 +161,7 @@ pub fn resolve_scene_asset_references(
         {
             return Err("Resolved filename does not match Scene reference".into());
         }
-        Ok(Value::String(path))
+        Ok(Some(Value::String(path)))
     })
 }
 
@@ -174,7 +180,7 @@ pub fn encode_scene_asset_references(
     }
     map(&mut value["assets"], &mut |value| {
         let Some(path) = value.as_str() else {
-            return FileReference::parse(value).map(FileReference::to_value);
+            return FileReference::parse(value).map(|_| None);
         };
         let path = AssetPath::new(path, PathUse::Authoring)
             .map_err(|error| format!("Invalid selected asset path: {error:?}"))?;
@@ -184,7 +190,7 @@ pub fn encode_scene_asset_references(
             .next()
             .ok_or("Invalid asset filename")?;
         let sha256 = digest(path)?;
-        FileReference::new(name, &sha256).map(FileReference::to_value)
+        FileReference::new(name, &sha256).map(|reference| Some(reference.to_value()))
     })?;
     validate_scene_asset_references(value)
 }
@@ -200,6 +206,10 @@ mod tests {
         let mut scene = json!({"version":2,"scene":"sample","assets":{"bgm":{},"se":{},"background":{},"animation":{},"ui":{"image":{"icon":{"file":{"name":"icon.png","sha256":hash},"uv":{"u0":0,"v0":0,"u1":1,"v1":1}}},"button":{},"toggle button":{},"window":{}}},"asset_order":[],"critical":[],"prefetch":[]});
         let original = scene.clone();
         assert!(SceneDocument::from_value(scene.clone(), None).is_ok());
+        resolve_scene_asset_references(&mut scene, |_| Ok(None)).unwrap();
+        encode_scene_asset_references(&mut scene, |_| panic!("reference already has a digest"))
+            .unwrap();
+        assert_eq!(scene, original);
         resolve_scene_asset_references(&mut scene, |reference| {
             assert_eq!(reference.name, "icon.png");
             Ok(Some("./assets/new_directory/icon.png".into()))
