@@ -173,7 +173,7 @@ impl<'a> SceneFrame<'a> {
             .filter_map(|entry| {
                 let target = match entry.reference.parts().0 {
                     Kind::Button => Target::Button(entry.reference),
-                    Kind::Toggle => Target::Toggle(entry.reference),
+                    Kind::Toggle | Kind::Cycle => Target::Toggle(entry.reference),
                     _ => return None,
                 };
                 entry.placement.hit(view, point).then_some(Hit {
@@ -192,7 +192,10 @@ impl<'a> SceneFrame<'a> {
         view: Viewport,
         points: &[[f64; 2]],
     ) -> bool {
-        if !matches!(reference.parts().0, Kind::Button | Kind::Toggle) {
+        if !matches!(
+            reference.parts().0,
+            Kind::Button | Kind::Toggle | Kind::Cycle
+        ) {
             return false;
         }
         let control = self

@@ -114,6 +114,8 @@ impl SceneDocument {
                 copy.as_object_mut()
                     .ok_or(DocumentEditError::InvalidCopy)?
                     .remove("group");
+            }
+            if matches!(kind, Kind::Toggle | Kind::Cycle) {
                 rename_copy_events(&mut copy, &names, &layers)?;
             }
             if prune_missing_targets {
@@ -191,6 +193,11 @@ fn copy_sound_references(
 }
 
 fn retain_copy_targets(data: &mut Value, targets: &BTreeSet<&str>) {
+    if let Some(states) = data.get_mut("states").and_then(Value::as_array_mut) {
+        for state in states {
+            retain_copy_targets(state, targets);
+        }
+    }
     let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) else {
         return;
     };
@@ -216,6 +223,11 @@ fn rename_copy_events(
     names: &BTreeMap<&str, AssetRef>,
     layers: &BTreeMap<&str, usize>,
 ) -> Result<(), DocumentEditError> {
+    if let Some(states) = data.get_mut("states").and_then(Value::as_array_mut) {
+        for state in states {
+            rename_copy_events(state, names, layers)?;
+        }
+    }
     let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) else {
         return Ok(());
     };
@@ -229,7 +241,7 @@ fn rename_copy_events(
                     .ok_or(DocumentEditError::InvalidCopy)?;
                 show["name"] = renamed.parts().1.into();
                 show["layer"] = layers[reference.as_str()].into();
-                if reference.parts().0 == Kind::Toggle {
+                if matches!(reference.parts().0, Kind::Toggle | Kind::Cycle) {
                     rename_copy_events(&mut show["data"], names, layers)?;
                 }
             }

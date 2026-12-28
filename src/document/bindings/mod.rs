@@ -19,5 +19,5 @@ pub use isometric::{IsometricBinding, IsometricBindingError};
 pub(super) use text::inspect_attached_text;
 pub use text::{DocumentTextError, LabelError, attached_text};
 pub(super) use visual::toggle_sources;
-pub use visual::{VisualSources, visual_sources};
+pub use visual::{CycleState, VisualSources, cycle_states, visual_sources};
 pub use window::{WindowBinding, WindowBindingError, slice_source_keys, window_render_sources};

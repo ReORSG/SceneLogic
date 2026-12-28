@@ -2,6 +2,49 @@ use super::{VisualError, button_appearance, image_source};
 use crate::asset::{ImageSource, PathUse};
 use crate::edit::Kind;
 use serde_json::Value;
+use std::collections::BTreeSet;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CycleState<'a> {
+    pub name: &'a str,
+    pub image: ImageSource<'a>,
+    pub events: Option<&'a Value>,
+}
+
+pub fn cycle_states(value: &Value, usage: PathUse) -> Result<Vec<CycleState<'_>>, VisualError> {
+    let states = value["states"]
+        .as_array()
+        .filter(|states| states.len() >= 2 && u32::try_from(states.len()).is_ok())
+        .ok_or(VisualError::Field("states"))?;
+    let mut names = BTreeSet::new();
+    states
+        .iter()
+        .map(|state| {
+            let fields = state.as_object().ok_or(VisualError::Field("states"))?;
+            if fields
+                .keys()
+                .any(|key| !matches!(key.as_str(), "name" | "image" | "events"))
+            {
+                return Err(VisualError::Field("states"));
+            }
+            let name = state["name"]
+                .as_str()
+                .filter(|name| !name.is_empty() && names.insert(*name))
+                .ok_or(VisualError::Field("states.name"))?;
+            let events = state.get("events");
+            if events
+                .is_some_and(|events| events.as_array().is_none_or(|events| events.len() > 500))
+            {
+                return Err(VisualError::Field("states.events"));
+            }
+            Ok(CycleState {
+                name,
+                image: image_source(&state["image"], usage, true)?,
+                events,
+            })
+        })
+        .collect()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum VisualSources<'a> {
@@ -35,6 +78,7 @@ pub fn visual_sources(
             let [off, on] = toggle_sources(value, usage)?;
             Some(VisualSources::Toggle { off, on })
         }
+        Kind::Cycle => Some(VisualSources::Image(cycle_states(value, usage)?[0].image)),
         Kind::Window | Kind::Animation | Kind::Background | Kind::Bgm | Kind::Se => None,
     })
 }

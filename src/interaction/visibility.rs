@@ -53,6 +53,25 @@ pub struct Graph<'a> {
 }
 
 impl<'a> Graph<'a> {
+    pub(crate) fn restrict_cycle_effects(
+        &mut self,
+        owner: &'a str,
+        active_children: &BTreeSet<&str>,
+        managed_targets: &BTreeSet<&str>,
+        managed_groups: &BTreeSet<&str>,
+    ) {
+        if let Some(edges) = self.edges.get_mut(owner) {
+            edges.children.retain(|child| {
+                self.nodes[child].owner != Some(owner) || active_children.contains(child)
+            });
+        }
+        self.roots.retain(|name| !managed_targets.contains(name));
+        for (group, open) in &mut self.initial_groups {
+            if managed_groups.contains(group) {
+                *open = false;
+            }
+        }
+    }
     pub(crate) fn scroll_group_for(&self, asset: &str) -> Option<&'a str> {
         self.nodes.get(asset)?.scroll_group
     }

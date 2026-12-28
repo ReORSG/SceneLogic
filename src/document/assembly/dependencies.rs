@@ -111,6 +111,10 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
             let [off, on] = crate::document::bindings::toggle_sources(data, usage)?;
             vec![visual(off, Role::Off), visual(on, Role::On)]
         }
+        Kind::Cycle => crate::document::cycle_states(data, usage)?
+            .into_iter()
+            .map(|state| visual(state.image, Role::Image))
+            .collect(),
         Kind::Window => crate::document::WindowBinding::parse(
             data,
             usage,

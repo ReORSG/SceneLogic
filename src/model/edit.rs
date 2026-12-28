@@ -10,6 +10,7 @@ pub enum Kind {
     Image,
     Button,
     Toggle,
+    Cycle,
     Window,
     Animation,
     Background,
@@ -18,10 +19,11 @@ pub enum Kind {
 }
 
 impl Kind {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
         Self::Image,
         Self::Button,
         Self::Toggle,
+        Self::Cycle,
         Self::Window,
         Self::Animation,
         Self::Background,
@@ -34,6 +36,7 @@ impl Kind {
             Self::Image => "ui.image.",
             Self::Button => "ui.button.",
             Self::Toggle => "ui.toggle button.",
+            Self::Cycle => "ui.cycle button.",
             Self::Window => "ui.window.",
             Self::Animation => "animation.",
             Self::Background => "background.",

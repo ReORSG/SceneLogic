@@ -16,6 +16,7 @@ pub(super) fn show_kind(show: &Value) -> Option<Kind> {
         "image" => Kind::Image,
         "button" => Kind::Button,
         "toggle button" => Kind::Toggle,
+        "cycle button" => Kind::Cycle,
         "window" => Kind::Window,
         "animation" => Kind::Animation,
         _ => return None,

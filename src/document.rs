@@ -49,6 +49,12 @@ pub struct Ui {
     pub button: BTreeMap<String, Value>,
     #[serde(rename = "toggle button")]
     pub toggle: BTreeMap<String, Value>,
+    #[serde(
+        rename = "cycle button",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub cycle: BTreeMap<String, Value>,
     pub window: BTreeMap<String, Value>,
 }
 

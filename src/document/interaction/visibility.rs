@@ -20,16 +20,32 @@ impl SceneDocument {
         &'a self,
         layout: &'a SceneLayout<'_, Value>,
     ) -> Result<Graph<'a>, DocumentVisibilityError<'a>> {
+        self.visibility_graph_with_cycles(layout, &BTreeMap::new())
+    }
+
+    pub fn visibility_graph_with_cycles<'a>(
+        &'a self,
+        layout: &'a SceneLayout<'_, Value>,
+        choices: &BTreeMap<String, String>,
+    ) -> Result<Graph<'a>, DocumentVisibilityError<'a>> {
         let groups = self
             .scroll_group_bindings()
             .map_err(DocumentVisibilityError::ScrollGroup)?;
-        visibility_graph_with_bindings(layout, &groups)
+        visibility_graph_with_choices(layout, &groups, choices)
     }
 }
 
 pub(in crate::document) fn visibility_graph_with_bindings<'a>(
     layout: &'a SceneLayout<'_, Value>,
     groups: &BTreeMap<&'a str, ScrollGroupBinding<'a>>,
+) -> Result<Graph<'a>, DocumentVisibilityError<'a>> {
+    visibility_graph_with_choices(layout, groups, &BTreeMap::new())
+}
+
+fn visibility_graph_with_choices<'a>(
+    layout: &'a SceneLayout<'_, Value>,
+    groups: &BTreeMap<&'a str, ScrollGroupBinding<'a>>,
+    choices: &BTreeMap<String, String>,
 ) -> Result<Graph<'a>, DocumentVisibilityError<'a>> {
     let membership = if groups.is_empty() {
         BTreeMap::new()
@@ -45,6 +61,7 @@ pub(in crate::document) fn visibility_graph_with_bindings<'a>(
     };
     let mut nodes = BTreeMap::new();
     let mut events = BTreeMap::new();
+    let mut cycles = Vec::new();
     for (reference, node) in &layout.nodes {
         let (kind, _) = reference.parts();
         if matches!(kind, Kind::Bgm | Kind::Se) {
@@ -55,6 +72,19 @@ pub(in crate::document) fn visibility_graph_with_bindings<'a>(
             let (toggle, actions) = toggle_fields(name, node.data)?;
             events.insert(name, actions);
             Some(toggle)
+        } else if kind == Kind::Cycle {
+            let states = crate::document::cycle_states(node.data, crate::asset::PathUse::Runtime)
+                .map_err(|_| DocumentVisibilityError::InvalidToggle(name))?;
+            let active = choices
+                .get(name)
+                .and_then(|name| states.iter().position(|state| state.name == name))
+                .unwrap_or(0);
+            cycles.push((name, states, active));
+            Some(Toggle {
+                initial_on: true,
+                exclusive_group: None,
+                events: &[],
+            })
         } else {
             None
         };
@@ -68,10 +98,69 @@ pub(in crate::document) fn visibility_graph_with_bindings<'a>(
             },
         );
     }
+    let mut restrictions = Vec::new();
+    for (name, states, active) in cycles {
+        let mut managed_targets = std::collections::BTreeSet::new();
+        let mut managed_groups = std::collections::BTreeSet::new();
+        let mut children = std::collections::BTreeSet::new();
+        for (index, state) in states.into_iter().enumerate() {
+            let raw = state
+                .events
+                .and_then(Value::as_array)
+                .map_or(&[][..], Vec::as_slice);
+            let actions = event_fields(name, raw)?;
+            let mut shown = std::collections::BTreeSet::new();
+            for action in &actions {
+                match *action {
+                    ToggleEvent::ShowExisting(target) | ToggleEvent::Hide(target) => {
+                        let show = matches!(action, ToggleEvent::ShowExisting(_));
+                        if target == name
+                            || nodes.get(target).is_none_or(|target| {
+                                target.owner.is_some() || (show && target.background)
+                            })
+                        {
+                            return Err(DocumentVisibilityError::InvalidEvent(name));
+                        }
+                        if show && !shown.insert(target) {
+                            return Err(DocumentVisibilityError::InvalidEvent(name));
+                        }
+                        if show {
+                            managed_targets.insert(target);
+                        }
+                    }
+                    ToggleEvent::ShowGroup(group) => {
+                        if !groups.contains_key(group)
+                            || membership.get(name).copied() == Some(group)
+                        {
+                            return Err(DocumentVisibilityError::InvalidEvent(name));
+                        }
+                        managed_groups.insert(group);
+                    }
+                }
+            }
+            if index == active {
+                for show in raw.iter().filter(|event| event["type"] == "show") {
+                    let reference =
+                        crate::document::assembly::embedded::show_reference(&show["asset"])
+                            .ok_or(DocumentVisibilityError::InvalidEvent(name))?;
+                    let (reference, _) = layout
+                        .nodes
+                        .get_key_value(&reference)
+                        .ok_or(DocumentVisibilityError::InvalidEvent(name))?;
+                    children.insert(reference.as_str());
+                }
+                events.insert(name, actions);
+            }
+        }
+        restrictions.push((name, children, managed_targets, managed_groups));
+    }
     let mut graph = Graph::with_events(nodes, groups.keys().copied().collect(), |name, _| {
         events.remove(name).unwrap_or_default()
     })
     .map_err(DocumentVisibilityError::Graph)?;
+    for (owner, children, targets, groups) in restrictions {
+        graph.restrict_cycle_effects(owner, &children, &targets, &groups);
+    }
     graph.close_button_opened_groups(
         layout
             .nodes
@@ -105,6 +194,20 @@ fn toggle_fields<'a>(
             .as_array()
             .ok_or(DocumentVisibilityError::InvalidEvent(name))?,
     };
+    Ok((
+        Toggle {
+            initial_on,
+            exclusive_group,
+            events: &[],
+        },
+        event_fields(name, events)?,
+    ))
+}
+
+fn event_fields<'a>(
+    name: &'a str,
+    events: &'a [Value],
+) -> Result<Vec<ToggleEvent<'a>>, DocumentVisibilityError<'a>> {
     let mut actions = Vec::new();
     for event in events {
         let action = match event["type"].as_str() {
@@ -119,12 +222,5 @@ fn toggle_fields<'a>(
         };
         actions.push(action.ok_or(DocumentVisibilityError::InvalidEvent(name))?);
     }
-    Ok((
-        Toggle {
-            initial_on,
-            exclusive_group,
-            events: &[],
-        },
-        actions,
-    ))
+    Ok(actions)
 }

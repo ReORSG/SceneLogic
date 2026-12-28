@@ -114,7 +114,7 @@ impl SceneDocument {
 }
 
 impl Assets {
-    fn registries_mut(&mut self) -> [(Kind, &mut BTreeMap<String, Value>); 8] {
+    fn registries_mut(&mut self) -> [(Kind, &mut BTreeMap<String, Value>); 9] {
         [
             (Kind::Bgm, &mut self.bgm),
             (Kind::Se, &mut self.se),
@@ -122,6 +122,7 @@ impl Assets {
             (Kind::Image, &mut self.ui.image),
             (Kind::Button, &mut self.ui.button),
             (Kind::Toggle, &mut self.ui.toggle),
+            (Kind::Cycle, &mut self.ui.cycle),
             (Kind::Window, &mut self.ui.window),
             (Kind::Animation, &mut self.animation),
         ]
@@ -162,13 +163,7 @@ fn rename_in_asset(asset: &mut Value, kind: Kind, source: &AssetRef, destination
             }
         });
     }
-    if kind != Kind::Toggle {
-        return;
-    }
-    let Some(events) = asset.get_mut("events").and_then(Value::as_array_mut) else {
-        return;
-    };
-    for event in events {
+    for event in state_event_lists_mut(asset, kind).flatten() {
         match event["type"].as_str() {
             Some("hide" | "show_existing") => {
                 if let Some(target) = event.get_mut("target") {
@@ -187,6 +182,23 @@ fn rename_in_asset(asset: &mut Value, kind: Kind, source: &AssetRef, destination
             _ => {}
         }
     }
+}
+
+pub(super) fn state_event_lists_mut(
+    asset: &mut Value,
+    kind: Kind,
+) -> impl Iterator<Item = &mut Vec<Value>> {
+    let containers = match kind {
+        Kind::Cycle => asset
+            .get_mut("states")
+            .and_then(Value::as_array_mut)
+            .map_or(&mut [][..], Vec::as_mut_slice),
+        Kind::Toggle | Kind::Button => std::slice::from_mut(asset),
+        _ => &mut [],
+    };
+    containers
+        .iter_mut()
+        .filter_map(|container| container.get_mut("events").and_then(Value::as_array_mut))
 }
 
 fn rename_reference(value: &mut Value, source: &AssetRef, destination: &AssetRef) {

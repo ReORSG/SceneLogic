@@ -374,3 +374,36 @@ fn overlay_options_and_button_commands_are_validated_together() {
     value["overlay_options"] = serde_json::json!({"close_on_outside_tap":true});
     assert!(SceneDocument::from_resolved_value(value, None).is_err());
 }
+#[test]
+fn cycle_visibility_uses_only_the_selected_state_and_keeps_shared_targets() {
+    use std::collections::BTreeMap;
+    let mut value: serde_json::Value = serde_json::from_str(super::SCENE).unwrap();
+    let image = serde_json::json!({"file":"./assets/icon.png","uv":{"u0":0,"v0":0,"u1":1,"v1":1}});
+    value["assets"]["ui"]["image"]["shared"] = image.clone();
+    value["assets"]["ui"]["image"]["first"] = image.clone();
+    value["assets"]["ui"]["cycle button"]["choice"] = serde_json::json!({
+        "px":0,"py":0,"sx":1,"sy":1,"rotate":0,
+        "states":[
+            {"name":"first","image":image,"events":[{"type":"show_existing","target":"ui.image.first"},{"type":"show_existing","target":"ui.image.shared"}]},
+            {"name":"second","image":image,"events":[{"type":"show_existing","target":"ui.image.shared"}]}
+        ]
+    });
+    value["asset_order"] = serde_json::json!([
+        "ui.image.shared",
+        "ui.image.first",
+        "ui.cycle button.choice"
+    ]);
+    let scene = scene_logic::document::SceneDocument::from_resolved_value(value, None).unwrap();
+    let layout = scene.layout().unwrap();
+    for (name, first_visible) in [("second", false), ("first", true), ("second", false)] {
+        let graph = scene
+            .visibility_graph_with_cycles(
+                &layout,
+                &BTreeMap::from([("ui.cycle button.choice".into(), name.into())]),
+            )
+            .unwrap();
+        let visible = graph.visibility(&graph.initial_on(), &BTreeMap::new());
+        assert!(visible.nodes.contains("ui.image.shared"));
+        assert_eq!(visible.nodes.contains("ui.image.first"), first_visible);
+    }
+}

@@ -1,6 +1,6 @@
 mod dependencies;
 mod draft_order;
-mod embedded;
+pub(super) mod embedded;
 mod layout;
 mod loading;
 mod overlays;

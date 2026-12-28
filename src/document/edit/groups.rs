@@ -143,6 +143,11 @@ fn validate_groups(document: &SceneDocument) -> Result<(), DocumentEditError> {
 }
 
 fn rewrite_scroll_events(data: &mut Value, name: &str, replacement: Option<&str>) {
+    if let Some(states) = data.get_mut("states").and_then(Value::as_array_mut) {
+        for state in states {
+            rewrite_scroll_events(state, name, replacement);
+        }
+    }
     let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) else {
         return;
     };

@@ -88,35 +88,31 @@ fn delete_in_asset(
             fields.remove("se");
         }
     });
-    if kind != Kind::Toggle {
-        return;
-    }
-    let Some(events) = asset.get_mut("events").and_then(Value::as_array_mut) else {
-        return;
-    };
-    events.retain_mut(|event| match event["type"].as_str() {
-        Some("hide" | "show_existing") => !event["target"]
-            .as_str()
-            .is_some_and(|target| removed_refs.contains(target)),
-        Some("show") => {
-            let show = &mut event["asset"];
-            if let Some(reference) = show_reference(show) {
-                if removed.contains(&reference) {
-                    return false;
+    for events in super::state_event_lists_mut(asset, kind) {
+        events.retain_mut(|event| match event["type"].as_str() {
+            Some("hide" | "show_existing") => !event["target"]
+                .as_str()
+                .is_some_and(|target| removed_refs.contains(target)),
+            Some("show") => {
+                let show = &mut event["asset"];
+                if let Some(reference) = show_reference(show) {
+                    if removed.contains(&reference) {
+                        return false;
+                    }
+                    show["layer"] = layers[&reference].into();
+                    delete_in_asset(
+                        &mut show["data"],
+                        reference.parts().0,
+                        removed,
+                        removed_refs,
+                        layers,
+                    );
                 }
-                show["layer"] = layers[&reference].into();
-                delete_in_asset(
-                    &mut show["data"],
-                    reference.parts().0,
-                    removed,
-                    removed_refs,
-                    layers,
-                );
+                true
             }
-            true
-        }
-        _ => true,
-    });
+            _ => true,
+        });
+    }
 }
 
 pub(super) fn repair_toggle_group(

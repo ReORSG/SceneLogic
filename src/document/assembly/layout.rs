@@ -21,6 +21,7 @@ impl SceneDocument {
             (Kind::Image, &self.assets.ui.image),
             (Kind::Button, &self.assets.ui.button),
             (Kind::Toggle, &self.assets.ui.toggle),
+            (Kind::Cycle, &self.assets.ui.cycle),
             (Kind::Window, &self.assets.ui.window),
             (Kind::Animation, &self.assets.animation),
         ];
@@ -65,7 +66,18 @@ fn definition(
     if !data.is_object() {
         return Err(DocumentLayoutError::InvalidAsset(reference));
     }
-    let shows = show_events(&data["events"])
+    let event_lists: Vec<_> = if reference.parts().0 == Kind::Cycle {
+        crate::document::cycle_states(data, crate::asset::PathUse::Runtime)
+            .map_err(|_| DocumentLayoutError::InvalidAsset(reference.clone()))?
+            .into_iter()
+            .filter_map(|state| state.events)
+            .collect()
+    } else {
+        vec![&data["events"]]
+    };
+    let shows = event_lists
+        .into_iter()
+        .flat_map(show_events)
         .map(|(_, show)| {
             let (child, layer, loading) = show_fields(show)
                 .ok_or_else(|| DocumentLayoutError::InvalidShow(reference.clone()))?;

@@ -80,7 +80,7 @@ impl<'a, T> SceneLayout<'a, T> {
             }
             let reference = &definition.reference;
             let (kind, _) = reference.parts();
-            if !definition.shows.is_empty() && kind != Kind::Toggle {
+            if !definition.shows.is_empty() && !matches!(kind, Kind::Toggle | Kind::Cycle) {
                 return Err(LayoutError::InvalidOwner(reference.clone()));
             }
             let visual = !matches!(kind, Kind::Bgm | Kind::Se | Kind::Background);
