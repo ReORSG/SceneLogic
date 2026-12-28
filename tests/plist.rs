@@ -84,6 +84,7 @@ fn shared_byte_parser_and_classification_cover_xml_and_binary() {
     let particle = parse(
         br#"<plist><dict><key>emitterType</key><integer>0</integer>
         <key>maxParticles</key><integer>1</integer><key>particleLifespan</key><real>0.5</real>
+        <key>sourcePositionx</key><real>NaN</real><key>sourcePositiony</key><real>NaN</real>
         </dict></plist>"#,
     )
     .unwrap();
@@ -95,6 +96,7 @@ fn shared_byte_parser_and_classification_cover_xml_and_binary() {
     for invalid in [
         b"<plist><dict><key>x</key><integer>1</integer><key>x</key><integer>2</integer></dict></plist>".as_slice(),
         b"<plist><array></plist>".as_slice(),
+        b"<plist><dict><key>sourcePositionx</key><real>NaN</real></dict></plist>".as_slice(),
         b"<plist><dict/><dict/></plist>".as_slice(),
     ] {
         assert!(parse(invalid).is_err());

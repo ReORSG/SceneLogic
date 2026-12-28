@@ -1,6 +1,6 @@
 use super::{MAX_NESTING, MAX_SAFE_INTEGER, Value};
 use serde_json::Value as Json;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 /// Converts the XML adapter's element tree into the same values as binary plist.
@@ -52,7 +52,11 @@ fn dictionary(
     if !remainder.is_empty() {
         return Err("Invalid plist dictionary");
     }
+    let particle = ["emitterType", "maxParticles", "particleLifespan"]
+        .iter()
+        .all(|name| entries.iter().any(|[key, _]| key["text"] == *name));
     let mut result = BTreeMap::new();
+    let mut omitted = BTreeSet::new();
     for [key, item] in entries {
         let name = key["text"].as_str().ok_or("Invalid plist key")?;
         if key["tag"] != "key"
@@ -60,10 +64,24 @@ fn dictionary(
                 .as_array()
                 .is_none_or(|children| !children.is_empty())
             || result.contains_key(name)
+            || omitted.contains(name)
         {
             return Err("Invalid plist key");
         }
-        result.insert(name.to_owned(), element(item, depth)?);
+        // Particle position comes from its owning display transform.
+        // Some XML sources leave these unused legacy coordinates as NaN.
+        if particle
+            && matches!(name, "sourcePositionx" | "sourcePositiony")
+            && item["tag"] == "real"
+            && item["text"]
+                .as_str()
+                .is_some_and(|text| text.trim() == "NaN")
+            && item["children"].as_array().is_some_and(Vec::is_empty)
+        {
+            omitted.insert(name);
+        } else {
+            result.insert(name.to_owned(), element(item, depth)?);
+        }
     }
     Ok(result)
 }
