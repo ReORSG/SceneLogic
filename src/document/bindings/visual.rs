@@ -12,6 +12,28 @@ pub struct CycleState<'a> {
 }
 
 pub fn cycle_states(value: &Value, usage: PathUse) -> Result<Vec<CycleState<'_>>, VisualError> {
+    cycle_state_entries(value)?
+        .into_iter()
+        .map(|(name, image, events)| {
+            Ok(CycleState {
+                name,
+                image: image_source(image, usage, true)?,
+                events,
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn cycle_event_lists(value: &Value) -> Result<Vec<&Value>, VisualError> {
+    Ok(cycle_state_entries(value)?
+        .into_iter()
+        .filter_map(|(_, _, events)| events)
+        .collect())
+}
+
+type CycleStateEntry<'a> = (&'a str, &'a Value, Option<&'a Value>);
+
+fn cycle_state_entries(value: &Value) -> Result<Vec<CycleStateEntry<'_>>, VisualError> {
     let states = value["states"]
         .as_array()
         .filter(|states| states.len() >= 2 && u32::try_from(states.len()).is_ok())
@@ -37,11 +59,11 @@ pub fn cycle_states(value: &Value, usage: PathUse) -> Result<Vec<CycleState<'_>>
             {
                 return Err(VisualError::Field("states.events"));
             }
-            Ok(CycleState {
-                name,
-                image: image_source(&state["image"], usage, true)?,
-                events,
-            })
+            let image = state
+                .get("image")
+                .filter(|image| image.is_object())
+                .ok_or(VisualError::Field("states.image"))?;
+            Ok((name, image, events))
         })
         .collect()
 }

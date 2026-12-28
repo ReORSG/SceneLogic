@@ -67,11 +67,9 @@ fn definition(
         return Err(DocumentLayoutError::InvalidAsset(reference));
     }
     let event_lists: Vec<_> = if reference.parts().0 == Kind::Cycle {
-        crate::document::cycle_states(data, crate::asset::PathUse::Runtime)
+        // The layout is also built for published files whose references have not been resolved yet.
+        crate::document::bindings::cycle_event_lists(data)
             .map_err(|_| DocumentLayoutError::InvalidAsset(reference.clone()))?
-            .into_iter()
-            .filter_map(|state| state.events)
-            .collect()
     } else {
         vec![&data["events"]]
     };
