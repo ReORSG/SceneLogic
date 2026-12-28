@@ -258,8 +258,9 @@ impl<'a> SpriteIndex<'a> {
 
 fn sprite_stem(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
-    base.rsplit_once('.')
-        .filter(|(_, extension)| !extension.is_empty())
-        .map_or(base, |(stem, _)| stem)
-        .to_lowercase()
+    let base = base.to_lowercase();
+    match base.rsplit_once('.') {
+        Some((stem, "png" | "webp" | "jpg")) => stem.to_owned(),
+        _ => base,
+    }
 }
