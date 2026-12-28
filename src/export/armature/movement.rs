@@ -2,8 +2,8 @@ use super::{
     ArmatureDisplay, ArmatureError, ExportDocument, Skeleton, list, named, number, transform,
 };
 use crate::animation::{
-    ARMATURE_FPS, Bone, BonePose, DEFAULT_BLEND, DrawProperties, Keyframe, Timeline, blend_factors,
-    evaluate_pose,
+    ARMATURE_FPS, Bone, BonePose, DEFAULT_BLEND, DrawProperties, Keyframe, Timeline,
+    TimelinePolicy, blend_factors, evaluate_pose,
     particle::{GravityEmitter, Particle, ParticleError},
     sample_frame,
 };
@@ -101,6 +101,23 @@ impl ExportDocument {
         owner: Option<&str>,
         motion: &str,
     ) -> Result<ArmatureMovement<'_>, ArmatureError<'_>> {
+        self.armature_movement_with_policy(owner, motion, TimelinePolicy::Strict)
+    }
+
+    pub fn armature_movement_for_preview(
+        &self,
+        owner: Option<&str>,
+        motion: &str,
+    ) -> Result<ArmatureMovement<'_>, ArmatureError<'_>> {
+        self.armature_movement_with_policy(owner, motion, TimelinePolicy::LegacyExport)
+    }
+
+    fn armature_movement_with_policy(
+        &self,
+        owner: Option<&str>,
+        motion: &str,
+        policy: TimelinePolicy,
+    ) -> Result<ArmatureMovement<'_>, ArmatureError<'_>> {
         let (owner, name) = self
             .armature_motions()
             .map_err(|error| match error {
@@ -118,7 +135,7 @@ impl ExportDocument {
             .iter()
             .find(|record| record["name"] == name)
             .ok_or(ArmatureError::MissingMovement)?;
-        parse_movement(name, skeleton, movement)
+        parse_movement(name, skeleton, movement, policy)
     }
 }
 
@@ -245,6 +262,7 @@ fn parse_movement<'a>(
     name: &'a str,
     skeleton: Skeleton<'a>,
     movement: &'a Value,
+    policy: TimelinePolicy,
 ) -> Result<ArmatureMovement<'a>, ArmatureError<'a>> {
     let mut timelines = BTreeMap::new();
     let mut latest = 0.0_f64;
@@ -258,8 +276,12 @@ fn parse_movement<'a>(
             .iter()
             .map(keyframe)
             .collect::<Result<Vec<_>, _>>()?;
-        frames.sort_unstable_by(|left, right| left.frame.total_cmp(&right.frame));
-        Timeline::new(&frames).map_err(ArmatureError::Pose)?;
+        frames.sort_by(|left, right| left.frame.total_cmp(&right.frame));
+        match policy {
+            TimelinePolicy::Strict => Timeline::new(&frames),
+            TimelinePolicy::LegacyExport => Timeline::from_legacy_export(&frames),
+        }
+        .map_err(ArmatureError::Pose)?;
         if let Some(last) = frames.last() {
             latest = latest.max(last.frame);
         }

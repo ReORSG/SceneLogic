@@ -96,6 +96,15 @@ fn armature_movement_samples_fractional_keys_and_retains_raw_duration() {
             .project([0.0, 0.0]),
         [14.0, 0.0]
     );
+    let repeated = std::str::from_utf8(fixture)
+        .unwrap()
+        .replace("\"fi\":3.5", "\"fi\":0.5");
+    let repeated = ExportDocument::parse(repeated.as_bytes(), 4096).unwrap();
+    assert!(repeated.armature_movement(Some("hero"), "idle").is_err());
+    let preview = repeated
+        .armature_movement_for_preview(Some("hero"), "idle")
+        .unwrap();
+    assert!(preview.pose(0.5 / 60.0).is_ok());
 }
 
 #[test]
