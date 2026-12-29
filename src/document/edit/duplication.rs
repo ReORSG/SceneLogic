@@ -1,4 +1,4 @@
-use super::{DocumentEditError, SceneDocument, show_reference};
+use super::{DocumentEditError, SceneDocument, show_reference, state_event_lists_mut};
 use crate::document::IsometricBinding;
 use crate::edit::{AssetRef, EditError, Kind, deletion_set};
 use serde_json::Value;
@@ -96,8 +96,7 @@ impl SceneDocument {
         let mut next = self.clone();
         let mut copied_sounds = BTreeMap::new();
         let targets = destination
-            .layers
-            .iter()
+            .draw_order()
             .chain(&destinations)
             .map(AssetRef::as_str)
             .collect();
@@ -116,14 +115,15 @@ impl SceneDocument {
                     .remove("group");
             }
             if matches!(kind, Kind::Toggle | Kind::Cycle) {
-                rename_copy_events(&mut copy, &names, &layers)?;
+                rename_copy_events(&mut copy, kind, &names, &layers)?;
             }
             if prune_missing_targets {
-                retain_copy_targets(&mut copy, &targets);
+                retain_copy_targets(&mut copy, kind, &targets);
             }
             if source.scene != self.scene {
                 copy_sound_references(
                     &mut copy,
+                    kind,
                     &source.assets.se,
                     &mut next.assets.se,
                     &mut copied_sounds,
@@ -152,6 +152,7 @@ impl SceneDocument {
 
 fn copy_sound_references(
     data: &mut Value,
+    kind: Kind,
     source: &BTreeMap<String, Value>,
     destination: &mut BTreeMap<String, Value>,
     copied: &mut BTreeMap<String, String>,
@@ -178,60 +179,46 @@ fn copy_sound_references(
         };
         data["se"] = Value::String(target);
     }
-    if let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) {
-        for event in events {
-            if event["type"] == "show"
-                && let Some(child) = event
-                    .get_mut("asset")
-                    .and_then(|asset| asset.get_mut("data"))
-            {
-                copy_sound_references(child, source, destination, copied)?;
-            }
+    for event in state_event_lists_mut(data, kind).flatten() {
+        if event["type"] == "show" {
+            let show = &mut event["asset"];
+            let child = show_reference(show).ok_or(DocumentEditError::InvalidCopy)?;
+            copy_sound_references(
+                &mut show["data"],
+                child.parts().0,
+                source,
+                destination,
+                copied,
+            )?;
         }
     }
     Ok(())
 }
 
-fn retain_copy_targets(data: &mut Value, targets: &BTreeSet<&str>) {
-    if let Some(states) = data.get_mut("states").and_then(Value::as_array_mut) {
-        for state in states {
-            retain_copy_targets(state, targets);
-        }
-    }
-    let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) else {
-        return;
-    };
-    events.retain_mut(|event| match event["type"].as_str() {
-        Some("hide" | "show_existing") => event["target"]
-            .as_str()
-            .is_some_and(|reference| targets.contains(reference)),
-        Some("show") => {
-            if let Some(child) = event
-                .get_mut("asset")
-                .and_then(|asset| asset.get_mut("data"))
-            {
-                retain_copy_targets(child, targets);
+fn retain_copy_targets(data: &mut Value, kind: Kind, targets: &BTreeSet<&str>) {
+    for events in state_event_lists_mut(data, kind) {
+        events.retain_mut(|event| match event["type"].as_str() {
+            Some("hide" | "show_existing") => event["target"]
+                .as_str()
+                .is_some_and(|reference| targets.contains(reference)),
+            Some("show") => {
+                if let Some(child) = show_reference(&event["asset"]) {
+                    retain_copy_targets(&mut event["asset"]["data"], child.parts().0, targets);
+                }
+                true
             }
-            true
-        }
-        _ => true,
-    });
+            _ => true,
+        });
+    }
 }
 
 fn rename_copy_events(
     data: &mut Value,
+    kind: Kind,
     names: &BTreeMap<&str, AssetRef>,
     layers: &BTreeMap<&str, usize>,
 ) -> Result<(), DocumentEditError> {
-    if let Some(states) = data.get_mut("states").and_then(Value::as_array_mut) {
-        for state in states {
-            rename_copy_events(state, names, layers)?;
-        }
-    }
-    let Some(events) = data.get_mut("events").and_then(Value::as_array_mut) else {
-        return Ok(());
-    };
-    for event in events {
+    for event in state_event_lists_mut(data, kind).flatten() {
         match event["type"].as_str() {
             Some("show") => {
                 let show = &mut event["asset"];
@@ -242,7 +229,7 @@ fn rename_copy_events(
                 show["name"] = renamed.parts().1.into();
                 show["layer"] = layers[reference.as_str()].into();
                 if matches!(reference.parts().0, Kind::Toggle | Kind::Cycle) {
-                    rename_copy_events(&mut show["data"], names, layers)?;
+                    rename_copy_events(&mut show["data"], reference.parts().0, names, layers)?;
                 }
             }
             Some("hide" | "show_existing") => {
