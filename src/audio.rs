@@ -248,6 +248,21 @@ impl<Id: Clone + Ord> AudioState<Id> {
         Ok(EffectCommand::Load { token, reference })
     }
 
+    /// Call after all SE requests for this activation have been submitted,
+    /// including requests dropped at the simultaneous playback limit.
+    /// Playback tokens remain valid independently of duplicate detection.
+    pub fn finish_activation(
+        &mut self,
+        generation: u64,
+        activation: u64,
+    ) -> Result<(), AudioError> {
+        if generation != self.generation {
+            return Err(AudioError::Stale);
+        }
+        self.seen_effects.remove(&activation);
+        Ok(())
+    }
+
     pub fn finish_effect(
         &mut self,
         token: Token,
