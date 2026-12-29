@@ -1,6 +1,7 @@
 use super::{ARMATURE_FPS, DEFAULT_BLEND, Keyframe, Timeline, blend_factors};
 use crate::{geometry::Affine, plist::Value};
 
+const MIN_LIFETIME: f64 = 0.01;
 const MAX_ACTIVE: u32 = 128;
 const REQUIRED_SETTINGS: [&str; 3] = ["emitterType", "maxParticles", "particleLifespan"];
 
@@ -303,9 +304,11 @@ impl GravityEmitter {
         if last_birth <= 0.0 {
             return Ok(Vec::new());
         }
-        let first = ((((elapsed - life - variance) * rate).floor() - 1.0).max(0.0)) as u64;
-        let last = ((last_birth * rate).ceil() as u64)
-            .min(first.saturating_add(u64::from(MAX_ACTIVE) * 4));
+        // Earliest possible birth = elapsed - maximum sampled lifetime.
+        let longest = (life + variance).max(MIN_LIFETIME);
+        let earliest = (((elapsed - longest) * rate).floor() - 1.0).max(0.0) as u64;
+        let last = (last_birth * rate).ceil() as u64;
+        let first = earliest.max(last.saturating_sub(u64::from(MAX_ACTIVE) * 4));
         (first..last)
             .filter_map(|index| {
                 // A particle is born halfway through its interval and lives for its sampled lifespan.
@@ -314,7 +317,7 @@ impl GravityEmitter {
                     return None;
                 }
                 let age = elapsed - birth;
-                let lifetime = self.life.sample(index, 17).max(0.01);
+                let lifetime = self.life.sample(index, 17).max(MIN_LIFETIME);
                 (age >= 0.0 && age < lifetime)
                     .then(|| self.particle(index, age, age / lifetime, texture, owner))
             })
