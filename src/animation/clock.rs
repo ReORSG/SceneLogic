@@ -19,6 +19,7 @@ pub struct PlaybackTime {
     pub seconds: f64,
 }
 
+#[derive(Clone)]
 struct Playback {
     shown: bool,
     playing: bool,
@@ -39,6 +40,7 @@ impl Playback {
     }
 }
 
+#[derive(Clone)]
 pub struct AnimationClock {
     policy: HiddenPlayback,
     last_ms: Option<f64>,
