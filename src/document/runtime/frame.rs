@@ -77,7 +77,7 @@ impl PreparedDocument<'_> {
                 let asset = assets.get(reference)?;
                 let data = self.layout.nodes[reference].data;
                 let transform = *self.matrices.get(reference)?;
-                let draw = if reference.parts().0 == Kind::Button {
+                let draw = if matches!(reference.parts().0, Kind::Button | Kind::Cycle) {
                     ButtonVisual::select(
                         state.pressed == Some(reference),
                         data["press_scale"].as_f64(),

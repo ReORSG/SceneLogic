@@ -38,7 +38,9 @@ pub(crate) fn cycle_event_lists(value: &Value) -> Result<Vec<&Value>, VisualErro
 
 type CycleStateEntry<'a> = (&'a str, &'a Value, Option<&'a Value>);
 
-fn cycle_state_entries(value: &Value) -> Result<Vec<CycleStateEntry<'_>>, VisualError> {
+pub(in crate::document) fn cycle_state_entries(
+    value: &Value,
+) -> Result<Vec<CycleStateEntry<'_>>, VisualError> {
     super::button::press_scale(value)?;
     let states = value["states"]
         .as_array()

@@ -94,7 +94,8 @@ impl SceneDocument {
         if self.version != CURRENT_SCENE_VERSION || SceneName::new(&self.scene).is_none() {
             return Err(ControlIndexError::Identity);
         }
-        wire_control_index(&self.assets.ui.button, &self.assets.ui.toggle)
+        let ui = &self.assets.ui;
+        index_controls(&ui.button, &ui.toggle, ui.cycle.iter())
     }
 }
 
@@ -103,51 +104,69 @@ pub fn wire_control_index<'a>(
     buttons: &'a BTreeMap<String, serde_json::Value>,
     toggles: &'a BTreeMap<String, serde_json::Value>,
 ) -> Result<Controls<'a>, ControlIndexError> {
+    index_controls(buttons, toggles, std::iter::empty())
+}
+
+fn index_controls<'a>(
+    buttons: &'a BTreeMap<String, serde_json::Value>,
+    toggles: &'a BTreeMap<String, serde_json::Value>,
+    cycles: impl Iterator<Item = (&'a String, &'a serde_json::Value)>,
+) -> Result<Controls<'a>, ControlIndexError> {
     let mut controls = Vec::new();
     for (name, data) in buttons {
         controls.push(wire_control(name, data, InteractiveKind::Button, true)?);
     }
     let mut pending: Vec<_> = toggles
         .iter()
-        .map(|(name, data)| (name.as_str(), data, 0))
+        .map(|(name, data)| (name.as_str(), data, Kind::Toggle, 0))
+        .chain(cycles.map(|(name, data)| (name.as_str(), data, Kind::Cycle, 0)))
         .collect();
-    while let Some((name, data, depth)) = pending.pop() {
-        controls.push(wire_control(
-            name,
-            data,
-            InteractiveKind::Toggle,
-            depth == 0,
-        )?);
-        let events = match data.get("events") {
-            None => &[][..],
-            Some(value) => value.as_array().ok_or(ControlIndexError::InvalidEvent)?,
+    while let Some((name, data, kind, depth)) = pending.pop() {
+        let lists = if kind == Kind::Cycle {
+            crate::document::bindings::cycle_event_lists(data)
+                .map_err(|_| ControlIndexError::InvalidEvent)?
+        } else {
+            controls.push(wire_control(
+                name,
+                data,
+                InteractiveKind::Toggle,
+                depth == 0,
+            )?);
+            data.get("events").into_iter().collect()
         };
-        for event in events {
-            if !event.is_object() {
-                return Err(ControlIndexError::InvalidEvent);
-            }
-            if event["type"] != "show" {
-                continue;
-            }
-            if depth == MAX_EMBEDDED_DEPTH {
-                return Err(ControlIndexError::TooDeep);
-            }
-            let show = event["asset"]
-                .as_object()
-                .ok_or(ControlIndexError::InvalidEvent)?;
-            let kind = show.get("group").and_then(serde_json::Value::as_str);
-            if !matches!(kind, Some("button" | "toggle button")) {
-                continue;
-            }
-            let name = show
-                .get("name")
-                .and_then(serde_json::Value::as_str)
-                .ok_or(ControlIndexError::InvalidControl)?;
-            let data = show.get("data").ok_or(ControlIndexError::InvalidControl)?;
-            if kind == Some("button") {
-                controls.push(wire_control(name, data, InteractiveKind::Button, false)?);
-            } else {
-                pending.push((name, data, depth + 1));
+        for list in lists {
+            for event in list.as_array().ok_or(ControlIndexError::InvalidEvent)? {
+                if !event.is_object() {
+                    return Err(ControlIndexError::InvalidEvent);
+                }
+                if event["type"] != "show" {
+                    continue;
+                }
+                if depth == MAX_EMBEDDED_DEPTH {
+                    return Err(ControlIndexError::TooDeep);
+                }
+                let show = event["asset"]
+                    .as_object()
+                    .ok_or(ControlIndexError::InvalidEvent)?;
+                let kind = show.get("group").and_then(serde_json::Value::as_str);
+                if !matches!(kind, Some("button" | "toggle button" | "cycle button")) {
+                    continue;
+                }
+                let name = show
+                    .get("name")
+                    .and_then(serde_json::Value::as_str)
+                    .ok_or(ControlIndexError::InvalidControl)?;
+                let data = show.get("data").ok_or(ControlIndexError::InvalidControl)?;
+                if kind == Some("button") {
+                    controls.push(wire_control(name, data, InteractiveKind::Button, false)?);
+                } else {
+                    let child = if kind == Some("cycle button") {
+                        Kind::Cycle
+                    } else {
+                        Kind::Toggle
+                    };
+                    pending.push((name, data, child, depth + 1));
+                }
             }
         }
     }
@@ -232,6 +251,9 @@ impl<'a> BoundActions<'a, '_> {
         }
         let (reference, expected) = match release.press.target {
             Target::Button(reference) => (reference, Kind::Button),
+            Target::Toggle(reference) if reference.parts().0 == Kind::Cycle => {
+                (reference, Kind::Cycle)
+            }
             Target::Toggle(reference) => (reference, Kind::Toggle),
             Target::Background(reference) => (reference, Kind::Background),
         };
@@ -243,9 +265,7 @@ impl<'a> BoundActions<'a, '_> {
             .filter(|_| reference.parts().0 == expected)
             .ok_or(IntentError::UnknownControl)?;
         let se = node.data["se"].as_str().filter(|name| !name.is_empty());
-        let action = node
-            .owner
-            .is_none()
+        let action = (node.owner.is_none() && expected != Kind::Cycle)
             .then(|| self.actions.get(reference.parts().1))
             .flatten()
             .map(|(action, _)| *action);
@@ -267,7 +287,7 @@ impl<'a> BoundActions<'a, '_> {
                     group.members.contains(&reference.as_str()).then_some(name)
                 }),
             }),
-            Kind::Toggle => ControlIntent::Toggle {
+            Kind::Toggle | Kind::Cycle => ControlIntent::Toggle {
                 reference,
                 action,
                 se,

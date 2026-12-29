@@ -73,11 +73,15 @@ fn visibility_graph_with_choices<'a>(
             events.insert(name, actions);
             Some(toggle)
         } else if kind == Kind::Cycle {
-            let states = crate::document::cycle_states(node.data, crate::asset::PathUse::Runtime)
+            let states = crate::document::bindings::cycle_state_entries(node.data)
                 .map_err(|_| DocumentVisibilityError::InvalidToggle(name))?;
             let active = choices
                 .get(name)
-                .and_then(|name| states.iter().position(|state| state.name == name))
+                .and_then(|name| {
+                    states
+                        .iter()
+                        .position(|(candidate, _, _)| candidate == name)
+                })
                 .unwrap_or(0);
             cycles.push((name, states, active));
             Some(Toggle {
@@ -103,9 +107,8 @@ fn visibility_graph_with_choices<'a>(
         let mut managed_targets = std::collections::BTreeSet::new();
         let mut managed_groups = std::collections::BTreeSet::new();
         let mut children = std::collections::BTreeSet::new();
-        for (index, state) in states.into_iter().enumerate() {
-            let raw = state
-                .events
+        for (index, (_, _, state_events)) in states.into_iter().enumerate() {
+            let raw = state_events
                 .and_then(Value::as_array)
                 .map_or(&[][..], Vec::as_slice);
             let actions = event_fields(name, raw)?;
