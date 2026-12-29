@@ -51,27 +51,47 @@ impl<'a> FileReference<'a> {
     }
 }
 
-fn is_reference_field(key: &str) -> bool {
-    matches!(key, "file" | "plist")
+#[derive(Clone, Copy)]
+enum Scope {
+    Assets,
+    Ui,
+    Registry,
+    Data,
+}
+
+impl Scope {
+    // Registry keys are user-defined names, even when named "file" or "plist".
+    fn child(self, key: &str) -> Self {
+        match self {
+            Self::Assets if key == "ui" => Self::Ui,
+            Self::Assets | Self::Ui => Self::Registry,
+            Self::Registry | Self::Data => Self::Data,
+        }
+    }
+
+    fn is_reference(self, key: &str) -> bool {
+        matches!(self, Self::Data) && matches!(key, "file" | "plist")
+    }
 }
 
 fn visit<'a>(
     value: &'a Value,
+    scope: Scope,
     check: &mut impl FnMut(&'a Value) -> Result<(), String>,
 ) -> Result<(), String> {
     match value {
         Value::Object(fields) => {
             for (key, child) in fields {
-                if is_reference_field(key) {
+                if scope.is_reference(key) {
                     check(child)?;
                 } else {
-                    visit(child, check)?;
+                    visit(child, scope.child(key), check)?;
                 }
             }
         }
         Value::Array(items) => {
             for item in items {
-                visit(item, check)?;
+                visit(item, scope, check)?;
             }
         }
         _ => {}
@@ -87,7 +107,7 @@ impl super::SceneDocument {
         let layout = self.layout().map_err(|error| format!("{error:?}"))?;
         let mut references = std::collections::BTreeSet::new();
         for node in layout.nodes.values() {
-            visit(node.data, &mut |value| {
+            visit(node.data, Scope::Data, &mut |value| {
                 references.insert(FileReference::parse(value)?);
                 Ok(())
             })?;
@@ -98,23 +118,24 @@ impl super::SceneDocument {
 
 fn map(
     value: &mut Value,
+    scope: Scope,
     convert: &mut impl FnMut(&Value) -> Result<Option<Value>, String>,
 ) -> Result<(), String> {
     match value {
         Value::Object(fields) => {
             for (key, child) in fields {
-                if is_reference_field(key) {
+                if scope.is_reference(key) {
                     if let Some(replacement) = convert(child)? {
                         *child = replacement;
                     }
                 } else {
-                    map(child, convert)?;
+                    map(child, scope.child(key), convert)?;
                 }
             }
         }
         Value::Array(items) => {
             for item in items {
-                map(item, convert)?;
+                map(item, scope, convert)?;
             }
         }
         _ => {}
@@ -134,7 +155,7 @@ pub fn validate_scene_asset_references(value: &Value) -> Result<(), String> {
     {
         return Err("Background SHA-256 belongs inside its file reference".into());
     }
-    visit(&value["assets"], &mut |reference| {
+    visit(&value["assets"], Scope::Assets, &mut |reference| {
         FileReference::parse(reference).map(|_| ())
     })
 }
@@ -146,7 +167,7 @@ pub fn resolve_scene_asset_references(
     mut resolve: impl FnMut(FileReference<'_>) -> Result<Option<String>, String>,
 ) -> Result<(), String> {
     validate_scene_asset_references(value)?;
-    map(&mut value["assets"], &mut |value| {
+    map(&mut value["assets"], Scope::Assets, &mut |value| {
         let reference = FileReference::parse(value)?;
         let Some(path) = resolve(reference)? else {
             return Ok(None);
@@ -178,7 +199,7 @@ pub fn encode_scene_asset_references(
             }
         }
     }
-    map(&mut value["assets"], &mut |value| {
+    map(&mut value["assets"], Scope::Assets, &mut |value| {
         let Some(path) = value.as_str() else {
             return FileReference::parse(value).map(|_| None);
         };
