@@ -59,7 +59,8 @@ struct Binary<'a> {
     count: usize,
     offset_size: usize,
     ref_size: usize,
-    memo: BTreeMap<usize, Rc<Value>>,
+    memo: BTreeMap<usize, (Rc<Value>, usize)>,
+    heights: Vec<usize>,
     visiting: BTreeSet<usize>,
 }
 fn uint(data: &[u8], at: usize, size: usize) -> Result<u64, &'static str> {
@@ -84,11 +85,19 @@ impl Binary<'_> {
     fn reference(&mut self, at: usize) -> Result<Rc<Value>, &'static str> {
         let id = usize::try_from(uint(self.data, at, self.ref_size)?)
             .map_err(|_| "Invalid plist reference")?;
-        self.parse(id)
+        let (value, height) = self.parse(id)?;
+        // A parent spans one level plus the deepest child, including shared subtrees.
+        if let Some(parent) = self.heights.last_mut() {
+            *parent = (*parent).max(1 + height);
+        }
+        Ok(value)
     }
-    fn parse(&mut self, id: usize) -> Result<Rc<Value>, &'static str> {
-        if let Some(value) = self.memo.get(&id) {
-            return Ok(value.clone());
+    fn parse(&mut self, id: usize) -> Result<(Rc<Value>, usize), &'static str> {
+        if let Some((value, height)) = self.memo.get(&id) {
+            if self.visiting.len() + height > MAX_NESTING {
+                return Err("Binary plist nesting limit exceeded");
+            }
+            return Ok((value.clone(), *height));
         }
         if self.visiting.len() == MAX_NESTING {
             return Err("Binary plist nesting limit exceeded");
@@ -121,10 +130,12 @@ impl Binary<'_> {
                 usize::try_from(uint(self.data, at, size)?).map_err(|_| "Invalid plist length")?;
             at += size;
         }
+        self.heights.push(1);
         let value = Rc::new(self.value(kind, tag, at, length)?);
         self.visiting.remove(&id);
-        self.memo.insert(id, value.clone());
-        Ok(value)
+        let height = self.heights.pop().ok_or("Invalid plist nesting")?;
+        self.memo.insert(id, (value.clone(), height));
+        Ok((value, height))
     }
     fn value(
         &mut self,
@@ -262,7 +273,9 @@ pub fn binary(data: &[u8]) -> Result<Rc<Value>, &'static str> {
         offset_size,
         ref_size,
         memo: BTreeMap::new(),
+        heights: Vec::new(),
         visiting: BTreeSet::new(),
     }
     .parse(root)
+    .map(|(value, _)| value)
 }
