@@ -113,7 +113,10 @@ fn sources(kind: Kind, data: &Value) -> Result<Vec<Dependency<'_>>, VisualError>
         }
         Kind::Cycle => crate::document::cycle_states(data, usage)?
             .into_iter()
-            .map(|state| visual(state.image, Role::Image))
+            .flat_map(|state| {
+                std::iter::once(visual(state.image, Role::Image))
+                    .chain(state.pressed.map(|source| visual(source, Role::Pressed)))
+            })
             .collect(),
         Kind::Window => crate::document::WindowBinding::parse(
             data,

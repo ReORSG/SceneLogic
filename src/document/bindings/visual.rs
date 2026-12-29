@@ -8,16 +8,21 @@ use std::collections::BTreeSet;
 pub struct CycleState<'a> {
     pub name: &'a str,
     pub image: ImageSource<'a>,
+    pub pressed: Option<ImageSource<'a>>,
     pub events: Option<&'a Value>,
 }
 
 pub fn cycle_states(value: &Value, usage: PathUse) -> Result<Vec<CycleState<'_>>, VisualError> {
     cycle_state_entries(value)?
         .into_iter()
-        .map(|(name, image, events)| {
+        .map(|(name, state, events)| {
             Ok(CycleState {
                 name,
-                image: image_source(image, usage, true)?,
+                image: image_source(&state["image"], usage, true)?,
+                pressed: state
+                    .get("on push")
+                    .map(|source| image_source(source, usage, true))
+                    .transpose()?,
                 events,
             })
         })
@@ -34,6 +39,7 @@ pub(crate) fn cycle_event_lists(value: &Value) -> Result<Vec<&Value>, VisualErro
 type CycleStateEntry<'a> = (&'a str, &'a Value, Option<&'a Value>);
 
 fn cycle_state_entries(value: &Value) -> Result<Vec<CycleStateEntry<'_>>, VisualError> {
+    super::button::press_scale(value)?;
     let states = value["states"]
         .as_array()
         .filter(|states| states.len() >= 2 && u32::try_from(states.len()).is_ok())
@@ -45,7 +51,7 @@ fn cycle_state_entries(value: &Value) -> Result<Vec<CycleStateEntry<'_>>, Visual
             let fields = state.as_object().ok_or(VisualError::Field("states"))?;
             if fields
                 .keys()
-                .any(|key| !matches!(key.as_str(), "name" | "image" | "events"))
+                .any(|key| !matches!(key.as_str(), "name" | "image" | "on push" | "events"))
             {
                 return Err(VisualError::Field("states"));
             }
@@ -59,11 +65,11 @@ fn cycle_state_entries(value: &Value) -> Result<Vec<CycleStateEntry<'_>>, Visual
             {
                 return Err(VisualError::Field("states.events"));
             }
-            let image = state
+            state
                 .get("image")
                 .filter(|image| image.is_object())
                 .ok_or(VisualError::Field("states.image"))?;
-            Ok((name, image, events))
+            Ok((name, state, events))
         })
         .collect()
 }

@@ -106,15 +106,7 @@ pub fn button_appearance(
     usage: PathUse,
 ) -> Result<ButtonAppearance<'_>, VisualError> {
     let width = value.get("repeat_width").map(side).transpose()?;
-    let press_scale = value
-        .get("press_scale")
-        .map(|scale| {
-            scale
-                .as_f64()
-                .filter(|scale| (0.02..=1.0).contains(scale))
-                .ok_or(VisualError::Field("press_scale"))
-        })
-        .transpose()?;
+    let press_scale = press_scale(value)?;
     let [idle, pressed] = button_image_states(value)?;
     Ok(ButtonAppearance {
         idle: state(idle, width, usage, press_scale.is_some())?,
@@ -188,4 +180,16 @@ fn edges(value: Option<&Value>, usage: PathUse) -> Result<RepeatEdges<'_>, Visua
         }
         _ => Err(VisualError::Field("edge_layout")),
     }
+}
+
+pub(super) fn press_scale(value: &Value) -> Result<Option<f64>, VisualError> {
+    value
+        .get("press_scale")
+        .map(|scale| {
+            scale
+                .as_f64()
+                .filter(|scale| (0.02..=1.0).contains(scale))
+                .ok_or(VisualError::Field("press_scale"))
+        })
+        .transpose()
 }
