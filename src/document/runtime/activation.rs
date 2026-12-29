@@ -99,6 +99,22 @@ impl SceneDocument {
     }
 }
 
+/// Control-only projection of assets.ui for tools that inspect partial Scene documents.
+#[derive(serde::Deserialize)]
+pub struct WireControls {
+    button: BTreeMap<String, serde_json::Value>,
+    #[serde(default, rename = "toggle button")]
+    toggle: BTreeMap<String, serde_json::Value>,
+    #[serde(default, rename = "cycle button")]
+    cycle: BTreeMap<String, serde_json::Value>,
+}
+
+impl WireControls {
+    pub fn control_index(&self) -> Result<Controls<'_>, ControlIndexError> {
+        index_controls(&self.button, &self.toggle, self.cycle.iter())
+    }
+}
+
 /// Indexes controls from a pair of wire registries after the caller checks Scene identity.
 pub fn wire_control_index<'a>(
     buttons: &'a BTreeMap<String, serde_json::Value>,
