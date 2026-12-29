@@ -85,13 +85,7 @@ pub fn particle_external_texture_path(
 }
 
 fn validate_particle_plist(plist: &Value) -> Result<(), ParticleTextureError> {
-    if matches!(
-        get(plist, "frames"),
-        Some(Value::Object(_) | Value::Array(_))
-    ) || !["emitterType", "maxParticles", "particleLifespan"]
-        .iter()
-        .all(|key| get(plist, key).is_some())
-    {
+    if crate::plist::kind(plist) != crate::plist::Kind::Particle {
         return Err(ParticleTextureError::InvalidParticle);
     }
     Ok(())
