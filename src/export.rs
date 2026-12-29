@@ -260,7 +260,9 @@ fn sprite_stem(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
     let base = base.to_lowercase();
     match base.rsplit_once('.') {
-        Some((stem, "png" | "webp" | "jpg")) => stem.to_owned(),
+        Some((stem, ext)) if PathUse::Authoring.image_extensions().contains(&ext) => {
+            stem.to_owned()
+        }
         _ => base,
     }
 }

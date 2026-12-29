@@ -209,15 +209,11 @@ fn individual_image<'a>(
     name: &str,
     usage: PathUse,
 ) -> Result<AssetPath<'a>, DisplayError> {
-    let formats: &[&str] = match usage {
-        PathUse::Runtime => &["png", "jpg"],
-        PathUse::Authoring => &["png", "webp", "jpg", "jpeg"],
-    };
     let stem = sprite_stem(name);
     if stem.is_empty() {
         return Err(DisplayError::MissingImage(name.to_owned()));
     }
-    for ext in formats {
+    for ext in usage.image_extensions() {
         let reference = format!("{stem}.{ext}");
         if let Some(path) = catalog
             .resolve(&reference)

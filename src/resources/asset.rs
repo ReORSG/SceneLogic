@@ -134,17 +134,22 @@ pub enum ImageSource<'a> {
     },
 }
 
+impl PathUse {
+    pub(crate) fn image_extensions(self) -> &'static [&'static str] {
+        match self {
+            Self::Runtime => &["png", "jpg"],
+            Self::Authoring => &["png", "webp", "jpg", "jpeg"],
+        }
+    }
+}
+
 impl<'a> ImageSource<'a> {
     pub fn file(
         path: AssetPath<'a>,
         uv: Option<UvRect>,
         usage: PathUse,
     ) -> Result<Self, PathError> {
-        let extensions: &[&str] = match usage {
-            PathUse::Runtime => &["png", "jpg"],
-            PathUse::Authoring => &["png", "jpg", "jpeg", "webp"],
-        };
-        path.is_one_of(extensions)
+        path.is_one_of(usage.image_extensions())
             .then_some(Self::File { path, uv })
             .ok_or(PathError::Format)
     }
